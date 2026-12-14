@@ -1,16 +1,17 @@
-//! The hooks of the views (design 30, decision 11): what each hangs on and what it opens,
-//! checked once the drawings are read, with the codes `LCL-R090` to `LCL-R093`.
+//! The hooks of the views (design 30, decisions 11 and 17): what each hangs on and what it
+//! opens, checked once the drawings are read, with the codes `LCL-R090` to `LCL-R096`.
 //!
 //! A hook hangs on a tag or a part of a drawn view, or on an appearance of any view by its
-//! name, and opens another view, in a callout beside it (`view`) or by a zoom into it
-//! (`dive`). The places of what it hangs on are worked out by the lowering; this pass checks
-//! that they exist and stand still.
+//! name, and opens a picture of the package beside it (`image`), another view beside it
+//! (`view`) or another view by a zoom into it (`dive`). The places of what it hangs on are
+//! worked out by the lowering; this pass checks that they exist and stand still, and reads,
+//! checks and cleans each picture.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
 use super::drawing::{inside, is_drawn};
-use super::{list, text};
+use super::{Bytes, Package, leaves_package, list, text};
 use crate::diagnostic::Diagnostic;
 use crate::mermaid::{Source, Sources};
 use crate::schema::nearest;
@@ -24,7 +25,7 @@ pub(crate) const MAX_HOOKS: usize = 64;
 const ANCHORS: [&str; 3] = ["tag", "part", "on"];
 
 /// The keys of what a hook opens, one of which it writes.
-const OPENS: [&str; 2] = ["view", "dive"];
+const OPENS: [&str; 3] = ["image", "view", "dive"];
 
 /// The name of a hook: its `id`, or the value of what it hangs on.
 #[must_use]
@@ -34,8 +35,13 @@ pub(crate) fn name_of(hook: &Node) -> Option<&str> {
         .map(|(name, _)| name)
 }
 
-/// Check every hook of every view.
-pub(crate) fn check(tree: &SyntaxTree, sources: &Sources) -> Vec<Diagnostic> {
+/// Check every hook of every view, and read the images they show from `package` into
+/// `sources`.
+pub(crate) fn check(
+    tree: &SyntaxTree,
+    package: Option<&dyn Package>,
+    sources: &mut Sources,
+) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     let views = list(&tree.root, "views");
     let ids: Vec<&str> = views
@@ -94,7 +100,95 @@ pub(crate) fn check(tree: &SyntaxTree, sources: &Sources) -> Vec<Diagnostic> {
             check_hook(hook, &place, &ids, &mut seen, &mut diagnostics);
         }
     }
+    if let Some(package) = package {
+        read_images(tree, package, sources, &mut diagnostics);
+    }
     diagnostics
+}
+
+/// Read, check and clean every image a hook shows (`LCL-R094` to `LCL-R096`), each path once,
+/// and hold all of them to the limits of a plan.
+fn read_images(
+    tree: &SyntaxTree,
+    package: &dyn Package,
+    sources: &mut Sources,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    use crate::image::{MAX_IMAGE_BYTES, MAX_IMAGES_BYTES, MAX_PLAN_PIXELS, thousands};
+    let mut seen = HashSet::new();
+    let (mut bytes, mut pixels) = (0usize, 0u64);
+    for view in list(&tree.root, "views") {
+        for hook in list(view, "hooks").iter().take(MAX_HOOKS) {
+            let (Some(node), Some((path, _))) = (hook.get("image"), text(hook, "image")) else {
+                continue;
+            };
+            if leaves_package(path).is_some() || !seen.insert(path) {
+                continue;
+            }
+            let refuse = |message: String| Diagnostic::error("LCL-R094", node.span, message);
+            let read = match package.bytes(path, MAX_IMAGE_BYTES) {
+                Bytes::Read(read) => read,
+                Bytes::Refused(reason) => {
+                    diagnostics.push(refuse(format!(
+                        "The image `{path}` cannot be read: {reason}."
+                    )));
+                    continue;
+                }
+                // A browser that listed the folder and gave no bytes, as the studio does:
+                // the callout says so in place of the picture (design 30, decision 20).
+                Bytes::NotGiven => {
+                    diagnostics.push(Diagnostic::new(
+                        "LCL-R096",
+                        crate::diagnostic::Severity::Warning,
+                        node.span,
+                        format!(
+                            "The image `{path}` was not read here: this compiler was given its path and not its bytes, so its callout shows the caption and says the image is not with the plan. `lonely-chart validate` reads it."
+                        ),
+                    ));
+                    continue;
+                }
+            };
+            let image = match crate::image::check(path, &read) {
+                Ok(image) => image,
+                Err(reason) => {
+                    diagnostics.push(refuse(format!(
+                        "The image `{path}` cannot be shown: {reason}."
+                    )));
+                    continue;
+                }
+            };
+            bytes += image.bytes.len();
+            pixels += u64::from(image.width) * u64::from(image.height);
+            if bytes > MAX_IMAGES_BYTES {
+                diagnostics.push(refuse(format!(
+                    "With the image `{path}`, the images of this document have {} bytes, more than the {} a plan may carry: show smaller images, or fewer.",
+                    thousands(bytes),
+                    thousands(MAX_IMAGES_BYTES)
+                )));
+                return;
+            }
+            if pixels > MAX_PLAN_PIXELS {
+                diagnostics.push(refuse(format!(
+                    "With the image `{path}`, the images of this document have {} pixels, more than the {} a plan may carry, so a browser would hold too much to draw them: show smaller images, or fewer.",
+                    thousands(pixels),
+                    thousands(MAX_PLAN_PIXELS)
+                )));
+                return;
+            }
+            if !image.removed.is_empty() {
+                diagnostics.push(Diagnostic::new(
+                    "LCL-R095",
+                    crate::diagnostic::Severity::Warning,
+                    node.span,
+                    format!(
+                        "The image `{path}` carries {}, which the plan's copy leaves out, so a picture does not carry where, when and with what it was made.",
+                        super::join(&image.removed, "and")
+                    ),
+                ));
+            }
+            sources.insert_image(path, image);
+        }
+    }
 }
 
 /// What a hook of one view is checked against.
@@ -160,7 +254,7 @@ fn check_hook<'a>(
     }
     match opens.as_slice() {
         [] => diagnostics.push(refuse(
-            "This hook opens nothing: write `view` for a view shown beside it, or `dive` for a view entered by a zoom.".to_owned(),
+            "This hook opens nothing: write `image` for a picture shown beside it, `view` for a view shown beside it, or `dive` for a view entered by a zoom.".to_owned(),
         )),
         [_] => {}
         [first, second, ..] => diagnostics.push(refuse(format!(
@@ -186,7 +280,12 @@ fn check_hook<'a>(
     if let [anchor] = anchors.as_slice() {
         check_anchor(hook, anchor, place, diagnostics);
     }
-    if let [opens] = opens.as_slice()
+    if opens == ["image"] && hook.get("caption").is_none() {
+        diagnostics.push(refuse(
+            "This hook shows an image and writes no `caption`: the caption is the image's text alternative, read by a screen reader and the outline. Write what the image shows.".to_owned(),
+        ));
+    }
+    if let [opens @ ("view" | "dive")] = opens.as_slice()
         && let Some(node) = hook.get(opens)
         && let Some((target, _)) = text(hook, opens)
     {

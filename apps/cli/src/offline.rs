@@ -29,6 +29,9 @@ const EDIT_MARKER: &str = "<!--lonely-chart:edit-->";
 /// filled with the module in base 64 in an editable file and left empty otherwise.
 const COMPILER_MARKER: &str = "<!--lonely-chart:compiler-->";
 
+/// The marker of the images of the plan, a JSON object from a path to a `data:` address.
+const IMAGES_MARKER: &str = "<!--lonely-chart:images-->";
+
 /// What the policy of a page served by `serve` adds: the compiler's WebAssembly, and requests
 /// to the server it came from, which reads and saves the document.
 pub const SERVED_POLICY: &str = " 'wasm-unsafe-eval'; connect-src 'self'";
@@ -123,14 +126,19 @@ fn sets_of(text: &str) -> Vec<serde_json::Value> {
 /// becomes `\u003c`, which JSON reads as the same character, so that no text of the document
 /// can end the element that holds it, or open a comment in it, and run as part of the page.
 /// The compiler is base 64, which holds no `<`.
-pub fn page(title: &str, plan_json: &str, mode: Mode) -> String {
+pub fn page(title: &str, plan_json: &str, images_json: &str, mode: Mode) -> String {
     let edit = mode.edit_json();
     let compiler = match mode {
         Mode::File(_) => base64(crate::studio::COMPILER),
         Mode::Served | Mode::PlayOnly => String::new(),
     };
     let mut page = String::with_capacity(
-        TEMPLATE.len() + title.len() + plan_json.len() + edit.len() + compiler.len(),
+        TEMPLATE.len()
+            + title.len()
+            + plan_json.len()
+            + images_json.len()
+            + edit.len()
+            + compiler.len(),
     );
     let rest = TEMPLATE;
     let (before, rest) = split_once_exactly(rest, POLICY_MARKER);
@@ -142,6 +150,9 @@ pub fn page(title: &str, plan_json: &str, mode: Mode) -> String {
     let (before, rest) = split_once_exactly(rest, PLAN_MARKER);
     page.push_str(before);
     push_json(&mut page, plan_json);
+    let (before, rest) = split_once_exactly(rest, IMAGES_MARKER);
+    page.push_str(before);
+    push_json(&mut page, images_json);
     let (before, rest) = split_once_exactly(rest, EDIT_MARKER);
     page.push_str(before);
     push_json(&mut page, &edit);
@@ -161,6 +172,29 @@ fn push_json(page: &mut String, json: &str) {
             page.push(character);
         }
     }
+}
+
+/// The `data:` address of a checked image, its type taken from its bytes: what a page's
+/// compiler and player read an image from.
+///
+/// ```text
+/// data_address(png) == "data:image/png;base64,iVBORw0KGgo..."
+/// ```
+pub fn data_address(image: &lcl::image::Image) -> String {
+    format!("data:{};base64,{}", image.kind.mime(), base64(&image.bytes))
+}
+
+/// The images among the texts a document reads, for the element `lc-images` of a page: a
+/// JSON object from each path to the `data:` address of its cleaned bytes, `{}` when there is
+/// none.
+#[must_use]
+pub fn images_json(texts: &std::collections::BTreeMap<String, String>) -> String {
+    let addresses: std::collections::BTreeMap<&str, &str> = texts
+        .iter()
+        .filter(|(_, text)| text.starts_with("data:image/"))
+        .map(|(path, text)| (path.as_str(), text.as_str()))
+        .collect();
+    serde_json::to_string(&addresses).expect("addresses are plain JSON")
 }
 
 /// The bytes in base 64, with padding and no line breaks (RFC 4648, section 4).
@@ -244,12 +278,33 @@ mod tests {
     }
 
     #[test]
+    fn the_images_of_a_page_are_the_image_addresses_among_its_texts() {
+        let texts = std::collections::BTreeMap::from([
+            ("flow.mmd".to_owned(), "flowchart TD\n".to_owned()),
+            (
+                "shot.png".to_owned(),
+                "data:image/png;base64,iVBORw0KGgo=".to_owned(),
+            ),
+        ]);
+        assert_eq!(
+            images_json(&texts),
+            r#"{"shot.png":"data:image/png;base64,iVBORw0KGgo="}"#
+        );
+        let page = page("x", "{}", &images_json(&texts), Mode::PlayOnly);
+        assert_eq!(
+            element(&page, "lc-images"),
+            r#"{"shot.png":"data:image/png;base64,iVBORw0KGgo="}"#
+        );
+    }
+
+    #[test]
     fn the_template_holds_each_marker_once_in_the_order_they_are_filled() {
         let mut at = 0;
         for marker in [
             POLICY_MARKER,
             TITLE_MARKER,
             PLAN_MARKER,
+            IMAGES_MARKER,
             EDIT_MARKER,
             COMPILER_MARKER,
         ] {
@@ -262,7 +317,7 @@ mod tests {
 
     #[test]
     fn the_page_holds_the_title_and_the_plan_and_no_marker() {
-        let page = page("Seven layers", r#"{"plan":0}"#, Mode::Served);
+        let page = page("Seven layers", r#"{"plan":0}"#, "{}", Mode::Served);
         assert!(page.contains("<title>Seven layers</title>"));
         assert_eq!(element(&page, "lc-plan"), r#"{"plan":0}"#);
         assert!(!page.contains("<!--lonely-chart:"));
@@ -270,21 +325,21 @@ mod tests {
 
     #[test]
     fn the_title_is_escaped() {
-        let page = page("<b>A & B</b>", "{}", Mode::PlayOnly);
+        let page = page("<b>A & B</b>", "{}", "{}", Mode::PlayOnly);
         assert!(page.contains("<title>&lt;b&gt;A &amp; B&lt;/b&gt;</title>"));
     }
 
     #[test]
     fn text_of_the_plan_cannot_end_its_element() {
         let plan = r#"{"title":"</script><script>alert(1)</script><!--"}"#;
-        let page = page("x", plan, Mode::PlayOnly);
+        let page = page("x", plan, "{}", Mode::PlayOnly);
         assert_eq!(element(&page, "lc-plan"), plan.replace('<', r"\u003c"));
     }
 
     #[test]
     fn an_offline_file_allows_no_request() {
         for mode in [Mode::File(&source()), Mode::PlayOnly] {
-            let page = page("x", "{}", mode);
+            let page = page("x", "{}", "{}", mode);
             let policy = policy(&page);
             assert!(
                 policy.starts_with("default-src 'none'; script-src 'sha256-"),
@@ -300,7 +355,7 @@ mod tests {
     #[test]
     fn the_page_of_serve_reaches_its_server_and_runs_the_compiler_but_carries_neither_text_nor_module()
      {
-        let page = page("x", "{}", Mode::Served);
+        let page = page("x", "{}", "{}", Mode::Served);
         assert!(policy(&page).contains("'wasm-unsafe-eval'; connect-src 'self'"));
         assert_eq!(element(&page, "lc-edit"), r#"{"mode":"served"}"#);
         assert_eq!(element(&page, "lc-compiler"), "");
@@ -308,7 +363,7 @@ mod tests {
 
     #[test]
     fn a_play_only_file_carries_neither_the_text_nor_the_compiler() {
-        let page = page("x", "{}", Mode::PlayOnly);
+        let page = page("x", "{}", "{}", Mode::PlayOnly);
         assert!(!policy(&page).contains("wasm-unsafe-eval"));
         assert_eq!(element(&page, "lc-edit"), "null");
         assert_eq!(element(&page, "lc-compiler"), "");
@@ -317,7 +372,7 @@ mod tests {
     #[test]
     fn an_editable_file_carries_its_text_its_files_and_the_compiler_safely() {
         let source = source();
-        let page = page("x", "{}", Mode::File(&source));
+        let page = page("x", "{}", "{}", Mode::File(&source));
         assert!(policy(&page).contains("'wasm-unsafe-eval'; connect-src 'none'"));
         let edit = element(&page, "lc-edit");
         assert!(!edit.contains('<'), "every < is escaped");
@@ -331,7 +386,7 @@ mod tests {
             "flowchart TD\n  a --> b\n"
         );
         // The page has exactly the script elements of the template: none came from the text.
-        assert_eq!(page.matches("<script").count(), 4);
+        assert_eq!(page.matches("<script").count(), 5);
         assert_eq!(
             element(&page, "lc-compiler"),
             base64(crate::studio::COMPILER)
@@ -345,7 +400,7 @@ mod tests {
             text: "lcl: 1.0\nimports:\n  - {assets: lonely-chart/shapes, version: 0.1.0}\n  - {assets: lonely-chart/shapes, version: 0.1.0, as: again}\n  - {assets: lonely-chart/nothing}\n".to_owned(),
             ..Source::default()
         };
-        let page = page("x", "{}", Mode::File(&source));
+        let page = page("x", "{}", "{}", Mode::File(&source));
         let read: serde_json::Value =
             serde_json::from_str(element(&page, "lc-edit")).expect("JSON");
         let sets = read["sets"].as_array().expect("a list of bundles");
@@ -366,8 +421,11 @@ mod tests {
             text: text.to_owned(),
             ..Source::default()
         };
-        serde_json::from_str(element(&page("x", "{}", Mode::File(&source)), "lc-edit"))
-            .expect("JSON")
+        serde_json::from_str(element(
+            &page("x", "{}", "{}", Mode::File(&source)),
+            "lc-edit",
+        ))
+        .expect("JSON")
     }
 
     #[test]

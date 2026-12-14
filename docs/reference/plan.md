@@ -36,6 +36,7 @@ the schema and the types change together.
 | `views` | array of [views](#a-view) | The views of the document, in the order written |
 | `stories` | array of [stories](#a-story) | The stories of the document, in the order written |
 | `assets` | array of [assets](#an-asset), absent when no appearance places one | The drawings of the asset sets that appearances place, each once, in the order of their first appearance ([decision record 35](../architecture/decisions/0035-a-document-places-an-asset-of-an-imported-set.md)) |
+| `images` | array of [images](#an-image), absent when no hook shows one | The pictures the hooks show, each once, sorted by path: what each is, never its bytes ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 18) |
 
 ## The document and its model
 
@@ -142,18 +143,19 @@ The compiler checks how a record is written, never whether it still holds.
 
 ### A hook
 
-A hook of a view opens another view from a region of it, beside it or by a zoom into it
-([design 30](../architecture/designs/30-drawings-with-hooks.md), decisions 11 to 15). The
-compiler works out every place, so the player never searches a drawing.
+A hook of a view opens another view or a picture from a region of it, beside it, or another
+view by a zoom into it ([design 30](../architecture/designs/30-drawings-with-hooks.md),
+decisions 11 to 18). The compiler works out every place, so the player never searches a
+drawing.
 
 | Key | Type | Meaning |
 |---|---|---|
 | `id` | string | The name of the hook, which `open-hook` and `close-hook` name: its `id` as written, otherwise its `tag`, `part` or `on` |
-| `kind` | string | `view` for a view drawn whole in a callout beside the region, `dive` for a view entered by a zoom into the region |
-| `target` | string | The view it opens |
+| `kind` | string | `view` for a view drawn whole in a callout beside the region, `image` for a picture shown in a callout, `dive` for a view entered by a zoom into the region |
+| `target` | string | The view it opens, or for `image` the path of the picture, as in [`images`](#an-image) |
 | `region` | array of four whole numbers | `[x, y, width, height]` of the smallest rectangle around what the hook hangs on, in scene units of its view: every part a tag marks, the part, or the appearance's box |
-| `caption` | string, absent when written none | The line shown under the callout and read by a screen reader and the outline |
-| `callout` | array of four whole numbers, absent for a dive | `[x, y, width, height]` of the callout, in scene units of the hook's view: the target view drawn at the scale that fits it, keeping its proportions, at most half the width and two thirds of the height of the view, 40 from the region on the first side that holds it, in the order right, below, left, above, otherwise to the right of the view |
+| `caption` | string, absent when written none | The line shown under the callout and read by a screen reader and the outline; always present for `image`, as the picture's text alternative |
+| `callout` | array of four whole numbers, absent for a dive | `[x, y, width, height]` of the callout, in scene units of the hook's view: the target view or the picture drawn at the scale that fits it, keeping its proportions (16 by 9 for a picture whose bytes the compiler was not given), at most half the width and two thirds of the height of the view, 40 from the region on the first side that holds it, in the order right, below, left, above, otherwise to the right of the view |
 
 The hooks of the view `journey` of [fixture 134](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/134-hooks-open-a-view-and-dive):
 
@@ -162,6 +164,36 @@ The hooks of the view `journey` of [fixture 134](https://github.com/ortisun/lone
   {"id": "check", "kind": "view", "target": "policy", "region": [980, 440, 200, 130],
    "caption": "The refund policy", "callout": [720, 610, 720, 405]},
   {"id": "into-the-process", "kind": "dive", "target": "process", "region": [1280, 460, 180, 90]}
+]
+```
+
+A hook that shows a picture, of [fixture 137](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/137-hook-opens-an-image):
+
+```json
+{"id": "the-form", "kind": "image", "target": "screens/refund-form.png", "region": [700, 460, 180, 90],
+ "caption": "The form the customer fills in", "callout": [920, 193, 960, 624]}
+```
+
+### An image
+
+A picture a hook shows. The plan says what it is; its bytes, with their metadata removed,
+travel beside the plan: in the offline file and in the page `serve` sends, as a `data:`
+address by path, never inside the plan
+([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 18).
+
+| Key | Type | Meaning |
+|---|---|---|
+| `path` | string | Its path in the document's folder, as the hook writes it |
+| `type` | string | `image/png`, `image/jpeg` or `image/webp`, read from its bytes |
+| `width`, `height` | whole numbers | Its size in pixels, from its header: at most 8,192 a side and 16,777,216 in all |
+
+The images of fixture 137:
+
+```json
+"images": [
+  {"path": "screens/ledger.webp", "type": "image/webp", "width": 720, "height": 400},
+  {"path": "screens/receipt.jpg", "type": "image/jpeg", "width": 560, "height": 420},
+  {"path": "screens/refund-form.png", "type": "image/png", "width": 800, "height": 520}
 ]
 ```
 
@@ -382,6 +414,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `images` of the file, and a hook of kind `image` whose `target` is a picture's path (design 30, build step 4b). |
 | 2026-12-13 | A view's `hooks`, the actions `open-hook` and `close-hook`, and a transition's effects `dive` and `rise` with its `anchor` ([design 30](../architecture/designs/30-drawings-with-hooks.md), build step 4). |
 | 2026-12-13 | A view of kind `bpmn`; a part of a diagram has the shapes `circle`, `page` and `bracket`, and the keys `border`, `markers` and `title`, and an event's `label` ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | A view of kind `excalidraw` ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |

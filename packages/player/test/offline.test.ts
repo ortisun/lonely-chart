@@ -41,7 +41,7 @@ describe("the template of the offline file", () => {
   test("allows only its own script and style sheet, the images it makes itself, and what the command line adds", () => {
     const page = offlineTemplate(built);
     expect(page).toContain(
-      `default-src 'none'; script-src 'sha256-SCRIPT='${POLICY_MARKER}; style-src 'sha256-STYLE='; img-src blob:; base-uri 'none'; form-action 'none'`,
+      `default-src 'none'; script-src 'sha256-SCRIPT='${POLICY_MARKER}; style-src 'sha256-STYLE='; img-src blob: data:; base-uri 'none'; form-action 'none'`,
     );
     expect(page).not.toContain("unsafe-inline");
     expect(page).not.toContain("connect-src");
@@ -65,7 +65,7 @@ describe("the template of the offline file", () => {
     expect(page).not.toContain("<!--lonely-chart:");
     // The keys in the order serde_json writes them, the texts sorted by path.
     expect(sourceJson(source)).toBe('{"files":["b.mmd"],"mode":"file","path":"a.lcl","sets":[],"text":"lcl: 1.0\\n# </script><!--\\n","texts":{"b.mmd":"flowchart TD\\n","z.mmd":"z"}}');
-    expect(page.match(/<script/g)).toHaveLength(4);
+    expect(page.match(/<script/g)).toHaveLength(5);
     expect(() => fillPage("<html></html>", { title: "", plan: "{}", source, compiler: "" })).toThrow("must hold");
   });
 

@@ -48,6 +48,48 @@ pub trait Package {
         let _ = (path, limit);
         Text::NotGiven
     }
+
+    /// The bytes of the file at `path`, of at most `limit` bytes, for an image a hook shows
+    /// (design 30, decision 17). A package that does not give them, as a browser that passes
+    /// only a list of paths, gives [`Bytes::NotGiven`], which is what this method gives unless
+    /// a package says otherwise.
+    fn bytes(&self, path: &str, limit: usize) -> Bytes {
+        let _ = (path, limit);
+        Bytes::NotGiven
+    }
+}
+
+/// What a [`Package`] gives for the bytes of a file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Bytes {
+    /// The bytes of the file, within the limit.
+    Read(Vec<u8>),
+    /// Why the file cannot be read, in words that finish the sentence "The file cannot be
+    /// read: ", such as `it is not a regular file`.
+    Refused(String),
+    /// The package gives the paths of its files but not their bytes.
+    NotGiven,
+}
+
+impl Bytes {
+    /// The bytes of a file, refused when they pass `limit`.
+    ///
+    /// ```
+    /// use lcl::resolution::Bytes;
+    /// assert_eq!(Bytes::of(b"abc", 3), Bytes::Read(b"abc".to_vec()));
+    /// assert!(matches!(Bytes::of(b"abcd", 3), Bytes::Refused(_)));
+    /// ```
+    #[must_use]
+    pub fn of(bytes: &[u8], limit: usize) -> Self {
+        if bytes.len() > limit {
+            Self::Refused(format!(
+                "it has {} bytes, more than the {limit} it may have",
+                bytes.len()
+            ))
+        } else {
+            Self::Read(bytes.to_vec())
+        }
+    }
 }
 
 /// What a [`Package`] gives for the text of a file.
@@ -108,44 +150,60 @@ impl Package for Folder {
     /// path must be written as the folder writes it, so that a story that a system blind to
     /// case reads, as macOS and Windows are, is read the same on one that is not.
     fn text(&self, path: &str, limit: usize) -> Text {
+        match self.read(path, limit) {
+            Ok(bytes) => Text::of(&bytes, limit),
+            Err(refusal) => Text::Refused(refusal),
+        }
+    }
+
+    /// Reads the file as [`Folder::text`] does, following no link, and gives its bytes.
+    fn bytes(&self, path: &str, limit: usize) -> Bytes {
+        match self.read(path, limit) {
+            Ok(bytes) => Bytes::of(&bytes, limit),
+            Err(refusal) => Bytes::Refused(refusal),
+        }
+    }
+}
+
+impl Folder {
+    /// The bytes of the file at `path`, at most one past `limit`, or why it cannot be read.
+    fn read(&self, path: &str, limit: usize) -> Result<Vec<u8>, String> {
         use std::io::Read as _;
         let mut at = self.0.clone();
         let parts: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
         for (number, part) in parts.iter().enumerate() {
             if let Some(written) = written_otherwise(&at, part) {
-                return Text::Refused(format!(
+                return Err(format!(
                     "the folder writes `{written}` where the path says `{part}`, and a system that tells case apart would not find it"
                 ));
             }
             at.push(part);
             let metadata = match std::fs::symlink_metadata(&at) {
                 Ok(metadata) => metadata,
-                Err(error) => return Text::Refused(error.to_string()),
+                Err(error) => return Err(error.to_string()),
             };
             let last = number + 1 == parts.len();
             if metadata.file_type().is_symlink() {
-                return Text::Refused(format!(
+                return Err(format!(
                     "`{}` is a symbolic link, and the compiler follows no link",
                     parts[..=number].join("/")
                 ));
             }
             if last && !metadata.is_file() {
-                return Text::Refused("it is not a regular file".to_owned());
+                return Err("it is not a regular file".to_owned());
             }
             if last && metadata.len() > limit as u64 {
-                return Text::Refused(format!(
+                return Err(format!(
                     "it has {} bytes, more than the {limit} it may have",
                     metadata.len()
                 ));
             }
         }
         let mut bytes = Vec::new();
-        match std::fs::File::open(&at)
+        std::fs::File::open(&at)
             .and_then(|file| file.take(limit as u64 + 1).read_to_end(&mut bytes))
-        {
-            Ok(_) => Text::of(&bytes, limit),
-            Err(error) => Text::Refused(error.to_string()),
-        }
+            .map_err(|error| error.to_string())?;
+        Ok(bytes)
     }
 }
 
@@ -1147,11 +1205,16 @@ impl<'a> Resolver<'a> {
     // ------------------------------------------------------------------ paths
 
     fn paths(&mut self, root: &Node, package: Option<&dyn Package>) {
-        // Every view backed by a file names it with `source`.
-        for view in list(root, "views") {
-            let Some((path, span)) = text(view, "source") else {
-                continue;
-            };
+        // Every view backed by a file names it with `source`, and a hook that shows an
+        // image names it with `image` (design 30, decision 17).
+        let written = list(root, "views").iter().flat_map(|view| {
+            text(view, "source").into_iter().chain(
+                list(view, "hooks")
+                    .iter()
+                    .filter_map(|hook| text(hook, "image")),
+            )
+        });
+        for (path, span) in written {
             if let Some(problem) = leaves_package(path) {
                 self.diagnostics.push(Diagnostic::error(
                     "LCL-R003",
@@ -1173,7 +1236,7 @@ impl<'a> Resolver<'a> {
 
 /// Why a path leaves the package, or None when it stays inside: an absolute path, or one
 /// whose `..` climb above the document's folder.
-fn leaves_package(path: &str) -> Option<&'static str> {
+pub(crate) fn leaves_package(path: &str) -> Option<&'static str> {
     let bytes = path.as_bytes();
     let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
     if path.starts_with('/') || path.starts_with('\\') || drive {

@@ -502,15 +502,20 @@ fn write_offline(
     plan_json: &str,
     html: Html,
 ) -> Result<bool, ExitCode> {
-    let source = match html {
-        Html::None => return Ok(false),
-        Html::Editable => Some(offline_source(file, source)?),
-        Html::PlayOnly => None,
+    if html == Html::None {
+        return Ok(false);
+    }
+    let read = offline_source(file, source)?;
+    // An editable file carries its images among the texts its editor compiles with; a file
+    // that only plays carries them in their own element, and no text of its document.
+    let (images, source) = match html {
+        Html::Editable => ("{}".to_owned(), Some(read)),
+        _ => (offline::images_json(&read.texts), None),
     };
     let mode = source
         .as_ref()
         .map_or(offline::Mode::PlayOnly, offline::Mode::File);
-    let page = offline::page(title, plan_json, mode);
+    let page = offline::page(title, plan_json, &images, mode);
     write_output(&beside(file, "html"), page.as_bytes())?;
     Ok(source.is_some())
 }

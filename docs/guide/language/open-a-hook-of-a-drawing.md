@@ -3,19 +3,21 @@ title: "Open a hook of a drawing"
 type: guide
 area: language
 date: 2026-12-13
-summary: "Hang hooks on the tags of a drawing or on an appearance, and let the story open another view beside it or dive into it, then close it and rise back."
+summary: "Hang hooks on the tags of a drawing or on an appearance, and let the story open a view or a picture beside it or dive into another view, then close it and rise back."
 ---
 
 # Open a hook of a drawing
 
 A drawing you already have, an Excalidraw sketch, a Draw.io diagram or a BPMN process, can
 be the overview of a story that goes deeper where it needs to. You hang a **hook** on a tag
-of the drawing, and when the story reaches that place it pulls in another view: drawn whole
-in a **callout** beside the tagged region, or entered by a **dive**, a zoom into the region
-while the other view grows out of it. `close` puts the callout away, or rises back to the
-drawing. This page builds a story over a refund: a sketch of the journey whose decision
-opens the refund policy beside it, and whose payment dives into the BPMN process that pays
-the refund back. Then it explains what the compiler checks and what it reports.
+of the drawing, and when the story reaches that place it pulls in another view or a
+picture: drawn whole in a **callout** beside the tagged region, or, for a view, entered by a
+**dive**, a zoom into the region while the other view grows out of it. `close` puts the
+callout away, or rises back to the drawing. This page builds a story over a refund: a sketch
+of the journey whose decision opens the refund policy beside it, and whose payment dives
+into the BPMN process that pays the refund back. Then it shows a picture at each step, a
+screenshot of the form and a scan of the receipt, and explains what the compiler checks and
+what it reports.
 
 ## What it does
 
@@ -25,8 +27,9 @@ other view of the document:
 *   **What it hangs on.** `tag`, the parts of the drawing a tag marks; `part`, one part of
     the drawing by its id; or `on`, an appearance of the view, so a canvas or a Mermaid view
     has hooks too.
-*   **What it opens.** `view`, a view drawn whole in a callout beside the region; or `dive`,
-    a view entered by a zoom into the region: a sub-diagram.
+*   **What it opens.** `view`, a view drawn whole in a callout beside the region; `image`, a
+    PNG, JPEG or WebP picture of the document's folder shown in a callout; or `dive`, a view
+    entered by a zoom into the region: a sub-diagram.
 
 The compiler works out every place: the region around what the hook hangs on, and where the
 callout stands. The plan holds those places, and the player only draws them.
@@ -189,6 +192,69 @@ goes one level deeper, and each `close` climbs one level.
 
 ![The rise: the process shrinking back into the region of the payment while the sketch returns around it](../../assets/drawings/hooks-rise.jpg)
 
+## Show a picture beside the drawing
+
+A step often reads better with what it looks like: the form a customer fills in, the receipt
+a check reads. A hook written with `image` shows a picture of the document's folder in its
+callout. Its `caption` is required: it is the picture's text alternative, which a screen
+reader and the outline read, so write what the picture shows.
+
+```xml
+<hooks>
+  <hook id="the-form" tag="request" image="screens/refund-form.png" caption="The form the customer fills in"/>
+  <hook id="the-receipt" tag="check" image="screens/receipt.jpg" caption="The receipt the check reads"/>
+  <hook id="the-ledger" tag="refund" image="screens/ledger.webp" caption="The line the payment adds to the ledger"/>
+</hooks>
+```
+
+A scene opens it with `open`, as it opens a view:
+
+```xml
+<scene id="the-request" view="journey" covers="see-each-step">
+  <actions>
+    <reveal target="customer asks request"/>
+    <open hook="the-form"/>
+  </actions>
+</scene>
+```
+
+The callout takes the proportions of the picture and grows out of the region in 0.8
+seconds, the picture fading in as it grows:
+
+![The callout of the form halfway open: the picture of the form growing out of the outlined box "Ask for a refund", half transparent, its caption under it](../../assets/drawings/hooks-image-form-growing.jpg)
+
+![The callout open: the picture of the form, with its fields and its button, beside the outlined box, and the caption "The form the customer fills in" centered under it](../../assets/drawings/hooks-image-form.jpg)
+
+![The last scene: the picture of the ledger, with its new line highlighted, beside the outlined task "Pay back"](../../assets/drawings/hooks-image-ledger.jpg)
+
+What a picture may be, and why:
+
+| The picture | What the compiler does | Why |
+|---|---|---|
+| A PNG, a JPEG or a WebP file, its name ending in `.png`, `.jpg`, `.jpeg` or `.webp` | Reads it, and checks that its first bytes are those of the type its name says | The browser draws these three everywhere, and a name that lies about the bytes would let one file pass for another |
+| Up to 2 MiB, 8,192 pixels a side and 16,777,216 pixels | Shows it | A browser holds a picture decoded, 4 bytes a pixel; the plan's images together stop at 16 MiB and 67,108,864 pixels |
+| With EXIF, XMP, a text chunk, a comment or Photoshop's data | Shows a copy without them, and warns with `LCL-R095` | A photograph's EXIF can hold where and when it was taken, which a shared story should not carry without the author knowing |
+| An SVG drawing | Refuses it with `LCL-R094` | An SVG can hold a script and links; a drawing enters a story as an asset of a set, which is sanitized |
+| An animated PNG or WebP | Refuses it with `LCL-R094` | Its motion would play on the browser's clock, outside the story's, and past reduced motion |
+| A JPEG whose EXIF orientation is not 1 | Refuses it with `LCL-R094` | The copy leaves the EXIF out, so the picture would be drawn turned |
+
+The plan lists what each picture is, never its bytes:
+
+```json
+"images": [
+  {"path": "screens/ledger.webp", "type": "image/webp", "width": 720, "height": 400},
+  {"path": "screens/receipt.jpg", "type": "image/jpeg", "width": 560, "height": 420},
+  {"path": "screens/refund-form.png", "type": "image/png", "width": 800, "height": 520}
+]
+```
+
+The bytes travel beside the plan: `build --html` puts the cleaned copy of each picture in the
+offline file, and `serve` in the page it sends. A plan played alone, dropped on the player
+without its pictures, shows the caption and the words "The image is not with this plan." in
+the callout. The whole document is
+[fixture 137](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/137-hook-opens-an-image),
+with its three pictures.
+
 ## Check it and read the plan
 
 The whole document is [fixture 134](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/134-hooks-open-a-view-and-dive),
@@ -272,12 +338,39 @@ Checked 1 file: 1 error, 0 warnings, 0 info.
 |---|---|---|
 | `` error[LCL-R090]: `drawings/refund.excalidraw` has no part tagged `chek` to hang this hook on. Write `check`. `` | The `tag`, `part` or `on` names nothing of the view, or a `tag` or `part` is written on a view that is not drawn from a file | Accept the fix, or hang the hook `on` an appearance |
 | `` error[LCL-R091]: This hook opens `journey`, its own view: ... `` | The view or dive is not another view of the document | Name another view |
-| `` error[LCL-R092]: This hook writes both `view` and `dive`, ... `` | Two anchors or two targets, none, two hooks of a view with the same name, or more than 64 hooks | Keep one of each; give one hook another `id` |
+| `` error[LCL-R092]: This hook writes both `view` and `dive`, ... `` | Two anchors or two targets, none, two hooks of a view with the same name, more than 64 hooks, or an image hook with no `caption` | Keep one of each; give one hook another `id`; write what the picture shows |
 | `` error[LCL-R093]: The appearance `window` moves in a scene, ... `` | The hook hangs on an appearance that a `move` moves or that a signal places | Hang it on an appearance that stands still |
+| `` error[LCL-R094]: The image `screens/diagram.svg` cannot be shown: it is an SVG drawing, ... `` | The picture is not a PNG, JPEG or WebP file, its bytes are not those of its type, it is too large, animated or turned, or the plan's images together pass their limits | Export it again as the message says |
+| `` warning[LCL-R095]: The image `screens/receipt.jpg` carries EXIF, ... `` | The picture carries metadata, which the copy in the plan leaves out | Nothing, if the copy is what you want; save the picture without it to quiet the warning |
+| `` warning[LCL-R096]: The image `screens/form.png` was not read here: ... `` | A compiler in a page, such as the studio's, was given the picture's path and not its bytes | Nothing; play the offline file or `serve`, which carry it |
 | `` error[LCL-V023]: The view `journey`, on screen here, has no hook `chek`. ... `` | Along some path, the view on screen there has no such hook | Open it once the story is in its view, or name one of the hooks listed |
 | `` error[LCL-V024]: Nothing is open here to close: ... `` | `close` with no callout open and no dive to rise from | Remove it; a callout closes by itself at the end of its scene |
 | `` error[LCL-V025]: The dives of this document go round: ... `` | A view dives, through others, back into itself | Remove one dive, or open that view beside with `view` |
 | `` error[LCL-V026]: This dive is the fourth of a chain, ... `` | More than 3 dives from the top | Dive from a view higher up, or open it beside with `view` |
+
+A picture is checked when it is read. Here the receipt is replaced by an SVG drawing:
+
+```text
+error[LCL-R094]: The image `screens/diagram.svg` cannot be shown: it is an SVG drawing, and a drawing enters a story as an asset of a set, which is sanitized: export it as a PNG, or add it to a set.
+  --> wrong/document.lcl.xml:37:51
+   |
+37 |         <hook id="the-receipt" tag="check" image="screens/diagram.svg" caption="The receipt the check reads"/>
+   |                                                   ^^^^^^^^^^^^^^^^^^^
+
+Checked 1 file: 1 error, 0 warnings, 0 info.
+```
+
+A photograph with EXIF is shown, without it, and the compiler says so:
+
+```text
+warning[LCL-R095]: The image `screens/receipt.jpg` carries EXIF, which the plan's copy leaves out, so a picture does not carry where, when and with what it was made.
+  --> wrong3/document.lcl.xml:37:51
+   |
+37 |         <hook id="the-receipt" tag="check" image="screens/receipt.jpg" caption="The receipt the check reads"/>
+   |                                                   ^^^^^^^^^^^^^^^^^^^
+
+Checked 1 file: 0 errors, 1 warning, 0 info.
+```
 
 [Diagnostics](../../reference/diagnostics.md#lcl-r090-a-hook-hangs-on-nothing) explains each
 code with an example.
@@ -288,8 +381,12 @@ code with an example.
     hook by a click or the keyboard, the breadcrumb of a dive, Escape, the outline's list
     **In this view** and the sheet of a small screen are build step 5 of
     [design 30](../../architecture/designs/30-drawings-with-hooks.md), not built.
-*   **No image hook yet.** A hook that shows a picture beside the region, `image`, is build
-    step 4b; today a hook opens a view.
+*   **A picture plays where its bytes travel.** The offline file and `serve` carry them; a
+    plan dropped on the player alone, a bundle (`.lcpkg`) and the studio do not yet, and show
+    the caption with the words "The image is not with this plan."; the studio's compiler
+    warns with `LCL-R096`. The PDF export refuses a scene that holds a picture.
+*   **No GIF, AVIF or SVG picture.** A picture is a PNG, a JPEG or a WebP file; a drawing
+    enters as an asset of a set.
 *   **A collapsed subprocess does not dive by itself yet.** A BPMN file's drill-down diagrams
     are views you write, opened by a hook you write (decision 12 of the design, not built).
 *   **No warnings for depth or size.** The didactic pass does not yet warn at a third dive,
@@ -302,7 +399,10 @@ code with an example.
 
 On 2026-12-13 ([the note](../../verification/2026-12-13-hooks.md)): fixtures 134 to 136, the
 runtime's and the renderer's tests of callouts, dives and rises, this page's example and its
-two wrong versions, and the story played in Chrome, moment by moment.
+two wrong versions, and the story played in Chrome, moment by moment. On the same day
+([the note on pictures](../../verification/2026-12-13-image-hooks.md)): fixtures 137 and 138,
+the copy without metadata in both offline files, the section on pictures and its wrong
+versions, and the three pictures played in Chrome.
 
 ## Related pages
 
@@ -313,13 +413,14 @@ two wrong versions, and the story played in Chrome, moment by moment.
     and `close-hook`.
 *   [The player](../../reference/player.md#a-hook-in-a-story): how a callout, a dive and a
     rise are drawn.
-*   [Diagnostics](../../reference/diagnostics.md): `LCL-R090` to `LCL-R093` and `LCL-V023`
+*   [Diagnostics](../../reference/diagnostics.md): `LCL-R090` to `LCL-R096` and `LCL-V023`
     to `LCL-V026`.
-*   [Design 30](../../architecture/designs/30-drawings-with-hooks.md), decisions 11 to 16: why
-    hooks work this way.
+*   [Design 30](../../architecture/designs/30-drawings-with-hooks.md), decisions 11 to 18: why
+    hooks and their pictures work this way.
 
 ## History
 
 | Date | What changed |
 |---|---|
-| 2026-12-13 | First written, with hooks that open a view and dive ([design 30](../../architecture/designs/30-drawings-with-hooks.md), build step 4). |
+| 2026-12-13 | First written, with hooks that open a view and dive ([design 30](../../architecture/designs/30-drawings-with-hooks.md), build step 4a). |
+| 2026-12-13 | Hooks that show a picture, the limits and the cleaning of pictures, `LCL-R094` to `LCL-R096` (build step 4b). |

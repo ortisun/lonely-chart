@@ -75,7 +75,8 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `xml` | `xsd`, `format`, `NAMESPACE`, `SCHEMA_LOCATION` | The XML spelling: the reader, which refuses document types, entities and processing instructions and gives the same tree as YAML; the canonical writer; the table of where each field goes; and the generator of the XSD ([the XML spelling](../reference/xml.md)) |
 | `convert` | `convert`, `convert_in` | A document written in the other spelling, with its comments, refused with `LCL-P026` when the two would not give the same diagnostics and plan |
 | `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema pass: each key against its part of the document, each value against the type of its field |
-| `resolution` | `resolution::check`, `Package`, `Folder`, `Text` | The resolution pass: imports, identifiers, references and paths, the files of a package and their text, and the binding of the appearances of a Mermaid, a Draw.io, an Excalidraw or a BPMN view to the parts of its file, by address, by `part` or by `tag` |
+| `resolution` | `resolution::check`, `Package`, `Folder`, `Text`, `Bytes` | The resolution pass: imports, identifiers, references and paths, the files of a package, their text and their bytes, and the binding of the appearances of a Mermaid, a Draw.io, an Excalidraw or a BPMN view to the parts of its file, by address, by `part` or by `tag` |
+| `image` | `check`, `Image`, `Kind` and the limits | The checker of the pictures hooks show: it reads the type from the first bytes, walks the header of a PNG, a JPEG or a WebP file for its size, refuses animation, a turned JPEG and what passes the limits, and copies the picture without its metadata, chunk by chunk, with no decoding and no dependency ([design 30](designs/30-drawings-with-hooks.md), decision 17) |
 | `mermaid` | `read`, `place`, `address`, `Diagram`, `Placed`, `Part`, `Finding` and the limits | The reader of a strict subset of Mermaid flowcharts and sequence diagrams, and the placement of their parts, pure and with no dependency ([design 23](designs/23-mermaid-views.md)) |
 | `drawing` | `drawio::read`, `drawio::pages`, `drawio::SCALE`, `excalidraw::read`, `excalidraw::SCALE`, `excalidraw::FRAME_TITLE`, `excalidraw::MAX_STROKE_POINTS`, `bpmn::read`, `bpmn::SCALE`, `bpmn::MAX_ANNOTATION_CHARS`, `Reading`, `Part`, `Placed`, `Shape`, `Border`, `Side`, `MARKERS`, `Line`, `Head`, `Finding`, `Problem` and the limits | The readers of drawings made in other tools, pure and with no new dependency: Draw.io, whose uncompressed page it reads with the reader of XML of LCL, places at twice its size and routes by a fixed rule; Excalidraw, whose JSON it reads with `serde_json` into typed structures, skipping its images and the editor's state unread; and BPMN 2.0, whose model and diagram it reads with the same reader of XML, matching names by their namespace, and draws at twice its size in the notation of BPMN, skipping what a process engine reads ([design 30](designs/30-drawings-with-hooks.md)) |
 | `library` | `Library`, `OFFICIAL`, `find`, `satisfies` | The official libraries of components, compiled into the crate from `libraries/components/`, and the rule that matches a version ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)) |
@@ -277,6 +278,30 @@ its hook would not be known when compiling
 ([Open a hook of a drawing](../guide/language/open-a-hook-of-a-drawing.md)). A hook's `id`,
 and an `open` that names it, are occurrences of the hook's name, so a rename changes both.
 
+**The pictures of hooks** are read in the same step. A hook with `image` names a file of the
+package, which `Package::bytes` gives as bytes, at most 2 MiB; `lcl::image::check` checks
+and cleans them, and the copy is kept with the sources for the lowering and for the
+`Compilation`'s `images`. Each path is read once, whatever the number of hooks that show it.
+
+```mermaid
+flowchart LR
+    hook["hook image=..."] --> bytes{"Package::bytes"}
+    bytes -- "not given" --> r096["LCL-R096 warning<br/>callout of 16 by 9"]
+    bytes -- "refused" --> r094a["LCL-R094"]
+    bytes -- "read" --> check{"image::check"}
+    check -- "a fault" --> r094b["LCL-R094"]
+    check -- "an image" --> totals{"the plan's totals<br/>16 MiB, 67,108,864 pixels"}
+    totals -- "passed" --> r094c["LCL-R094"]
+    totals -- "within" --> kept["the copy without metadata<br/>LCL-R095 when some was removed"]
+    kept --> plan["Plan.images: path, type, size<br/>Compilation.images: the bytes"]
+```
+
+The diagram shows each way a picture can end: refused with `LCL-R094`, missing with
+`LCL-R096`, or kept, its metadata removed, its facts in the plan and its bytes beside it.
+The command line and the browser's compiler give the same plan: the command line reads a
+folder, and a page gives each picture among its texts as a `data:` address, which the
+module decodes.
+
 ### How the semantic pass follows a story
 
 The semantic pass checks what only shows across the whole document.
@@ -387,7 +412,7 @@ its direction: ease-out for what enters, ease-in for what leaves, ease-in-out fo
 
 **Hooks become steps whose places are worked out.** For each hook the lowering writes into
 the view its `region`, the bounds of the parts or the appearance it hangs on, and, for a hook
-that opens a view beside, its `callout`: the view it shows scaled to at most half the width
+that opens a view or a picture beside, its `callout`: the view or the picture it shows scaled to at most half the width
 and two thirds of the height of the view, keeping its proportions, at `CALLOUT_GAP`, 40,
 from the region on the first side that holds it, in the order right, below, left, above, a
 smaller callout tried on each side before the next, and otherwise to the right of the view.
@@ -400,7 +425,7 @@ scene starts in follows dives and rises as it follows transitions.
 ```mermaid
 flowchart TD
     open["open hook=..."] --> kind{"the hook's kind"}
-    kind -- "view" --> openhook["open-hook step<br/>the callout placed beside the region"]
+    kind -- "view or image" --> openhook["open-hook step<br/>the callout placed beside the region"]
     kind -- "dive" --> dive["transition, effect dive<br/>matched, anchor = region<br/>the stack of dives grows"]
     close["close"] --> what{"what is open"}
     what -- "a callout" --> closehook["close-hook step"]
@@ -838,6 +863,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The pictures of hooks: `lcl::image`, `Package::bytes`, `Plan.images` and the bytes beside the plan, `LCL-R094` to `LCL-R096` (design 30, build step 4b). |
 | 2026-12-13 | The hooks of a view: their checks in `resolution::hooks` and `semantic::hooks`, and their lowering into `open-hook`, `close-hook`, dives and rises ([design 30](designs/30-drawings-with-hooks.md), build step 4a). |
 | 2026-12-13 | The BPMN reader in the module `drawing`, with the outlines, markers and titles of its parts ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The Excalidraw reader in the module `drawing` ([design 30](designs/30-drawings-with-hooks.md)). |

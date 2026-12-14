@@ -203,6 +203,7 @@ enters it when the tool is run.
 *   **Measured.** [Draw.io views](../verification/2026-12-13-drawio-views.md)
 *   **Measured.** [Excalidraw views](../verification/2026-12-13-excalidraw-views.md)
 *   **Measured.** [Hooks that open a view and dive](../verification/2026-12-13-hooks.md)
+*   **Measured.** [Hooks that show a picture](../verification/2026-12-13-image-hooks.md)
 *   **Measured.** [The language fixtures in XML](../verification/2026-12-13-the-fixtures-in-xml.md)
 *   **Measured.** [The icons of the clouds and the logos in color](../verification/2026-12-13-the-icons-of-the-clouds.md)
 *   **Measured.** [The inspector edits lists of parts](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)

@@ -35,15 +35,18 @@ fn hooks(root: &Node) -> Hooks<'_> {
         };
         let of_view = found.entry(id).or_default();
         for hook in list(view, "hooks") {
-            let (target, dive) = match (text(hook, "dive"), text(hook, "view")) {
-                (Some(target), _) => (target, true),
-                (None, Some(target)) => (target, false),
-                (None, None) => continue,
-            };
+            // A hook that shows an image or a view beside opens a callout; only a dive
+            // changes the view.
+            let (target, opens) =
+                match (text(hook, "dive"), text(hook, "view"), text(hook, "image")) {
+                    (Some(target), _, _) => (target, "dive"),
+                    (None, Some(target), _) => (target, "view"),
+                    (None, None, Some(target)) => (target, "image"),
+                    (None, None, None) => continue,
+                };
+            let dive = opens == "dive";
             if let Some(name) = name_of(hook) {
-                let span = hook
-                    .get(if dive { "dive" } else { "view" })
-                    .map_or(hook.span, |node| node.span);
+                let span = hook.get(opens).map_or(hook.span, |node| node.span);
                 of_view.push(Hook {
                     name,
                     target,

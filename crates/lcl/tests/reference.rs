@@ -6,7 +6,10 @@
 //! unless an `mmd` block comes before it: that block is then the text of every Mermaid file
 //! the example names. A block written ```` ```yaml title="<path>" ```` or
 //! ```` ```xml title="<path>" ```` before it is the one file of its folder, at that path, such
-//! as a library of the author's own or a Draw.io file. The example of
+//! as a library of the author's own, a Draw.io file or an SVG drawing; a block written
+//! ```` ```base64 title="<path>" ```` is the one file of its folder, its bytes in base 64, such
+//! as a picture, and one written ```` ```listed title="<path>" ```` a file the folder lists
+//! without giving what it holds, as a browser that listed a folder. The example of
 //! `LCL-R063` is compiled as the WebAssembly module compiles it before a page gives it a set:
 //! with the sets compiled in hidden.
 
@@ -48,6 +51,9 @@ impl Package for Mermaid<'_> {
 struct One<'a> {
     path: &'a str,
     text: &'a str,
+    bytes: Vec<u8>,
+    /// False for a file the folder lists without giving its text or its bytes.
+    given: bool,
 }
 
 impl Package for One<'_> {
@@ -56,12 +62,42 @@ impl Package for One<'_> {
     }
 
     fn text(&self, path: &str, limit: usize) -> lcl::resolution::Text {
-        if self.contains(path) {
+        if self.given && self.contains(path) {
             lcl::resolution::Text::of(self.text.as_bytes(), limit)
         } else {
             lcl::resolution::Text::NotGiven
         }
     }
+
+    fn bytes(&self, path: &str, limit: usize) -> lcl::resolution::Bytes {
+        if self.given && self.contains(path) {
+            lcl::resolution::Bytes::of(&self.bytes, limit)
+        } else {
+            lcl::resolution::Bytes::NotGiven
+        }
+    }
+}
+
+/// The bytes of a text in base 64, its line breaks left out.
+fn decode(text: &str) -> Vec<u8> {
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let (mut bytes, mut bits, mut count) = (Vec::new(), 0u32, 0);
+    for character in text
+        .bytes()
+        .filter(|c| !c.is_ascii_whitespace() && *c != b'=')
+    {
+        let value = ALPHABET
+            .iter()
+            .position(|&a| a == character)
+            .expect("base 64");
+        bits = (bits << 6) | u32::try_from(value).expect("under 64");
+        count += 6;
+        if count >= 8 {
+            count -= 8;
+            bytes.push(u8::try_from((bits >> count) & 0xFF).expect("a byte"));
+        }
+    }
+    bytes
 }
 
 /// The form the reference shows a diagnostic in.
@@ -156,11 +192,39 @@ fn every_example_of_a_built_stage_gives_what_the_page_shows() {
             .filter(|(_, before_language, _)| before_language == "mmd")
             .map(|(_, _, text)| text.as_str());
         let one = before.and_then(|(_, before_language, text)| {
+            if let Some(path) = before_language
+                .strip_prefix("base64 title=\"")
+                .and_then(|rest| rest.strip_suffix('"'))
+            {
+                let bytes = decode(text);
+                return Some(One {
+                    path,
+                    text: "",
+                    bytes,
+                    given: true,
+                });
+            }
+            if let Some(path) = before_language
+                .strip_prefix("listed title=\"")
+                .and_then(|rest| rest.strip_suffix('"'))
+            {
+                return Some(One {
+                    path,
+                    text: "",
+                    bytes: Vec::new(),
+                    given: false,
+                });
+            }
             let path = before_language
                 .strip_prefix("yaml title=\"")
                 .or_else(|| before_language.strip_prefix("xml title=\""))?
                 .strip_suffix('"')?;
-            Some(One { path, text })
+            Some(One {
+                path,
+                text,
+                bytes: text.as_bytes().to_vec(),
+                given: true,
+            })
         });
         let document = language == "yaml" || language == "xml";
         if code.is_empty() || !document || next_language != "text" || code != next_code {

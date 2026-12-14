@@ -233,6 +233,21 @@ impl<P: lcl::resolution::Package> lcl::resolution::Package for Reading<P> {
         }
         text
     }
+
+    /// Gives the bytes as the folder does, and keeps the image they hold with its metadata
+    /// removed, as a `data:` address among the texts: the page's compiler reads it there, and
+    /// no EXIF or text chunk leaves with the page (design 30, decision 18).
+    fn bytes(&self, path: &str, limit: usize) -> lcl::resolution::Bytes {
+        let bytes = self.folder.bytes(path, limit);
+        if let lcl::resolution::Bytes::Read(content) = &bytes
+            && let Ok(image) = lcl::image::check(path, content)
+        {
+            self.read
+                .borrow_mut()
+                .insert(path.to_owned(), crate::offline::data_address(&image));
+        }
+        bytes
+    }
 }
 
 /// The texts of the files the document at `source` reads, such as the Mermaid file of a view
@@ -243,6 +258,17 @@ fn texts_of(source: &str, folder: &std::path::Path) -> BTreeMap<String, String> 
     let reading = Reading::new(lcl::resolution::Folder(folder.to_path_buf()));
     let _ = lcl::compile_in(source, &reading);
     reading.read.into_inner()
+}
+
+/// The images the document `file` shows, for the element `lc-images` of the page `serve`
+/// sends: each with its metadata removed, as a `data:` address, `{}` when there is none or the
+/// file cannot be read.
+pub fn images_of(file: &std::path::Path) -> String {
+    let folder = file.parent().unwrap_or(std::path::Path::new("."));
+    let Ok(source) = std::fs::read_to_string(file) else {
+        return "{}".to_owned();
+    };
+    crate::offline::images_json(&texts_of(&source, folder))
 }
 
 /// What an editable offline file carries of the document `name`, whose text is `source`, in

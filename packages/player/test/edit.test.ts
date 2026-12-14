@@ -199,7 +199,7 @@ describe("the copy an editable offline file saves of itself", () => {
     expect(written).toHaveLength(2);
     const copy = new DOMParser().parseFromString(written[0]?.text ?? "", "text/html");
     // The copy has the elements of the template, and no other: the text stayed in its element.
-    expect([...copy.querySelectorAll("script")].map((script) => script.id || script.type)).toEqual(["lc-plan", "lc-edit", "lc-compiler", "module"]);
+    expect([...copy.querySelectorAll("script")].map((script) => script.id || script.type)).toEqual(["lc-plan", "lc-images", "lc-edit", "lc-compiler", "module"]);
     expect((JSON.parse(elementText(copy, "lc-edit")) as FileSource).text).toBe(hostile);
     expect(copy.title).toBe("Seven layers, </script> edited");
     // The copy can save a copy of itself in turn.

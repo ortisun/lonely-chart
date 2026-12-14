@@ -443,6 +443,7 @@ fn play(session: &Session, wanted: &str) -> Reply {
                 crate::offline::page(
                     &plan.document.title,
                     &plan.to_json(),
+                    &crate::api::images_of(&file),
                     crate::offline::Mode::Served,
                 ),
             )
@@ -453,7 +454,7 @@ fn play(session: &Session, wanted: &str) -> Reply {
             policy: PLAYER_POLICY,
             ..page(
                 422,
-                crate::offline::page(&relative, "null", crate::offline::Mode::Served),
+                crate::offline::page(&relative, "null", "{}", crate::offline::Mode::Served),
             )
         },
         Compiled::Unreadable(reason) => page(

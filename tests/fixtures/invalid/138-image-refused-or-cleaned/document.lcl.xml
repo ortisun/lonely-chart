@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="refused-pictures" title="Pictures the compiler refuses or cleans" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="customer" title="Customer"/>
+      <entity id="request" title="Refund request"/>
+      <entity id="check" title="The check of the date"/>
+      <entity id="payment" title="The payment back"/>
+    </entities>
+  </model>
+
+  <views>
+    <!-- The pictures are drawn, and the hostile ones written around them, by
+         docs/verification/2026-12-13-image-hooks/images.py. -->
+    <excalidraw id="journey" source="drawings/refund.excalidraw">
+      <appearances>
+        <appearance entity="customer" tag="customer"/>
+        <appearance entity="request" tag="request"/>
+        <appearance entity="check" tag="check"/>
+        <appearance entity="payment" tag="refund"/>
+      </appearances>
+      <hooks>
+        <!-- LCL-R094: an SVG drawing enters as an asset of a set. -->
+        <hook id="drawing" tag="customer" image="screens/diagram.svg" caption="A diagram"/>
+        <!-- LCL-R094: an animated PNG would play on the browser's clock. -->
+        <hook id="moving" tag="request" image="screens/moving.png" caption="A form and a receipt in turn"/>
+        <!-- LCL-R094: a JPEG whose EXIF turns it a quarter. -->
+        <hook id="turned" tag="check" image="screens/turned.jpg" caption="A receipt, turned"/>
+        <!-- LCL-R094: a JPEG under the name of a PNG. -->
+        <hook id="named" tag="refund" image="screens/named.png" caption="A receipt"/>
+        <!-- LCL-R094: a header that declares 30,000 by 30,000 pixels. -->
+        <hook id="huge" on="customer" image="screens/huge.png" caption="A picture too large to draw"/>
+        <!-- LCL-R095: GPS and other EXIF, removed from the plan's copy. -->
+        <hook id="located" on="request" image="screens/located.jpg" caption="A form"/>
+        <!-- LCL-R095: a text chunk, removed from the plan's copy. -->
+        <hook id="described" on="check" image="screens/described.png" caption="A ledger"/>
+        <!-- LCL-R092: an image needs its caption, its text alternative. -->
+        <hook id="silent" on="payment" image="screens/described.png"/>
+      </hooks>
+    </excalidraw>
+  </views>
+
+  <stories>
+    <story id="main" audience="anyone">
+      <objectives>
+        <objective id="see-them">
+          <statement>See the pictures of a refund.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="only" view="journey" covers="see-them">
+          <actions>
+            <reveal target="customer request check payment"/>
+            <open hook="located"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

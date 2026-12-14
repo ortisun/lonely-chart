@@ -12,6 +12,7 @@ import { acceptDrops, choosePlan } from "./drop.ts";
 import { EditPanel } from "./edit/panel.ts";
 import { type Storage, fileStorage, servedAddress, servedStorage } from "./edit/storage.ts";
 import { saveFile } from "./export-menu.ts";
+import { pageImages } from "./images.ts";
 import { EMBEDDED_EDIT, EMBEDDED_PLAN, type EditSource } from "./offline.ts";
 import { Player } from "./player.ts";
 import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
@@ -34,6 +35,8 @@ matchMedia(DARK_QUERY).addEventListener("change", () => {
   player?.setTheme(rendererTheme(themeName));
 });
 const embedded = document.getElementById(EMBEDDED_PLAN);
+// The pictures of the hooks that the page carries, checked once (design 30, decision 18).
+const images = pageImages(document);
 const address = new URLSearchParams(location.search).get("plan");
 const storage = editStorage();
 let editor: EditPanel | null = null;
@@ -82,7 +85,7 @@ async function load(url: string): Promise<void> {
 function start(plan: Plan): void {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // The new player is made before the old one goes, so a plan it refuses leaves the story on screen.
-  const next = new Player(root, plan, rendererTheme(themeName), { reducedMotion });
+  const next = new Player(root, plan, rendererTheme(themeName), { reducedMotion, images });
   player?.dispose();
   player = next;
   document.title = `${plan.document.title} · lonely-chart`;
