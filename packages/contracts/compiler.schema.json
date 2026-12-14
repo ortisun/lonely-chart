@@ -72,6 +72,22 @@
       ],
       "type": "object"
     },
+    "AssetImports": {
+      "description": "The answer of [`asset_imports`]: what the document imports of each official set, without\nthe drawings, so a drawer that keeps the sets learns after each edit which are imported.",
+      "properties": {
+        "sets": {
+          "description": "The sets, in the order of [`AssetSets`].",
+          "items": {
+            "$ref": "#/$defs/SetImport"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sets"
+      ],
+      "type": "object"
+    },
     "AssetSets": {
       "description": "The answer of [`asset_sets`]: every official asset set, for the drawer of a studio.",
       "properties": {
@@ -1100,6 +1116,29 @@
         "related",
         "severity",
         "start"
+      ],
+      "type": "object"
+    },
+    "SetImport": {
+      "description": "What a document imports of one official set.",
+      "properties": {
+        "alias": {
+          "description": "The alias its assets are written after, as in [`OfferedSet`].",
+          "type": "string"
+        },
+        "imported": {
+          "description": "True when the document imports it.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "Its name, such as `lonely-chart/shapes`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alias",
+        "imported",
+        "name"
       ],
       "type": "object"
     },

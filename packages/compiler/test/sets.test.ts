@@ -82,6 +82,28 @@ describe("a compiler given a source of sets", () => {
     expect(offered.find((set) => set.name === "lonely-chart/shapes")?.imported).toBe(true);
   });
 
+  test("gives a drawer the catalog without paths, the drawings it asks for, and the imports after each edit", async () => {
+    const compiler = await createCompiler(module(), { sets: folderSets() });
+    compiler.open("lcl: 1.0\ndocument:\n  id: shop\n  title: A shop\n");
+    const catalog = compiler.assetCatalog().sets;
+    const shapes = catalog.find((set) => set.name === "lonely-chart/shapes");
+    const cylinder = shapes?.assets.find((asset) => asset.id === "cylinder");
+    // The catalog keeps what a placement needs, the frame of the drawing, and leaves its paths out.
+    expect(cylinder?.drawing.paths).toEqual([]);
+    expect(cylinder?.drawing.view_box).toHaveLength(4);
+    expect(catalog.every((set) => set.loaded)).toBe(true);
+    expect(JSON.stringify(catalog).length).toBeLessThan(JSON.stringify(compiler.assetSets().sets).length / 5);
+    const asked = compiler.assetDrawings("lonely-chart/shapes", ["cylinder", "no-such-drawing"]);
+    expect(Object.keys(asked.drawings)).toEqual(["cylinder"]);
+    expect(asked.drawings["cylinder"]?.paths.length).toBeGreaterThan(0);
+    expect(compiler.assetImports().sets.find((set) => set.name === "lonely-chart/shapes")).toEqual({ name: "lonely-chart/shapes", alias: "shapes", imported: false });
+    // An edit that imports the set is seen by the next answer, though the sets are read once.
+    compiler.apply({ operations: [{ op: "set", path: "imports", value: { source: "[{assets: lonely-chart/shapes, version: 0.1.0, as: forms}]" } }] });
+    expect(compiler.assetImports().sets.find((set) => set.name === "lonely-chart/shapes")).toEqual({ name: "lonely-chart/shapes", alias: "forms", imported: true });
+    expect(compiler.assetCatalog().sets.find((set) => set.name === "lonely-chart/shapes")).toMatchObject({ alias: "forms", imported: true });
+    expect(compiler.assetSets().sets.find((set) => set.name === "lonely-chart/shapes")).toMatchObject({ alias: "forms", imported: true });
+  });
+
   test("compiles a transaction that imports a set again once the set is taken", async () => {
     const compiler = await createCompiler(module(), { sets: folderSets() });
     compiler.open("lcl: 1.0\ndocument:\n  id: shop\n  title: A shop\n");

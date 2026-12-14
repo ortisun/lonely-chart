@@ -35,6 +35,9 @@ function session(): CompilerSession {
     pathAt: async (index) => compiler.pathAt(index),
     describe: async (path) => compiler.describe(path),
     assetSets: async () => compiler.assetSets(),
+    assetCatalog: async () => compiler.assetCatalog(),
+    assetDrawings: async (name, ids) => compiler.assetDrawings(name, ids),
+    assetImports: async () => compiler.assetImports(),
   };
 }
 

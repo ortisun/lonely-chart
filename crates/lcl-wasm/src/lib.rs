@@ -28,8 +28,9 @@ mod exports;
 mod session;
 
 pub use session::{
-    Applied, ApplyAnswer, AssetSets, Described, Editing, Located, OfferedAsset, OfferedSet,
-    PatchChange, PathAt, Refused, TransactionInput, asset_sets,
+    Applied, ApplyAnswer, AssetImports, AssetSets, Described, Editing, Located, OfferedAsset,
+    OfferedSet, PatchChange, PathAt, Refused, SetImport, TransactionInput, asset_imports,
+    asset_sets,
 };
 
 use lcl::{Diagnostic, LineIndex, Severity};
@@ -311,6 +312,7 @@ pub fn compiler_schema() -> String {
     generator.subschema_for::<PathAt>();
     generator.subschema_for::<Described>();
     generator.subschema_for::<AssetSets>();
+    generator.subschema_for::<AssetImports>();
     generator.subschema_for::<Provided>();
     generator.subschema_for::<Missing>();
     let schema = generator.into_root_schema_for::<Compiled>();
