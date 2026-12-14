@@ -18,6 +18,7 @@ example, [Write a document in XML](../guide/language/write-a-document-in-xml.md)
 explains `build --package` and `unpack`,
 [Discover a repository](../guide/repository/discover-a-repository.md) explains `discover`,
 [Explore a repository](../guide/repository/explore-a-repository.md) explains `explore`,
+[Work with an agent](../guide/repository/work-with-an-agent.md) explains `mcp` and `apply`,
 and [Preview a folder with serve](../guide/player/preview-a-folder-with-serve.md) explains
 `serve`.
 
@@ -385,6 +386,77 @@ Look at each picture before you share the story: no scan reads what a picture sh
 [Explore a repository](../guide/repository/explore-a-repository.md) shows the dry run, the
 record a capture writes, and what the sandbox refuses.
 
+## Agents
+
+### `mcp`
+
+Serves the tools of lonely-chart to an agent over the Model Context Protocol, on the standard input and output, with every path kept inside one folder.
+
+| | |
+|---|---|
+| **Syntax** | `lonely-chart mcp --root <folder>` |
+| **Arguments** | `--root`: the folder of the project. Every path a tool takes is resolved inside it, links followed, and one that leads out is refused |
+| **Output** | One answer of JSON-RPC 2.0 a line to the standard output, for each request read from the standard input. To the standard error, when it starts, `lonely-chart mcp: serving the tools over <root> on the standard input and output. Every path stays inside it.` The methods, the seven tools `sweep`, `discover`, `flows`, `facts`, `validate`, `propose` and `build`, their arguments and their answers are in [the tools for agents](agent-tools.md) |
+| **Exit status** | `0` when the standard input ends or the client stops reading; `1` when the standard input cannot be read; `2` when the root cannot be read or is not a folder |
+| **Files** | Reads under the root what its tools read. `discover` writes the generated layer and its inventory, by running `lonely-chart discover` from the root; `build` writes a plan and an offline file beside a document, by running `lonely-chart build --html`; `propose` writes `proposals/<document>-<12 hexadecimal digits>.json`. No tool writes an author's document, and none runs the repository's code. Every string of an answer is scanned for secrets first |
+| **Since** | 2026-12-13, [design 29](../architecture/designs/29-presentations-of-the-flows.md), Decision 7, and [decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md) |
+
+A client starts it and sends one message a line:
+
+```bash
+lonely-chart mcp --root .
+```
+
+```text
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "example", "version": "1"}}}
+```
+
+It answers on one line, shown here in parts: `"protocolVersion": "2025-11-25"`,
+`"capabilities": {"tools": {"listChanged": false}}`, and `"serverInfo": {"name":
+"lonely-chart", "title": "lonely-chart", "version": "0.0.0"}`, with its instructions for the
+agent.
+
+### `apply`
+
+Accepts a proposal that an agent wrote with the tool `propose`: shows what it changes, and writes its document.
+
+| | |
+|---|---|
+| **Syntax** | `lonely-chart apply <proposal> [--dry-run]` |
+| **Arguments** | `<proposal>`: a proposal, `proposals/<name>.json`, in the folder `proposals` of the folder that holds its document ([the form of a proposal](agent-tools.md#the-form-of-a-proposal)). `--dry-run`: show the proposal and write nothing |
+| **Output** | `The proposal says: <summary>`, then the difference in the unified form of `diff -u`, with every control character but the new line and the tab written as its escape, such as `\u{1b}`, to the standard output. Then, with `--dry-run`, `Nothing was written: run lonely-chart apply <proposal> without --dry-run to write <document>.`; without it, `Applied the proposal to <document>. <counts>`, the counts of the document's diagnostics after the change, as `validate` gives them. A refusal to the standard error |
+| **Exit status** | `0` when the proposal is shown or written; `1` when its document changed since it was written, its operations no longer apply, or they give another document than its `result` with this version of lonely-chart, and nothing is written; `2` when the proposal cannot be read, has more than 16 MiB, is not a proposal of version 1, is not in a folder `proposals`, or names a document that cannot be read or that leads out of the folder |
+| **Files** | Reads the proposal and its document. Writes the document beside itself and renames it over the old one in one step. Leaves the proposal where it is: delete it when you are done |
+| **Since** | 2026-12-13, [decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md) |
+
+The proposal written in [Work with an agent](../guide/repository/work-with-an-agent.md):
+
+```bash
+lonely-chart apply proposals/document-6c9b98a08948.json
+```
+
+```text
+The proposal says: Say what capturing a payment means for the people who pay.
+
+--- a/document.lcl
++++ b/document.lcl
+@@ -12,7 +12,7 @@
+     entities:
+       - id: capture-payment
+         title: Capture the payment
+-        description: Takes at most the authorized amount, and only once.
++        description: Takes the money that was held, at most the authorized amount, and only once.
+   views:
+     - id: code
+       appearances:
+
+Applied the proposal to `document.lcl`. Checked 1 file: no problems.
+```
+
+Run again, it prints
+`` error: `document.lcl` changed since the proposal was written, so its operations may no longer mean what they meant. Nothing was written. Ask the agent for a new proposal over the document as it is now. ``
+to the standard error and ends with the status 1.
+
 ## Playing
 
 ### `serve`
@@ -493,6 +565,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `mcp` serves seven tools to an agent over the Model Context Protocol, inside one root, and `apply` accepts the proposal an agent wrote ([decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)). |
 | 2026-12-13 | `explore --capture`, `--browser` and `--page` capture the running application's pages as `observed` records with a picture; `build --html` and `serve` carry the pictures. |
 | 2026-12-13 | `discover --flows` writes the flows the tracer follows. |
 | 2026-12-13 | `discover` reads the manifests and the documents in Markdown, and `--facts` writes the facts its analyzers read. |

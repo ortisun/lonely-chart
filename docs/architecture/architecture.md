@@ -131,8 +131,13 @@ The studio and the player share the runtime, the renderer and the tokens
 ([design 2](designs/02-the-studio-and-the-player.md)), and are two pages: the player, which
 plays a plan, and the studio, `apps/studio`, which holds a document and its compiler
 ([the shell of the studio](studio.md)). The command line is a native binary that carries
-both and serves them locally. Agents reach the same transactions through typed tools,
-directly or through an MCP server. No client writes a file or touches the scene by another
+both and serves them locally. Agents reach lonely-chart through `lonely-chart mcp`, the
+same binary serving typed tools over the Model Context Protocol inside one root folder: they
+read a repository, write its generated layer, check and build a story, and change an
+author's document only by a proposal, the operations of a transaction that the person
+accepts with `lonely-chart apply`
+([decision record 49](decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md),
+[the tools for agents](../reference/agent-tools.md)). No client touches the scene by another
 path.
 
 ### Adapters
@@ -332,6 +337,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The clients: agents reach the tools through `lonely-chart mcp`, and change a document only by a proposal the person applies ([decision record 49](decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)). |
 | 2026-12-13 | Evidence: the kind `capture` and the class `observed`, written by `explore --capture` with a headless Chromium in the sandbox ([decision record 48](decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-12 | A generated layer is written in XML ([decision record 43](decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | The compiler's module holds no drawing of an asset set, with its measured size ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
