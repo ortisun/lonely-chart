@@ -56,6 +56,7 @@ pub fn read(text: &str, page: Option<&str>) -> Reading {
         placed: if failed { None } else { placed },
         findings: reader.findings,
         shared: reader.shared,
+        drill_downs: Vec::new(),
     }
 }
 

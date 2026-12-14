@@ -134,12 +134,16 @@ The compiler checks how a record is written, never whether it still holds.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `id` | string | The identifier of the view |
+| `id` | string | The identifier of the view; for the view of a drill-down of a BPMN view, `<view>.<subprocess id>`, which no document can write, so it never meets a view of the document |
 | `kind` | string | `canvas`, `mermaid`, `drawio`, `excalidraw`, `bpmn` or `image` |
 | `size` | array of two whole numbers, absent for a view of 1920 by 1080 | The size of a Mermaid or a Draw.io view whose drawing does not fit 1920 by 1080 with a margin of 40: the drawing and its margins at 16:9, in scene units. The player reads it when `properties` has no `size` ([design 23](../architecture/designs/23-mermaid-views.md), decision 14). Example: `[2304, 1296]` |
-| `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background`, `layout` or `source`, in the order of the schema, then the keys it does not know in the order written: the order of [the canonical form](../guide/language/format-a-document.md), so formatting a document never changes its plan |
+| `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background`, `layout` or `source`, in the order of the schema, then the keys it does not know in the order written: the order of [the canonical form](../guide/language/format-a-document.md), so formatting a document never changes its plan. The view of a drill-down has the `source` of the view it comes from, the subprocess as its `diagram`, and the subprocess's name as its `title` |
 | `appearances` | array of [appearances](#an-appearance) | The appearances, in the order they are drawn |
-| `hooks` | array of [hooks](#a-hook), absent when the view has none | The hooks of the view, in the order written: the places of the drawing that open another view |
+| `hooks` | array of [hooks](#a-hook), absent when the view has none | The hooks of the view, in the order written, then its drill-downs: the places of the drawing that open another view |
+
+The views of the drill-downs come after the views of the document, each after the view it is
+drawn in, and every one of their appearances is of the backdrop
+([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 12).
 
 ### A hook
 
@@ -150,7 +154,7 @@ drawing.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `id` | string | The name of the hook, which `open-hook` and `close-hook` name: its `id` as written, otherwise its `tag`, `part` or `on` |
+| `id` | string | The name of the hook, which `open-hook` and `close-hook` name: its `id` as written, otherwise its `tag`, `part` or `on`; for a drill-down, the subprocess's `id` |
 | `kind` | string | `view` for a view drawn whole in a callout beside the region, `image` for a picture shown in a callout, `dive` for a view entered by a zoom into the region |
 | `target` | string | The view it opens, or for `image` the path of the picture, as in [`images`](#an-image) |
 | `region` | array of four whole numbers | `[x, y, width, height]` of the smallest rectangle around what the hook hangs on, in scene units of its view: every part a tag marks, the part, or the appearance's box |
@@ -165,6 +169,18 @@ The hooks of the view `journey` of [fixture 134](https://github.com/ortisun/lone
    "caption": "The refund policy", "callout": [720, 610, 720, 405]},
   {"id": "into-the-process", "kind": "dive", "target": "process", "region": [1280, 460, 180, 90]}
 ]
+```
+
+The drill-down of the view `process` of [fixture 139](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/139-bpmn-subprocess-dives-by-itself),
+which writes no hook, and the head of the view it dives into:
+
+```json
+{"id": "SubProcess_return", "kind": "dive", "target": "process.SubProcess_return", "region": [660, 740, 200, 160]}
+```
+
+```json
+{"id": "process.SubProcess_return", "kind": "bpmn",
+ "properties": {"source": "diagrams/refund.bpmn", "diagram": "SubProcess_return", "title": "Check the return"}}
 ```
 
 A hook that shows a picture, of [fixture 137](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/137-hook-opens-an-image):
@@ -414,6 +430,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The views and hooks of the drill-downs of a BPMN view ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 12). |
 | 2026-12-13 | `images` of the file, and a hook of kind `image` whose `target` is a picture's path (design 30, build step 4b). |
 | 2026-12-13 | A view's `hooks`, the actions `open-hook` and `close-hook`, and a transition's effects `dive` and `rise` with its `anchor` ([design 30](../architecture/designs/30-drawings-with-hooks.md), build step 4). |
 | 2026-12-13 | A view of kind `bpmn`; a part of a diagram has the shapes `circle`, `page` and `bracket`, and the keys `border`, `markers` and `title`, and an event's `label` ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |

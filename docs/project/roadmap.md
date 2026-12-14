@@ -495,9 +495,10 @@ YAML ([the expressions](../reference/expressions.md)).
     (Build step 3, 2026-12-13); hooks that a story opens with `open`, a view in a callout
     beside the region or a dive into it, and closes with `close` (Build step 4a,
     2026-12-13); hooks that show a PNG, a JPEG or a WebP picture, checked and cleaned by the
-    compiler and carried by the offline file (Build step 4b, 2026-12-13). Not built: a
-    collapsed subprocess that dives by itself
-    (4c), hooks opened by hand (Build step 5) and the golden presentation (Build step 6).
+    compiler and carried by the offline file (Build step 4b, 2026-12-13); a collapsed
+    subprocess whose file has a diagram of its own dives into it by itself, three levels
+    down (Build step 4c, 2026-12-14). Not built: hooks opened by hand (Build step 5) and the
+    golden presentation (Build step 6).
 *   Payment Lifecycle gains its BPMN view.
 *   The tools' hosted editors open inside the studio, if the usability sessions ask for it
     (design 30, question 1).
@@ -526,6 +527,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The drill-downs of a BPMN view are built, Build step 4c of design 30. |
 | 2026-12-13 | Hooks that show a picture are built, Build step 4b of design 30. |
 | 2026-12-13 | Hooks that open a view or dive are built, Build step 4a of design 30. |
 | 2026-12-13 | BPMN views are built, Build step 3 of design 30. |

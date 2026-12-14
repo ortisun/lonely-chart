@@ -3429,7 +3429,7 @@ error[LCL-R084]: Line 9 of `diagrams/nan.bpmn`: the part `Task_1` has `x` = `NaN
 
 ### `LCL-R085` Parts of a drawing have something the player draws otherwise
 
-Parts of the drawing have something the player does not draw as the file does: colors and fonts, which the theme replaces; a shadow, a rotation or a flip; a curved line, drawn straight; a shape or an end of a line the reader does not draw; a style of connector it does not route; a second label of a line; a link, a tooltip or properties of a cell, kept out of the player; or a line with an end that joins nothing. For an Excalidraw file: colors other than its black and transparent, an opacity, an angle, an arrow curved through three points or more, an image or an embedded page, drawn as an empty box, an arrowhead the reader does not draw, and a link that is more than tags. Excalidraw's hand-drawn look, its fill patterns and its font are its style, and are drawn in the theme without a warning. For a BPMN file: the colors a modeler writes, with the attributes of `bioc:` or `color:`; what a process engine reads, as the extensions of Camunda or Zeebe, conditions and scripts, is not part of the drawing and is skipped without a warning. The warning is given once for each kind in a view, with the number of parts and up to three of them.
+Parts of the drawing have something the player does not draw as the file does: colors and fonts, which the theme replaces; a shadow, a rotation or a flip; a curved line, drawn straight; a shape or an end of a line the reader does not draw; a style of connector it does not route; a second label of a line; a link, a tooltip or properties of a cell, kept out of the player; or a line with an end that joins nothing. For an Excalidraw file: colors other than its black and transparent, an opacity, an angle, an arrow curved through three points or more, an image or an embedded page, drawn as an empty box, an arrowhead the reader does not draw, and a link that is more than tags. Excalidraw's hand-drawn look, its fill patterns and its font are its style, and are drawn in the theme without a warning. For a BPMN file: the colors a modeler writes, with the attributes of `bioc:` or `color:`; what a process engine reads, as the extensions of Camunda or Zeebe, conditions and scripts, is not part of the drawing and is skipped without a warning; a collapsed subprocess whose diagram of its own lies more than three levels below the view is drawn collapsed and opens nothing, since a viewer dives at most three levels. The warning is given once for each kind in a view, with the number of parts and up to three of them.
 
 | | |
 |---|---|
@@ -4512,6 +4512,8 @@ error LCL-V022 at 8:29: This expression costs 527 operations with the signals it
 error LCL-V023 at 34:25: The view `policy`, on screen here, has no hook `receipt`. Its hooks are `window`.
 ```
 
+A BPMN view has hooks no line writes, its drill-downs, named by the `id` of each collapsed subprocess whose diagram the file holds; the message lists them with the others. An `open` in a BPMN view whose file this compiler was given only by its path is not reported, since its drill-downs are not known there.
+
 **What to do.** Open the hook once the story is in its view, or name a hook of the view on screen; the message lists them, and the views that have a hook of that name.
 
 ### `LCL-V024` A close has nothing open to close
@@ -4628,7 +4630,7 @@ error LCL-V025 at 16:33: The dives of this document go round: `service-view` div
 
 ### `LCL-V026` A chain of dives is too deep
 
-A view is reached by more than 3 dives from a view no dive enters.
+A view is reached by more than 3 dives from a view no dive enters. A drill-down of a BPMN view counts as a dive, and is reported at the view's `source`.
 
 | | |
 |---|---|
@@ -5154,6 +5156,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `LCL-V023` names the drill-downs of a BPMN view and is given in a document with no hook; `LCL-R085` and `LCL-V026` cover drill-downs ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 12). |
 | 2026-12-13 | `LCL-R090` to `LCL-R093` and `LCL-V023` to `LCL-V026`, for the hooks of a view and `open` and `close`, with fixtures 135 and 136 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | `LCL-R094` to `LCL-R096`, for the pictures of hooks, with fixture 138; `LCL-R092` also refuses a picture with no caption. |
 | 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089` cover views drawn from a BPMN file, with fixtures 130 to 133 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |

@@ -724,12 +724,36 @@ and architecture. What each changed:
     *   **A picture not given has its own warning.** Decision 20 gave it a warning;
         `LCL-R096` is that warning, as `LCL-R042` is for a Mermaid file, and the callout
         takes 16 by 9.
+*   **Build step 4c** is built on 2026-12-14: decision 12's drill-downs, read by the BPMN
+    reader (`Reading::drill_downs`), kept by the resolution pass (`Sources::drills`), counted
+    as hooks that dive by the semantic pass and written by the lowering, fixture 139, and its
+    tile in the showroom's section Hooks
+    ([the guide](../../guide/language/draw-a-view-from-a-bpmn-file.md#dive-into-a-subprocess),
+    [the note](../../verification/2026-12-14-bpmn-drill-downs.md)). It changed five things:
+    *   **Drill-downs are read three levels down, in one reading of the file.** Decision 12
+        set no depth. The reader parses the file once and follows each drill-down's own
+        drill-downs to `bpmn::MAX_DRILL_DEPTH`, the depth decision 14 allows a chain of dives;
+        one deeper is drawn collapsed with a warning `LCL-R085`, and a diagram followed
+        already is not followed again, so a file written by hand whose diagrams draw each
+        other ends.
+    *   **A drill-down's view is reached only by its hook.** Its name, `<view>.<subprocess
+        id>`, holds a dot and the subprocess's own identifier, which no reference of a
+        document takes, so it never meets a view of the document; a story reaches it with
+        `open` and the subprocess's `id`. Its `title` is the subprocess's name, which the
+        outline says: "Dives into Check the return."
+    *   **"The same part" is said in full.** A hook of the document takes the place of a
+        drill-down when its `part` is the subprocess, its `tag` marks the subprocess alone,
+        it is `on` the appearance that draws it, or its name is the subprocess's `id`.
+    *   **An `open` in a BPMN view not read is not refused.** Where a compiler is given the
+        file's path and not its text, the view's drill-downs are not known, so `LCL-V023` is
+        not given for an `open` in it, as nothing is said of the view's parts.
+    *   **`LCL-V023` is given in a document with no hook.** The check along a story stopped
+        when no view had a hook, so an `open` in such a document was not reported; it is now,
+        with a test.
 *   **Not built:** the pictures in the studio, in a bundle and in a plan dropped alone, and
-    the PDF export of a frame that holds one (it refuses it), decision 12's drill-downs (4c), the didactic warning at a third dive and the warning of a callout
-    too small to read (decisions 14 and 15), the hook marks, the breadcrumb and everything a
-    viewer opens by hand (Build step 5), and the golden presentation (Build step 6); a
-    collapsed subprocess's diagram is a view of its own, named with `diagram`, opened by a
-    hook the document writes. A file saved by Draw.io itself, or by a BPMN modeler itself,
-    was not read: the fixtures are written by hand or by a script in each format (the notes
-    say how).
-
+    the PDF export of a frame that holds one (it refuses it), the didactic warning at a third
+    dive and the warning of a callout too small to read (decisions 14 and 15), the hook
+    marks, the breadcrumb and everything a viewer opens by hand (Build step 5), and the
+    golden presentation (Build step 6). A file saved by Draw.io itself, or by a BPMN modeler
+    itself, was not read: the fixtures are written by hand or by a script in each format (the
+    notes say how).

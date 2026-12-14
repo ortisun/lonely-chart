@@ -103,12 +103,125 @@ pub(crate) fn read(
                         &relations,
                         &mut diagnostics,
                     );
+                    let replaced = replaced(view, &placed);
+                    let drills = reading
+                        .drill_downs
+                        .into_iter()
+                        .filter(|drill| !replaced.contains(&drill.address))
+                        .collect();
+                    let at = Drilled {
+                        root: id,
+                        path,
+                        span,
+                    };
+                    drill(&at, id, &placed, drills, sources, &mut diagnostics);
                     sources.insert(id, Source::Placed(placed));
                 }
             }
         }
     }
     diagnostics
+}
+
+/// The view of the document a file of drill-downs is read for.
+struct Drilled<'a> {
+    root: &'a str,
+    path: &'a str,
+    span: Span,
+}
+
+/// Add the view of each drill-down below `parent` to `sources`, with its hook, and report
+/// what its reader found (design 30, decision 12).
+fn drill(
+    at: &Drilled<'_>,
+    parent: &str,
+    shown: &Placed,
+    drill_downs: Vec<crate::drawing::DrillDown>,
+    sources: &mut Sources,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    for drill_down in drill_downs {
+        let address = drill_down.address;
+        let reading = drill_down.reading;
+        report(at.path, at.span, at.span, &reading.findings, diagnostics);
+        let Some(placed) = reading.placed else {
+            continue;
+        };
+        let target = format!("{}.{address}", at.root);
+        let title = shown
+            .parts
+            .iter()
+            .find(|part| part.address == address)
+            .map(|part| part.text.replace('\n', " "))
+            .filter(|text| !text.is_empty())
+            .unwrap_or_else(|| address.clone());
+        sources.push_drill(crate::mermaid::Drill {
+            view: parent.to_owned(),
+            part: address,
+            target: target.clone(),
+            title,
+            span: at.span,
+        });
+        drill(
+            at,
+            &target,
+            &placed,
+            reading.drill_downs,
+            sources,
+            diagnostics,
+        );
+        sources.insert(&target, Source::Placed(placed));
+    }
+}
+
+/// The parts of a view's drawing that a hook the document writes hangs on alone, by its
+/// `part`, by a tag that marks that part alone, or `on` the appearance that draws it, and the
+/// part a hook is named after: a drill-down of one of them gives way to the document's hook
+/// (design 30, decision 12).
+fn replaced(view: &Node, placed: &Placed) -> Vec<String> {
+    let mut found = Vec::new();
+    let drawn_by = |name: &str| {
+        list(view, "appearances").iter().find_map(|appearance| {
+            let named = text(appearance, "id")
+                .or_else(|| text(appearance, "entity"))
+                .or_else(|| text(appearance, "relation"))
+                .map(|(named, _)| named)?;
+            if named != name {
+                return None;
+            }
+            text(appearance, "part")
+                .map(|(part, _)| part.to_owned())
+                .or_else(|| {
+                    let (tag, _) = text(appearance, "tag")?;
+                    alone(placed, tag)
+                })
+        })
+    };
+    for hook in list(view, "hooks") {
+        if let Some((part, _)) = text(hook, "part") {
+            found.push(part.to_owned());
+        }
+        if let Some(part) = text(hook, "tag").and_then(|(tag, _)| alone(placed, tag)) {
+            found.push(part);
+        }
+        if let Some(part) = text(hook, "on").and_then(|(on, _)| drawn_by(on)) {
+            found.push(part);
+        }
+        if let Some(name) = super::hooks::name_of(hook) {
+            found.push(name.to_owned());
+        }
+    }
+    found
+}
+
+/// The address of the one part `tag` marks, if it marks one.
+fn alone(placed: &Placed, tag: &str) -> Option<String> {
+    let mut marked = placed
+        .parts
+        .iter()
+        .filter(|part| part.tags.iter().any(|t| t == tag));
+    let first = marked.next()?;
+    marked.next().is_none().then(|| first.address.clone())
 }
 
 /// Where a finding is in the file, for the start of a message.

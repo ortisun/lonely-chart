@@ -55,9 +55,9 @@
 use std::collections::HashMap;
 
 use super::{
-    Border, Finding, Head, Line, MARKERS, MAX_COORDINATE, MAX_LABEL_CHARS, MAX_LINE_POINTS,
-    MAX_NESTING, MAX_PAGES, MAX_PARTS, MAX_POINTS, Part, PartKind, Placed, Problem, Reading, Shape,
-    Side, Whole, nameable, plain_text, quoted, refused, settle, tags,
+    Border, DrillDown, Finding, Head, Line, MARKERS, MAX_COORDINATE, MAX_LABEL_CHARS,
+    MAX_LINE_POINTS, MAX_NESTING, MAX_PAGES, MAX_PARTS, MAX_POINTS, Part, PartKind, Placed,
+    Problem, Reading, Shape, Side, Whole, nameable, plain_text, quoted, refused, settle, tags,
 };
 use crate::xml::read::{Child, Element, elements_at_most};
 
@@ -81,6 +81,10 @@ const COLORS: &[&str] = &[
     "http://bpmn.io/schema/bpmn/biocolor/1.0",
     "http://www.omg.org/spec/BPMN/non-normative/color/1.0",
 ];
+
+/// The most levels of drill-downs read below a view's diagram, as many as a chain of dives
+/// may go (design 30, decisions 12 and 14).
+pub const MAX_DRILL_DEPTH: usize = crate::semantic::hooks::MAX_DEPTH;
 
 /// The size of a label under a part that the diagram gives no box, as bpmn-js places it.
 const LABEL_SIZE: [i64; 2] = [90, 20];
@@ -108,10 +112,16 @@ pub fn read(text: &str, diagram: Option<&str>) -> Reading {
         text,
         findings: Vec::new(),
         shared: Vec::new(),
+        drill_downs: Vec::new(),
     };
     let placed = reader.file(diagram);
     let failed = reader.findings.iter().any(|f| f.problem.is_error());
     Reading {
+        drill_downs: if failed {
+            Vec::new()
+        } else {
+            reader.drill_downs
+        },
         placed: if failed { None } else { placed },
         findings: reader.findings,
         shared: reader.shared,
@@ -247,6 +257,8 @@ struct Reader<'t> {
     text: &'t str,
     findings: Vec<Finding>,
     shared: Vec<String>,
+    /// The collapsed subprocesses of the diagram read that have a diagram of their own.
+    drill_downs: Vec<DrillDown>,
 }
 
 impl Reader<'_> {
@@ -262,6 +274,7 @@ impl Reader<'_> {
         self.lines.position(self.text, node.element.span.start).line
     }
 
+    #[allow(clippy::too_many_lines)]
     fn file(&mut self, diagram: Option<&str>) -> Option<Placed> {
         let root = match elements_at_most(self.text, "definitions", super::MAX_ELEMENTS) {
             Ok(root) => root,
@@ -360,7 +373,75 @@ impl Reader<'_> {
             );
             return None;
         };
-        self.plane(plane, &model)
+        let placed = self.plane(plane, &model)?;
+        let mut visited: Vec<String> = plane_of(chosen).into_iter().collect();
+        self.drill_downs = self.drill(&diagrams, &model, &placed, 1, &mut visited);
+        Some(placed)
+    }
+
+    /// The drill-downs of `placed`, a diagram `depth` dives below the view's: each collapsed
+    /// subprocess that another diagram of the file draws inside, as bpmn-js writes one, read
+    /// with its own findings and its own drill-downs. One deeper than [`MAX_DRILL_DEPTH`],
+    /// or one read already, which only a file written by hand can make, is not followed.
+    fn drill(
+        &mut self,
+        diagrams: &[&Node<'_>],
+        model: &HashMap<String, Modeled<'_, '_>>,
+        placed: &Placed,
+        depth: usize,
+        visited: &mut Vec<String>,
+    ) -> Vec<DrillDown> {
+        let mut found = Vec::new();
+        for part in &placed.parts {
+            if !part.markers.contains(&"collapsed")
+                || !model.get(&part.address).is_some_and(|element| {
+                    matches!(
+                        element.node.local(),
+                        "subProcess" | "transaction" | "adHocSubProcess"
+                    )
+                })
+                || visited.contains(&part.address)
+            {
+                continue;
+            }
+            let Some(plane) = diagrams
+                .iter()
+                .filter_map(|each| each.child(BPMNDI, "BPMNPlane"))
+                .find(|plane| plane.attribute("bpmnElement") == Some(part.address.as_str()))
+            else {
+                continue;
+            };
+            if depth > MAX_DRILL_DEPTH {
+                self.find(
+                    0,
+                    Some(&part.address),
+                    Problem::Dropped(
+                        "a diagram of its own deeper than a viewer dives, three levels below the view",
+                        "drawn collapsed, and opens nothing",
+                    ),
+                );
+                continue;
+            }
+            visited.push(part.address.clone());
+            let findings = std::mem::take(&mut self.findings);
+            let shared = std::mem::take(&mut self.shared);
+            let inner = self.plane(plane, model);
+            let failed = self.findings.iter().any(|f| f.problem.is_error());
+            let deeper = match (&inner, failed) {
+                (Some(inner), false) => self.drill(diagrams, model, inner, depth + 1, visited),
+                _ => Vec::new(),
+            };
+            found.push(DrillDown {
+                address: part.address.clone(),
+                reading: Reading {
+                    placed: if failed { None } else { inner },
+                    findings: std::mem::replace(&mut self.findings, findings),
+                    shared: std::mem::replace(&mut self.shared, shared),
+                    drill_downs: deeper,
+                },
+            });
+        }
+        found
     }
 
     /// Index every element of the model by its `id`, refusing a choreography, a conversation

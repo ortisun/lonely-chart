@@ -278,6 +278,28 @@ pub struct Sources {
     views: std::collections::HashMap<String, Source>,
     /// The images the hooks show, checked and cleaned, by path (design 30, decision 17).
     images: std::collections::BTreeMap<String, crate::image::Image>,
+    /// The hooks no line of the document writes: a collapsed subprocess of a BPMN view that
+    /// dives into its own diagram, parents before their children (design 30, decision 12).
+    drills: Vec<Drill>,
+}
+
+/// A hook of a BPMN view that no line of the document writes: a collapsed subprocess whose
+/// file has a diagram for it dives into a view drawn from that diagram (design 30, decision
+/// 12). The view is named `<view>.<subprocess>` and has no appearance of its own; its parts
+/// are in [`Sources::get`] under that name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Drill {
+    /// The view the subprocess is drawn in: a view of the document, or the view of another
+    /// drill-down.
+    pub view: String,
+    /// The address of the subprocess, which is also the hook's name.
+    pub part: String,
+    /// The view it dives into, `<view of the document>.<subprocess>`.
+    pub target: String,
+    /// The name of the subprocess, the title of the view it dives into.
+    pub title: String,
+    /// The `source` of the view of the document the file is read for.
+    pub span: crate::span::Span,
 }
 
 /// What became of the Mermaid file of one view.
@@ -316,6 +338,16 @@ impl Sources {
 
     pub(crate) fn insert_image(&mut self, path: &str, image: crate::image::Image) {
         self.images.insert(path.to_owned(), image);
+    }
+
+    /// The hooks of the drill-downs of BPMN views, parents before their children.
+    #[must_use]
+    pub fn drills(&self) -> &[Drill] {
+        &self.drills
+    }
+
+    pub(crate) fn push_drill(&mut self, drill: Drill) {
+        self.drills.push(drill);
     }
 }
 

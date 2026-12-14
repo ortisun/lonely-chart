@@ -548,3 +548,132 @@ fn the_same_file_reads_to_the_same_parts() {
     let placed = read(&text, None).placed.expect("a diagram");
     assert_eq!(placed.parts.len(), 25);
 }
+
+/// A file of one process and a diagram for each of `planes`: the element its plane draws,
+/// and what the plane holds.
+fn diagrams(model: &str, planes: &[(&str, String)]) -> String {
+    let drawn = planes
+        .iter()
+        .enumerate()
+        .fold(String::new(), |mut all, (n, (element, plane))| {
+            let _ = write!(
+                all,
+                r#"  <bpmndi:BPMNDiagram id="Diagram_{n}">
+    <bpmndi:BPMNPlane id="Plane_{n}" bpmnElement="{element}">
+{plane}
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+"#
+            );
+            all
+        });
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions {NAMESPACES} id="D">
+  <bpmn:process id="P">
+{model}
+  </bpmn:process>
+{drawn}</bpmn:definitions>"#
+    )
+}
+
+/// The addresses of the drill-downs of a reading, and of theirs, by depth.
+fn drilled(drill_downs: &[DrillDown]) -> Vec<String> {
+    drill_downs
+        .iter()
+        .flat_map(|drill| {
+            std::iter::once(drill.address.clone()).chain(
+                drilled(&drill.reading.drill_downs)
+                    .into_iter()
+                    .map(|inner| format!("{} > {inner}", drill.address)),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_collapsed_subprocess_with_a_diagram_of_its_own_is_a_drill_down() {
+    let model = r#"
+    <bpmn:subProcess id="Check" name="Check the return">
+      <bpmn:task id="Inspect" name="Inspect"/>
+    </bpmn:subProcess>
+    <bpmn:subProcess id="Alone" name="No diagram of its own"/>
+    <bpmn:subProcess id="Open" name="Expanded">
+      <bpmn:task id="Inside" name="Inside"/>
+    </bpmn:subProcess>
+    <bpmn:callActivity id="Call" name="Calls another process"/>"#;
+    let top = [
+        shape("Check", [0, 0, 100, 80], r#" isExpanded="false""#),
+        shape("Alone", [200, 0, 100, 80], ""),
+        shape("Open", [400, 0, 300, 200], r#" isExpanded="true""#),
+        shape("Call", [800, 0, 100, 80], ""),
+    ]
+    .concat();
+    let file = diagrams(
+        model,
+        &[
+            ("P", top),
+            ("Check", shape("Inspect", [100, 100, 100, 80], "")),
+            ("Open", shape("Inside", [100, 100, 100, 80], "")),
+            ("Call", shape("Inside", [100, 100, 100, 80], "")),
+        ],
+    );
+    let reading = read(&file, None);
+    assert_eq!(drilled(&reading.drill_downs), ["Check"]);
+    let inner = reading.drill_downs[0]
+        .reading
+        .placed
+        .as_ref()
+        .expect("its diagram");
+    assert_eq!(inner.parts[0].address, "Inspect");
+    assert_eq!(inner.parts[0].text, "Inspect");
+    // A view of the subprocess's own diagram drills no further.
+    assert!(read(&file, Some("Check")).drill_downs.is_empty());
+}
+
+#[test]
+fn drill_downs_past_three_levels_are_drawn_collapsed_and_reported() {
+    // Each subprocess holds the next, and each has a diagram that shows the next collapsed.
+    let names = ["One", "Two", "Three", "Four"];
+    let mut model = String::new();
+    for name in names {
+        let _ = write!(model, r#"<bpmn:subProcess id="{name}" name="{name}">"#);
+    }
+    model.push_str(&"</bpmn:subProcess>".repeat(names.len()));
+    let mut planes = vec![("P", shape("One", [0, 0, 100, 80], ""))];
+    for pair in names.windows(2) {
+        planes.push((pair[0], shape(pair[1], [0, 0, 100, 80], "")));
+    }
+    planes.push(("Four", String::new()));
+    let reading = read(&diagrams(&model, &planes), None);
+    assert_eq!(
+        drilled(&reading.drill_downs),
+        ["One", "One > Two", "One > Two > Three"]
+    );
+    let three = &reading.drill_downs[0].reading.drill_downs[0]
+        .reading
+        .drill_downs[0];
+    let finding = &three.reading.findings[0];
+    assert_eq!(finding.address.as_deref(), Some("Four"));
+    assert!(
+        matches!(finding.problem, Problem::Dropped(what, _) if what.contains("three levels")),
+        "{finding:?}"
+    );
+}
+
+#[test]
+fn diagrams_that_draw_each_other_are_followed_once() {
+    // Written by hand: the diagram of A shows B collapsed, and the diagram of B shows A.
+    let model = r#"
+    <bpmn:subProcess id="A" name="A"/>
+    <bpmn:subProcess id="B" name="B"/>"#;
+    let file = diagrams(
+        model,
+        &[
+            ("P", shape("A", [0, 0, 100, 80], "")),
+            ("A", shape("B", [0, 0, 100, 80], "")),
+            ("B", shape("A", [0, 0, 100, 80], "")),
+        ],
+    );
+    assert_eq!(drilled(&read(&file, None).drill_downs), ["A", "A > B"]);
+}

@@ -192,6 +192,12 @@ goes one level deeper, and each `close` climbs one level.
 
 ![The rise: the process shrinking back into the region of the payment while the sketch returns around it](../../assets/drawings/hooks-rise.jpg)
 
+A BPMN view has hooks you do not write: each collapsed subprocess whose file has a diagram
+of its own dives into it, by the subprocess's `id`, as `<open hook="SubProcess_return"/>`.
+A hook you write on the subprocess takes its place.
+[Draw a view from a BPMN file](draw-a-view-from-a-bpmn-file.md#dive-into-a-subprocess)
+shows how.
+
 ## Show a picture beside the drawing
 
 A step often reads better with what it looks like: the form a customer fills in, the receipt
@@ -387,8 +393,6 @@ code with an example.
     warns with `LCL-R096`. The PDF export refuses a scene that holds a picture.
 *   **No GIF, AVIF or SVG picture.** A picture is a PNG, a JPEG or a WebP file; a drawing
     enters as an asset of a set.
-*   **A collapsed subprocess does not dive by itself yet.** A BPMN file's drill-down diagrams
-    are views you write, opened by a hook you write (decision 12 of the design, not built).
 *   **No warnings for depth or size.** The didactic pass does not yet warn at a third dive,
     nor about a callout whose labels would be too small to read: the hard limit of 3 dives
     is checked.
@@ -402,7 +406,9 @@ runtime's and the renderer's tests of callouts, dives and rises, this page's exa
 two wrong versions, and the story played in Chrome, moment by moment. On the same day
 ([the note on pictures](../../verification/2026-12-13-image-hooks.md)): fixtures 137 and 138,
 the copy without metadata in both offline files, the section on pictures and its wrong
-versions, and the three pictures played in Chrome.
+versions, and the three pictures played in Chrome. On 2026-12-14
+([the note on drill-downs](../../verification/2026-12-14-bpmn-drill-downs.md)): fixture 139,
+two levels of drill-downs dived and risen in Chrome.
 
 ## Related pages
 
@@ -424,3 +430,4 @@ versions, and the three pictures played in Chrome.
 |---|---|
 | 2026-12-13 | First written, with hooks that open a view and dive ([design 30](../../architecture/designs/30-drawings-with-hooks.md), build step 4a). |
 | 2026-12-13 | Hooks that show a picture, the limits and the cleaning of pictures, `LCL-R094` to `LCL-R096` (build step 4b). |
+| 2026-12-14 | The hooks of a BPMN view that no line writes, its drill-downs (build step 4c); `open` is checked in a document with no hook. |

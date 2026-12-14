@@ -904,6 +904,7 @@ pub(crate) fn lower_in(
         .iter()
         .filter_map(|view| lowering.view(view))
         .collect();
+    drill_downs(&mut views, sources);
     hooks::place_callouts(&mut views, sources);
     lowering.hooks = views
         .iter()
@@ -1364,6 +1365,49 @@ struct Timeline<'a> {
     /// Whether the camera frames a part of the view: unknown at the start of a scene, which
     /// may keep the camera of the scene before, none after a transition, some after a zoom.
     camera: Option<bool>,
+}
+
+/// Add the view of each drill-down of a BPMN view after the views of the document, and its
+/// hook to the view it is drawn in (design 30, decision 12): the view keeps the `source` of
+/// the view it comes from, writes the subprocess as its `diagram` and its name as its
+/// `title`, and every part of it is of the backdrop.
+fn drill_downs(views: &mut Vec<View>, sources: &Sources) {
+    for drill in sources.drills() {
+        let Some(crate::mermaid::Source::Placed(placed)) = sources.get(&drill.target) else {
+            continue;
+        };
+        let Some(parent) = views.iter().position(|view| view.id == drill.view) else {
+            continue;
+        };
+        let Some(hook) = hooks::drill(&views[parent], &drill.part, &drill.target) else {
+            continue;
+        };
+        let source = views[parent]
+            .properties
+            .iter()
+            .find(|(key, _)| key == "source")
+            .cloned();
+        let (appearances, size) = diagram::parts(Vec::new(), placed);
+        let kind = views[parent].kind.clone();
+        views[parent].hooks.push(hook);
+        views.push(View {
+            id: drill.target.clone(),
+            kind,
+            properties: source
+                .into_iter()
+                .chain([
+                    (
+                        "diagram".to_owned(),
+                        PropertyValue::Text(drill.part.clone()),
+                    ),
+                    ("title".to_owned(), PropertyValue::Text(drill.title.clone())),
+                ])
+                .collect(),
+            appearances,
+            size,
+            hooks: Vec::new(),
+        });
+    }
 }
 
 impl<'a> Lowering<'a> {
@@ -1964,12 +2008,21 @@ impl<'a> Lowering<'a> {
         matched
     }
 
-    /// The identifier of the view `id` as the document writes it.
+    /// The identifier of the view `id` as the document writes it, or as a drill-down of a
+    /// BPMN view names it.
     fn view_named(&self, id: &str) -> Option<&'a str> {
+        let sources: &'a Sources = self.sources;
         list(self.root, "views")
             .iter()
             .filter_map(|view| text(view, "id"))
             .find(|written| *written == id)
+            .or_else(|| {
+                sources
+                    .drills()
+                    .iter()
+                    .map(|drill| drill.target.as_str())
+                    .find(|target| *target == id)
+            })
     }
 
     /// `open` of the hook `name` of the view on screen: a callout, or a dive into its view.
