@@ -3,7 +3,7 @@ import type { Appearance, Badge, Drawing, Mark as ProductMark, PropertyValue } f
 import { lerp } from "./easing.ts";
 import { bound, holdsBinding, signalReader } from "./expression.ts";
 import type { Mark } from "./marks.ts";
-import type { Paint } from "./paint.ts";
+import { documentPaint, type Paint } from "./paint.ts";
 import { type PlanIndex, type Point, type Rect, appearanceAt, appearanceSize, keyOf, number, point, text } from "./plan.ts";
 import {
   type Position,
@@ -156,6 +156,17 @@ export interface Frame {
 }
 
 /** The frame of a story at a position: a pure function of the plan, the path and the time. */
+
+/**
+ * The background a view writes, as the renderer paints it: a word of the theme, such as
+ * `pale-yellow`, becomes the token it names, so it follows the theme; a hexadecimal color stays
+ * as written; null when the view writes none and the theme's canvas shows.
+ */
+function backgroundOf(index: PlanIndex, view: Parameters<PlanIndex["view"]>[0]): Paint | null {
+  const written = text(index.view(view)?.properties["background"]);
+  return written === undefined ? null : documentPaint(written);
+}
+
 export function frameAt(index: PlanIndex, position: Position, options: FrameOptions = {}): Frame {
   return compose(index, stateAt(index, position, options), options.ghost);
 }
@@ -176,7 +187,7 @@ export function compose(index: PlanIndex, state: WorldState, ghost?: number): Fr
     return {
       view,
       camera: state.camera ?? wholeView(index, view),
-      background: text(index.view(view)?.properties["background"]) ?? null,
+      background: backgroundOf(index, view),
       nodes: ghost === undefined ? nodes.filter(visible) : nodes.map((node) => (visible(node) ? node : { ...node, opacity: ghost, ghost: true })),
       marks: [],
     };
@@ -206,7 +217,7 @@ export function compose(index: PlanIndex, state: WorldState, ghost?: number): Fr
   return {
     view: transition.to,
     camera: lerpRect(from, wholeView(index, transition.to), p),
-    background: text(index.view(transition.to)?.properties["background"]) ?? null,
+    background: backgroundOf(index, transition.to),
     nodes: nodes.filter(visible),
     marks: [],
   };

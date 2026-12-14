@@ -9,6 +9,7 @@ import {
   PlanIndex,
   connect,
   curved,
+  documentPaint,
   PlanVersionError,
   ease,
   frameAt,
@@ -104,6 +105,21 @@ describe("the line and the ends of a connector", () => {
     // A connector that writes none of them keeps none: the renderer gives it a solid line and an arrow.
     const plain = connectors.find((each) => each.key !== styled.relation);
     expect([plain?.line, plain?.head, plain?.tail]).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe("the background of a view", () => {
+  test("is a token for a word of the theme, as written for a hexadecimal, and null when the view writes none", () => {
+    const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
+    const position = { story: "main", path: pathTo(new PlanIndex(plan).story("main"), "what-tcp-ip-implements") as string[], timeMs: 1e9 };
+    const shown = frameAt(new PlanIndex(plan), position);
+    expect(shown.background).toBeNull();
+    const view = plan.views.find((each) => each.id === shown.view) as Plan["views"][number];
+    Object.assign(view.properties, { background: "pale-yellow" });
+    expect(frameAt(new PlanIndex(plan), position).background).toEqual(documentPaint("pale-yellow"));
+    expect(documentPaint("pale-yellow")).toBe("token:pale.yellow");
+    Object.assign(view.properties, { background: "#fdf6e3" });
+    expect(frameAt(new PlanIndex(plan), position).background).toBe("#fdf6e3");
   });
 });
 
