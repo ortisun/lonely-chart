@@ -863,7 +863,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   // Add a box: an entity and its rectangle at the free place nearest the middle of the view on
   // screen, revealed at the end of the scene and selected, as one step of undo.
   const addBox = useCallback(
-    (viewGiven: string | null, center: readonly [number, number] | null = null) => {
+    (viewGiven: string | null, center: readonly [number, number] | null = null, size: readonly [number, number] | null = null) => {
       const now = editor?.getState().plan;
       if (!editor || !now) return;
       const shown = placeOf(now, chosen.current);
@@ -874,7 +874,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
       }
       void run(async () => {
         const entitiesWritten = (await editor.locate("model/entities")).start !== null;
-        const made = boxAddition(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, entitiesWritten, center });
+        const made = boxAddition(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, entitiesWritten, center, size });
         if ("refused" in made) return { made, outcome: null };
         return { made, outcome: await editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] }) };
       }).then(async ({ made, outcome }) => {
@@ -897,7 +897,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   // Add a text where the tool Text or a double click was, selected, with its field of text open
   // over it so that typing replaces its words at once, as in Excalidraw.
   const addText = useCallback(
-    (viewGiven: string | null, center: readonly [number, number] | null = null) => {
+    (viewGiven: string | null, center: readonly [number, number] | null = null, size: readonly [number, number] | null = null) => {
       const now = editor?.getState().plan;
       if (!editor || !now) return;
       const shown = placeOf(now, chosen.current);
@@ -906,7 +906,7 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
         setSpoken("There is no view on screen to add a text to. Add a scene that shows a canvas view first.");
         return;
       }
-      const made = textAddition(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, entitiesWritten: true, center });
+      const made = textAddition(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, entitiesWritten: true, center, size });
       if ("refused" in made) {
         setSpoken(made.refused);
         return;

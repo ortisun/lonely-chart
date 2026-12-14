@@ -1020,6 +1020,57 @@ describe("the move", () => {
     expect(host.querySelector<HTMLInputElement>("input.studio-text-field")?.value).toBe("Text");
   });
 
+  test("a drag of Box or Text draws the size of what it makes, and the words typed stand alone", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
+    const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+      await act(async () => {
+        const at = { bubbles: true, pointerId: 1, button: 0, clientX: from[0], clientY: from[1] };
+        stageOf().dispatchEvent(new PointerEvent("pointerdown", at));
+        stageOf().dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: (from[0] + to[0]) / 2, clientY: (from[1] + to[1]) / 2 }));
+        stageOf().dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: to[0], clientY: to[1] }));
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(20);
+      });
+      return async () => {
+        await act(async () => {
+          stageOf().dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1, button: 0, clientX: to[0], clientY: to[1] }));
+        });
+        await settle();
+      };
+    };
+    // Box: a drag from 100, 380 to 300, 480 pixels, at half size, is 400 by 200 units from 200, 760.
+    await act(async () => {
+      tool("Box")?.click();
+    });
+    const release = await drag([100, 380], [300, 480]);
+    expect(host.querySelector("[data-marquee]")?.getAttribute("display")).not.toBe("none");
+    await release();
+    expect(codeView().state.doc.toString()).toContain("shape: rectangle, at: [200, 760], size: [400, 200]}");
+    expect(host.querySelector("[data-marquee]")?.getAttribute("display")).toBe("none");
+    expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
+    // Text: a drag across the top makes a text as wide; its field opens over it, and while it
+    // is open the canvas leaves its words out, so only the words typed show.
+    await act(async () => {
+      tool("Text")?.click();
+    });
+    await (await drag([400, 40], [700, 80]))();
+    expect(codeView().state.doc.toString()).toContain("{id: text, shape: text, at: [800, 80], size: [600, 80], text: Text}");
+    const field = host.querySelector<HTMLInputElement>("input.studio-text-field");
+    expect(field?.value).toBe("Text");
+    expect(host.querySelector("[data-key='v/text'] text, [data-key='text'] text")).toBeNull();
+    await act(async () => {
+      if (field) field.value = "Title";
+      field?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(host.querySelector("input.studio-text-field")).toBeNull();
+    expect([...host.querySelectorAll("[data-key] text")].map((each) => each.textContent)).toContain("Title");
+  });
+
   test("T, Escape and the numbers choose the tools, and Enter puts a text in the middle", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);

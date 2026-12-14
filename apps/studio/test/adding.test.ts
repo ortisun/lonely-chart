@@ -77,6 +77,15 @@ describe("Add a box", () => {
     expect(applied(BLANK, made.operations).text).toContain('<appearance entity="box" shape="rectangle" at="240, 200" size="320, 200"/>');
   });
 
+  test("takes the size a drag of the tool drew, its middle on the middle of the drag", () => {
+    const made = boxAddition(planOf(BLANK), { view: "canvas", scene: FIRST, entitiesWritten: true, center: [400, 300], size: [200, 120] });
+    if ("refused" in made) throw new Error(made.refused);
+    expect(applied(BLANK, made.operations).text).toContain('<appearance entity="box" shape="rectangle" at="300, 240" size="200, 120"/>');
+    const text = textAddition(planOf(BLANK), { view: "canvas", scene: FIRST, entitiesWritten: true, center: [960, 300], size: [600, 120] });
+    if ("refused" in text) throw new Error(text.refused);
+    expect(applied(BLANK, text.operations).text).toContain('<appearance id="text" shape="text" at="660, 240" size="600, 120" text="Text"/>');
+  });
+
   test("writes the list of entities when the model has none", () => {
     const made = boxAddition(planOf(NO_MODEL), { view: "board", scene: { story: "main", scene: "one" }, entitiesWritten: false });
     if ("refused" in made) throw new Error(made.refused);
