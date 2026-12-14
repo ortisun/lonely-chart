@@ -691,7 +691,8 @@ fn unquoted(value: &str) -> &str {
     value.trim().trim_start_matches("W/").trim_matches('"')
 }
 
-fn json(status: u16, value: &serde_json::Value) -> Reply {
+/// A reply of JSON with `status`.
+pub(crate) fn json(status: u16, value: &serde_json::Value) -> Reply {
     Reply {
         content_type: "application/json",
         ..text(status, &value.to_string())
