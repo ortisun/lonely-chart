@@ -311,7 +311,12 @@ mod tests {
         ("region", Type::Region, "[0, 0, 400, 300]", "0, 0, 400, 300"),
         ("range", Type::Range, "[0.5, 4]", "0.5, 4"),
         ("lines", Type::Lines, "[12, 40]", "12, 40"),
-        ("points", Type::Points, "[[0, 0], [12, 4], [30, 9]]", "0,0 12,4 30,9"),
+        (
+            "points",
+            Type::Points,
+            "[[0, 0], [12, 4], [30, 9]]",
+            "0,0 12,4 30,9",
+        ),
         (
             "target",
             Type::Targets,

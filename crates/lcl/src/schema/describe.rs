@@ -521,7 +521,10 @@ mod tests {
             .iter()
             .find(|key| key.name == "shape")
             .expect("and a shape");
-        assert_eq!(shape.choices, ["rectangle", "ellipse", "diamond", "text", "line"]);
+        assert_eq!(
+            shape.choices,
+            ["rectangle", "ellipse", "diamond", "text", "line"]
+        );
         let fill = transport
             .keys
             .iter()

@@ -472,26 +472,7 @@ impl<'a> Checker<'a> {
                     self.spelled("a range `[lowest, highest]`", "a range `lowest, highest`");
                 self.tuple(node, field, 2, expected, is_number);
             }
-            Type::Points => {
-                let fits = node.items().is_some_and(|points| {
-                    points.len() >= 2
-                        && points.iter().all(|point| {
-                            point.items().is_some_and(|numbers| {
-                                numbers.len() == 2
-                                    && numbers.iter().all(|number| {
-                                        number.scalar().is_some_and(|scalar| is_number(&scalar.value))
-                                    })
-                            })
-                        })
-                });
-                if !fits {
-                    let expected = self.spelled(
-                        "points `[[x, y], [x, y], ...]`, two numbers each and two points or more",
-                        "points `x,y x,y ...`, two numbers each and two points or more",
-                    );
-                    self.wrong_type(node, field, expected);
-                }
-            }
+            Type::Points => self.points(node, field),
             Type::Choice(words) => self.choice(node, field, words),
             Type::Targets => match &node.kind {
                 NodeKind::Sequence { items, .. } => {
@@ -699,6 +680,30 @@ impl<'a> Checker<'a> {
         match self.syntax {
             Syntax::Yaml => yaml,
             Syntax::Xml => xml,
+        }
+    }
+
+    /// Checks the `points` of a line drawn by hand: two points or more, each two numbers.
+    fn points(&mut self, node: &Node, field: Field<'_>) {
+        let fits = node.items().is_some_and(|points| {
+            points.len() >= 2
+                && points.iter().all(|point| {
+                    point.items().is_some_and(|numbers| {
+                        numbers.len() == 2
+                            && numbers.iter().all(|number| {
+                                number
+                                    .scalar()
+                                    .is_some_and(|scalar| is_number(&scalar.value))
+                            })
+                    })
+                })
+        });
+        if !fits {
+            let expected = self.spelled(
+                "points `[[x, y], [x, y], ...]`, two numbers each and two points or more",
+                "points `x,y x,y ...`, two numbers each and two points or more",
+            );
+            self.wrong_type(node, field, expected);
         }
     }
 
