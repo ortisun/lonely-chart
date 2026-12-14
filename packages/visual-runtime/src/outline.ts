@@ -1,6 +1,7 @@
 import type { Step } from "@lonely-chart/contracts";
 
 import { compose } from "./frame.ts";
+import { titleOfView } from "./hand.ts";
 import type { PlanIndex } from "./plan.ts";
 import { type Position, type StateOptions, stateAt } from "./state.ts";
 import { sceneTitle } from "./story.ts";
@@ -139,8 +140,7 @@ function describe(index: PlanIndex, step: Step, view: string | null): string {
   }
 }
 
-/** The title of a view, or its identifier when it writes none. */
+/** The title of a view, as the breadcrumb says it: its `title`, or its identifier in words. */
 function viewTitle(index: PlanIndex, view: string): string {
-  const title = index.view(view)?.properties["title"];
-  return typeof title === "string" ? title : view;
+  return titleOfView(index, view);
 }

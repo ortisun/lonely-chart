@@ -177,7 +177,7 @@ diagram fills the screen:
 
 ![The view of the subprocess's own diagram: "Parcel arrives", "Inspect the item", the collapsed "Compare the photos" with its plus, and "Checked"; the outline lists "Dives into Check the return." and "Dives into Compare the photos."](../../assets/drawings/drill-down-check-the-return.jpg)
 
-The outline says "Dives into Check the return." and "Rises to process.". A hook the document
+The outline says "Dives into Check the return." and "Rises to Process.". A hook the document
 writes on the subprocess, by its `part`, by a tag that marks it alone, or `on` the appearance
 that draws it, takes the place of its drill-down, so you can open the subprocess's diagram
 beside the process instead, or show a picture of it:

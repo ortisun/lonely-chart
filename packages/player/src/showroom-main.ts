@@ -496,6 +496,7 @@ function byHandTile(story: (typeof HOOKED)[number]): HTMLElement | undefined {
     element("h3", {}, `${story.title}, by hand`),
     element("p", { class: "sr-muted" }, `The breadcrumb: ${tour.breadcrumb.join(" › ")}.`),
     element("p", { class: "sr-muted" }, `The marks of the first view: ${tour.marks.join("; ")}.`),
+    ...(tour.said.length > 0 ? [element("p", { class: "sr-muted" }, `When the story dives, its outline says: ${tour.said.join(" ")}`)] : []),
   );
 }
 

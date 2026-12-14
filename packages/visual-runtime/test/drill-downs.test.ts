@@ -52,6 +52,6 @@ describe("a collapsed subprocess with a diagram of its own", () => {
 
   test("is said in the outline by the subprocess's name", () => {
     expect(outlineAt(index, inside(2200)).changes).toEqual(["Dives into Check the return.", "Dives into Compare the photos."]);
-    expect(outlineAt(index, back(2400)).changes.slice(0, 2)).toEqual(["Rises to Check the return.", "Rises to process."]);
+    expect(outlineAt(index, back(2400)).changes.slice(0, 2)).toEqual(["Rises to Check the return.", "Rises to Process."]);
   });
 });

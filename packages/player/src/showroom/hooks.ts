@@ -1,9 +1,10 @@
 // The tile of hooks opened by hand in the showroom's section Hooks (design 30, decision 16):
 // where a viewer ends who, from the start of a story, dives through the first dive of each
 // view as deep as the hooks go, with the breadcrumb and the words of the marks of the first
-// view, as the player's marks and outline give them.
+// view, as the player's marks and outline give them, and what the outline says when the
+// story itself dives, in the same words as the breadcrumb.
 import type { Plan } from "@lonely-chart/contracts";
-import { type Exploration, type PlanIndex, type Position, hooksIn, openHook, storyHooks, trail } from "@lonely-chart/visual-runtime";
+import { type Exploration, type PlanIndex, type Position, hooksIn, openHook, outlineAt, pathTo, storyHooks, trail } from "@lonely-chart/visual-runtime";
 
 /** Where a viewer ends who dives by hand, and what the player shows them on the way. */
 export interface HandTour {
@@ -15,6 +16,8 @@ export interface HandTour {
   readonly breadcrumb: readonly string[];
   /** The words of the marks of the first view. */
   readonly marks: readonly string[];
+  /** What the outline says of the dives and rises of the first scene of the story that has one. */
+  readonly said: readonly string[];
 }
 
 /** The most dives the tour takes, the depth a chain of dives may have (design 30, decision 14). */
@@ -44,7 +47,17 @@ export function handTour(index: PlanIndex): HandTour | undefined {
     exploration: here,
     breadcrumb: trail(index, here.view, here.dives ?? []).map((crumb) => crumb.title),
     marks: hooksIn(index, start.view).map((hook) => hook.label),
+    said: storySaid(index, first.id),
   };
+}
+
+/** The outline's sentences of the dives and rises of the first scene of a story that has one. */
+function storySaid(index: PlanIndex, story: string): string[] {
+  const found = index.story(story);
+  const scene = found?.scenes.find((each) => each.steps.some((step) => step.action === "transition" && (step.effect === "dive" || step.effect === "rise")));
+  const path = found && scene ? pathTo(found, scene.id) : undefined;
+  if (!scene || !path) return [];
+  return outlineAt(index, { story, path, timeMs: scene.durationMs }).changes.filter((sentence) => sentence.startsWith("Dives into ") || sentence.startsWith("Rises to "));
 }
 
 /** Whether the first view of a plan's first story has a hook that dives. */

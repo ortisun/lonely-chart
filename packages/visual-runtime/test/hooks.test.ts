@@ -168,8 +168,8 @@ describe("a hook that dives into a view", () => {
   });
 
   test("is said in the outline", () => {
-    expect(outlineAt(index, payment(1700)).changes).toContain("Dives into process.");
-    expect(outlineAt(index, back(2800)).changes).toContain("Rises to journey.");
+    expect(outlineAt(index, payment(1700)).changes).toContain("Dives into Process.");
+    expect(outlineAt(index, back(2800)).changes).toContain("Rises to Journey.");
   });
 
   test("plays as a short crossfade with reduced motion: nothing grows out of the region", () => {
