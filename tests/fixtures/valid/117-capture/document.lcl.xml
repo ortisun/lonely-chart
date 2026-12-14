@@ -19,7 +19,7 @@
         <operation>POST /payments/{id}/authorize</operation>
         <operation>POST /payments/{id}/capture</operation>
       </requests>
-      <note>Seen by HeadlessChrome/148 in a sandbox, at 1280 by 800 pixels of the page, 2 pixels of the picture to one.</note>
+      <note>Seen by HeadlessChrome/157.0.8103.50 in a sandbox, at 1280 by 800 pixels of the page, 2 pixels of the picture to one.</note>
     </capture>
     <capture id="checkout-seen" claim="observed" repository="payment-platform" path="src/page.ts" image="captures/checkout.png" route="GET /"/>
     <interface id="capture-operation" claim="documented" repository="payment-platform" path="openapi.json" operation="POST /payments/{id}/capture"/>
