@@ -257,14 +257,21 @@ interface DrawnMark {
   last: string;
 }
 
+/** How wide on screen, in pixels, the band along a connector or a line is that takes the pointer. */
+export const LINE_HIT_WIDTH = 12;
+
 interface Drawn {
   readonly group: SVGGElement;
   shape: SVGElement | null;
   shapeKind: string;
   /** The dashed lifeline under a participant of a sequence diagram. */
   lifeline: SVGPolylineElement | null;
-  /** The invisible rectangle over the box of an asset, which takes the pointer inside a drawing of lines. */
-  hit: SVGRectElement | null;
+  /**
+   * What takes the pointer, painted nowhere: the rectangle over the box of an asset, so a press
+   * inside a drawing of lines selects it, or a wide line along a connector, so a press near its
+   * thin line does.
+   */
+  hit: SVGElement | null;
   labels: SVGTextElement[];
   last: string;
 }
@@ -993,7 +1000,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       setAttribute(shape, "opacity", kept < 1 ? String(kept) : "");
     }
     lifeline(entry, node);
-    hit(entry, node, kind === "asset");
+    hit(entry, node, kind);
     labels(entry, node, scale);
   }
 
@@ -1003,22 +1010,36 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
    * its strokes pass, and a press inside it would select nothing, where Excalidraw and draw.io
    * select a shape by its inside too.
    */
-  function hit(entry: Drawn, node: NodeFrame, wanted: boolean): void {
-    if (!wanted) {
-      entry.hit?.remove();
+  function hit(entry: Drawn, node: NodeFrame, kind: string): void {
+    const wanted = kind === "asset" ? "rect" : kind === "connector" ? "polyline" : null;
+    if (entry.hit && entry.hit.localName !== wanted) {
+      entry.hit.remove();
       entry.hit = null;
-      return;
     }
+    if (!wanted) return;
     if (!entry.hit) {
-      entry.hit = make("rect");
+      entry.hit = make(wanted);
       entry.hit.dataset["hit"] = "";
       entry.hit.setAttribute("fill", "none");
       entry.hit.setAttribute("stroke", "none");
-      entry.hit.setAttribute("pointer-events", "all");
+      if (wanted === "rect") {
+        entry.hit.setAttribute("pointer-events", "all");
+      } else {
+        // As wide on screen at every zoom, as Excalidraw takes a press near a line.
+        entry.hit.setAttribute("pointer-events", "stroke");
+        entry.hit.setAttribute("stroke-width", String(LINE_HIT_WIDTH));
+        entry.hit.setAttribute("vector-effect", "non-scaling-stroke");
+        entry.hit.setAttribute("stroke-linecap", "round");
+        entry.hit.setAttribute("stroke-linejoin", "round");
+      }
       entry.group.append(entry.hit);
     }
-    setAttribute(entry.hit, "width", String(node.width));
-    setAttribute(entry.hit, "height", String(node.height));
+    if (wanted === "rect") {
+      setAttribute(entry.hit, "width", String(node.width));
+      setAttribute(entry.hit, "height", String(node.height));
+    } else {
+      setAttribute(entry.hit, "points", node.points.map(([x, y]) => `${round(x)},${round(y)}`).join(" "));
+    }
   }
 
   /**
@@ -1203,7 +1224,10 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       setAttribute(element, "font-family", theme.fontFamily);
       // A dimmed label turns to the muted color at full opacity, which keeps it at 4.5:1 or
       // more in both themes; a connector's label is muted already.
-      setAttribute(element, "fill", connector ? theme.muted : paint(mixPaint(theme.text, theme.muted, node.dimmed)));
+      // The words of a text take the color its stroke writes, as the stroke of a text of
+      // Excalidraw colors its letters; a large text keeps 3:1 in every color of the theme.
+      const ink = node.shape === "text" && node.stroke ? documentPaint(node.stroke) : null;
+      setAttribute(element, "fill", connector ? theme.muted : paint(ink ? mixPaint(ink, theme.muted, node.dimmed) : mixPaint(theme.text, theme.muted, node.dimmed)));
       setAttribute(element, "opacity", String(round(label.opacity)));
       // Text, never markup.
       if (element.textContent !== label.text) element.textContent = label.text;

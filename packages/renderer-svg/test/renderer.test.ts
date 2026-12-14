@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, DASH, DOTS, HANDLES, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
+import { CURSOR_GAP, DASH, DOTS, HANDLES, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -350,6 +350,24 @@ describe("the SVG renderer", () => {
     expect(element.querySelector('[data-key="typed"] text')?.textContent).toBe("Label");
   });
 
+  test("takes a press near a connector on a band LINE_HIT_WIDTH pixels wide at every zoom, which a picture leaves out", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const line = { ...box("joins", 0), shape: "connector" as const, points: [[0, 0], [400, 0], [400, 300]] as [number, number][] };
+    renderer.render(frame([line]));
+    const band = element.querySelector('[data-key="joins"] polyline[data-hit]');
+    expect(band?.getAttribute("points")).toBe("0,0 400,0 400,300");
+    expect([band?.getAttribute("stroke"), band?.getAttribute("pointer-events"), band?.getAttribute("stroke-width"), band?.getAttribute("vector-effect")]).toEqual(["none", "stroke", String(LINE_HIT_WIDTH), "non-scaling-stroke"]);
+  });
+
+  test("colors the words of a text with its stroke, and the words of a box with the theme's text", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(frame([{ ...box("words", 0), shape: "text" as const, stroke: "blue" }, { ...box("boxed", 500), stroke: "blue" }]));
+    expect(element.querySelector('[data-key="words"] text')?.getAttribute("fill")).toBe(tokens.color.category.blue.$value);
+    expect(element.querySelector('[data-key="boxed"] text')?.getAttribute("fill")).toBe(tokens.color.text.default.$value);
+  });
+
   test("keeps small words TEXT_INSET from the side, and the words of an asset under, over or on its drawing", () => {
     const small = { shape: "rectangle" as const, width: 400, height: 100, textAlign: "left" as const, verticalAlign: "top" as const };
     expect(wordsAt(small, 10)).toEqual({ x: TEXT_INSET, y: TEXT_INSET + 5, anchor: "start" });
@@ -531,7 +549,7 @@ describe("the SVG renderer", () => {
     const renderer = createRenderer(element, theme);
     renderer.setViewport(1920, 1080);
     renderer.render(frameAt(index, { story: "main", path, timeMs: 5200 }));
-    expect(element.querySelectorAll("polyline")).toHaveLength(7);
+    expect(element.querySelectorAll("polyline:not([data-hit])")).toHaveLength(7);
     const internet = element.querySelector('[data-key="internet"] rect');
     expect(internet?.getAttribute("stroke")).toBe(theme.focus);
     const texts = [...element.querySelectorAll("text")].map((t) => t.textContent);
