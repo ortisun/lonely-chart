@@ -738,8 +738,12 @@ fn wait(mut command: Command, time: Duration) -> Result<bool, Refusal> {
 /// Stop a process and every process of its group.
 pub(crate) fn stop(child: &mut Child) {
     let group = format!("-{}", child.id());
+    // On macOS a group whose only member is the leader, ended and not yet waited for, cannot
+    // be signaled, and `kill` would print "Operation not permitted" to the person.
     let _ = Command::new("/bin/kill")
         .args(["-KILL", "--", &group])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .status();
     let _ = child.kill();
     let _ = child.wait();
