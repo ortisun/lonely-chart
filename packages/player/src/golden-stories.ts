@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 
 import type { Plugin } from "vite";
 
-import { ASSET_FIXTURES, BINDING_FIXTURES, DIAGRAM_GALLERY, type Finding, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings } from "./showroom/stories.ts";
+import { ASSET_FIXTURES, BINDING_FIXTURES, HOOK_FIXTURES, DIAGRAM_GALLERY, type Finding, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings } from "./showroom/stories.ts";
 
 /** The name of the module that gives the page the compiled golden presentations. */
 export const GOLDEN_MODULE = "virtual:golden-stories";
@@ -91,6 +91,11 @@ export function assetDocuments(repository: string): string[] {
 /** The documents of the fixtures the section Signals and bindings plays, in the order of `BINDING_FIXTURES`. */
 export function bindingDocuments(repository: string): string[] {
   return BINDING_FIXTURES.map((name) => fixtureDocument(repository, name));
+}
+
+/** The documents of the fixtures the section Hooks plays, in the order of `HOOK_FIXTURES`. */
+export function hookDocuments(repository: string): string[] {
+  return HOOK_FIXTURES.map((name) => fixtureDocument(repository, name));
 }
 
 /** The documents of the section Repositories, in the order of `REPOSITORY_DOCUMENTS`. */
@@ -185,10 +190,11 @@ export function goldenModule(
   repositories: readonly CompiledStory[] = [],
   placed: readonly CompiledStory[] = [],
   bound: readonly CompiledStory[] = [],
+  hooked: readonly CompiledStory[] = [],
 ): string {
   const entries = (list: readonly CompiledStory[]) =>
     list.map((story) => `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan}, findings: ${JSON.stringify(story.findings)} }`).join(",\n");
-  return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\nexport const DIAGRAMS = [${entries(diagrams)}];\nexport const REPOSITORIES = [${entries(repositories)}];\nexport const PLACED = [${entries(placed)}];\nexport const BOUND = [${entries(bound)}];\n`;
+  return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\nexport const DIAGRAMS = [${entries(diagrams)}];\nexport const REPOSITORIES = [${entries(repositories)}];\nexport const PLACED = [${entries(placed)}];\nexport const BOUND = [${entries(bound)}];\nexport const HOOKED = [${entries(hooked)}];\n`;
 }
 
 /**
@@ -209,7 +215,8 @@ export function goldenStories(repository: string): Plugin {
       const repositories = repositoryDocuments(repository);
       const placed = assetDocuments(repository);
       const bound = bindingDocuments(repository);
-      for (const document of [...goldenDocuments(repository), ...layoutDocuments(repository), ...diagrams, ...repositories, ...placed, ...bound]) {
+      const hooked = hookDocuments(repository);
+      for (const document of [...goldenDocuments(repository), ...layoutDocuments(repository), ...diagrams, ...repositories, ...placed, ...bound, ...hooked]) {
         for (const file of filesBeside(document)) this.addWatchFile(file);
       }
       return goldenModule(
@@ -219,6 +226,7 @@ export function goldenStories(repository: string): Plugin {
         compileDocuments(repository, repositories),
         compileDocuments(repository, placed),
         compileDocuments(repository, bound),
+        compileDocuments(repository, hooked),
       );
     },
   };

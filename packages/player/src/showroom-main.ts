@@ -8,7 +8,7 @@
 import type { Plan, Scene } from "@lonely-chart/contracts";
 import { type Connecting, type Guides, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, badgeEdge, badgeInk, estimateText, frameAt, keptPlate, markPlate, pathTo, record } from "@lonely-chart/visual-runtime";
-import { BOUND, DIAGRAMS, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
+import { BOUND, DIAGRAMS, HOOKED, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
 import { CONTROLS, HOME, PRESENTATION_EDIT, SHELL } from "virtual:studio-controls";
 import { pictured } from "@lonely-chart/studio/picture";
@@ -185,7 +185,7 @@ function build(): void {
     element(
       "p",
       { class: "sr-lead" },
-      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(DIAGRAMS.length, "reference")} of the diagram gallery, ${count(REPOSITORIES.length, "story")} whose claims cite their evidence, ${count(BOUND.length, "view")} bound to signals, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, the studio's shell in ${count(SHELL.states.length, "state")}, its home page in ${count(HOME.states.length, "state")} and ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
+      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(DIAGRAMS.length, "reference")} of the diagram gallery, ${count(REPOSITORIES.length, "story")} whose claims cite their evidence, ${count(BOUND.length, "view")} bound to signals, ${count(HOOKED.length, "drawing")} whose hooks open views, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, the studio's shell in ${count(SHELL.states.length, "state")}, its home page in ${count(HOME.states.length, "state")} and ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
     ),
     element(
       "nav",
@@ -242,6 +242,12 @@ function build(): void {
     // The moment the first set starts: at the end of the scene the secant has shrunk to a point.
     grid(BOUND.map((story) => storyTile(story, "binding", "tests/fixtures/valid", (scene) => scene.steps.find((step) => step.action === "set")?.startMs ?? scene.durationMs))),
   );
+  const hooks = section(
+    "hooks",
+    "Hooks",
+    "A drawing whose tags pull in other views as the story moves over it. The tag #check of an Excalidraw sketch opens a canvas of the refund policy in a callout beside it, with the region outlined and a leader line; the tag #refund dives into a BPMN process, which grows out of its region while the camera zooms in, and close rises back. The tile shows the moment the first callout is open; Open plays the dive and the rise. Compiled from a fixture of the language when this page was built.",
+    grid(HOOKED.map((story) => storyTile(story, "hook", "tests/fixtures/valid", undefined, firstCallout(story.plan as Plan)))),
+  );
   const edits = section(
     "edits",
     "Edits",
@@ -286,7 +292,7 @@ function build(): void {
   );
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 
-  const main = element("main", { class: "sr-main" }, stories, layout, diagrams, repositories, bindings, edits, timelines, capabilities, components, studio, assets, themes);
+  const main = element("main", { class: "sr-main" }, stories, layout, diagrams, repositories, bindings, hooks, edits, timelines, capabilities, components, studio, assets, themes);
   root.replaceChildren(header, main, dialog());
 }
 
@@ -386,9 +392,19 @@ function grid(tiles: HTMLElement[]): HTMLElement {
  * A tile of a story: its first scene at the time `still` gives, its end by default, and Open.
  * A golden presentation by default.
  */
-function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "examples/golden", still: (scene: Scene) => number = (scene) => scene.durationMs): HTMLElement {
+function storyTile(
+  story: (typeof STORIES)[number],
+  kind = "story",
+  folder = "examples/golden",
+  still: (scene: Scene) => number = (scene) => scene.durationMs,
+  moment?: { readonly path: readonly string[]; readonly timeMs: number },
+): HTMLElement {
   const plan = story.plan as Plan;
-  const svg = canvas(`${story.title}: the first scene, at ${kind === "binding" ? "the start of its first set" : "its end"}`);
+  const svg = canvas(
+    moment
+      ? `${story.title}: the scene ${moment.path.at(-1) ?? ""}, when its first callout is open`
+      : `${story.title}: the first scene, at ${kind === "binding" ? "the start of its first set" : "its end"}`,
+  );
   const stage = element("div", { class: "sr-canvas" });
   stage.append(svg);
   const renderer = createRenderer(svg, rendererTheme(themeName));
@@ -398,7 +414,7 @@ function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "ex
   const redraw = (): void => {
     if (!first || !scene) return;
     renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 270);
-    renderer.render(frameAt(index, { story: first.id, path: [scene.id], timeMs: still(scene) }));
+    renderer.render(frameAt(index, moment ? { story: first.id, ...moment } : { story: first.id, path: [scene.id], timeMs: still(scene) }));
   };
   stills.push({ renderer, redraw });
   requestAnimationFrame(redraw);
@@ -415,6 +431,19 @@ function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "ex
     element("ul", { class: "sr-findings", "aria-label": "What the didactic pass found" }, ...didacticLines(story.findings).map((line) => element("li", {}, line))),
     element("div", { class: "sr-actions" }, open),
   );
+}
+
+/**
+ * The moment the first callout of a story is open: the scenes from the first to the one whose
+ * `open` of a callout comes first, in the order written, and the time that `open` ends.
+ */
+function firstCallout(plan: Plan): { path: string[]; timeMs: number } | undefined {
+  const scenes = plan.stories[0]?.scenes ?? [];
+  for (const [at, scene] of scenes.entries()) {
+    const open = scene.steps.find((step) => step.action === "open-hook");
+    if (open) return { path: scenes.slice(0, at + 1).map((each) => each.id), timeMs: open.startMs + open.durationMs };
+  }
+  return undefined;
 }
 
 /** A tile of an edit: the same scene before and after the patch of a drag, side by side. */

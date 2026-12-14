@@ -19,6 +19,8 @@ declare module "virtual:golden-stories" {
   export const PLACED: ReadonlyArray<Compiled>;
   /** The canvases whose places are expressions of signals, `BINDING_FIXTURES`, compiled with the stories. */
   export const BOUND: ReadonlyArray<Compiled>;
+  /** The drawings whose hooks open views beside them and dive into them, `HOOK_FIXTURES`, compiled with the stories. */
+  export const HOOKED: ReadonlyArray<Compiled>;
 }
 
 declare module "virtual:studio-controls" {
