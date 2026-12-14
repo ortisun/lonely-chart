@@ -63,7 +63,7 @@ synonyms for them. The entries are in alphabetical order.
 | Evidence | A record that points at what supports a claim, in a repository the document declares: a symbol of the source, an operation of an interface description, a test, a written page or what a browser saw of the running application, of kind `source`, `interface`, `test`, `document` or `capture`, with a claim class. An entity or a relation cites it by its identifier ([decision record 32](../architecture/decisions/0032-a-story-cites-its-evidence-in-the-document.md)). |
 | Excalidraw library | A `.excalidrawlib` file of drawings made in Excalidraw. `tools/import_excalidrawlib.py` turns one into a new asset set, each item drawn clean in the theme's color ([Import an Excalidraw library](../guide/libraries/import-an-excalidraw-library.md)). |
 | Execution plan | What the compiler produces for the runtime: the timeline, the transitions, the bindings and the checkpoints of each story. |
-| Exploration | `lonely-chart explore`: a repository's own tests run inside the sandbox of the operating system, and each record of the generated layer whose test passed becomes `test-backed`. Capturing screens is not built yet ([Explore a repository](../guide/repository/explore-a-repository.md)). |
+| Exploration | `lonely-chart explore`: a repository's own tests run inside the sandbox of the operating system, after the person answers yes to what it would run, and each record of the generated layer whose test passed becomes `test-backed`; with `--capture`, the running application's pages become records of kind `capture` ([Explore a repository](../guide/repository/explore-a-repository.md)). |
 | Export frame | The menu of the player that saves the frame on screen as an SVG, a PNG or a PDF, which the browser downloads ([Export a frame](../guide/player/export-a-frame.md)). |
 | Exploring | The state of a viewer who left the story to look at one entity, its relations, its views and the evidence it cites. The story waits at the position left, and returning shows the same frame ([the player](player.md#exploring)). |
 | Expression | A value written after `=` that reads numbers and signals with operators and the functions of a fixed list, typed, bounded in cost, and checked by the compiler ([the expressions](expressions.md)). |
@@ -210,6 +210,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | Exploration: asked first, and captures the pages with `--capture`. |
 | 2026-12-14 | Main menu, Pale fill and Style panel; Line and ends of a connector gives `curved` and the fourteen arrowheads. |
 | 2026-12-14 | Proposal: accepted with **Accept** in the studio too. |
 | 2026-12-13 | Model Context Protocol and Root of the server; Proposal is built, with `lonely-chart apply`. |

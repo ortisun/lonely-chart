@@ -486,7 +486,10 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     path inside the root and every answer scanned for secrets
     ([Work with an agent](../guide/repository/work-with-an-agent.md)).
 *   Every command that reads a network, starts an application or sends data to a model asks
-    for permission, and has a dry run.
+    for permission, and has a dry run. Built on 2026-12-14 for the one such command,
+    `explore`: it says what it would run and asks, runs from a script only with `--yes`, and
+    keeps its `--dry-run`
+    ([Explore a repository](../guide/repository/explore-a-repository.md#run-the-tests)).
 
 ## Phase 3: domains
 
@@ -560,6 +563,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `explore` asks before it runs a repository's code ([the note](../verification/2026-12-14-explore-asks-first.md)). |
 | 2026-12-14 | The first wave, the style panel, is built, with the main menu. |
 | 2026-12-14 | **Accept** in the studio accepts the proposals of an agent ([the note](../verification/2026-12-14-accept-in-the-studio.md)). |
 | 2026-12-13 | The eight waves of what the drawing tools have proven, under milestone 2 ([the brief](briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md)). |

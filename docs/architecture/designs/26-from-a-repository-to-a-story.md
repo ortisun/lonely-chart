@@ -13,11 +13,11 @@ summary: "The specification of milestone 4: a runnable sample repository, eviden
 *   **Status:** Drafted on 2026-12-12 and reviewed by experts the same day. Build steps 1
     to 5 are built on 2026-12-12, and Build step 6 on 2026-12-12 and 2026-12-13, the tests
     run in the sandbox and then the capture of screens. Build step 7 is built in part on
-    2026-12-13 and 2026-12-14: the same tools through MCP, and the proposals an author
-    accepts in a terminal or in the studio, as Build step 8 of
-    [design 29](29-presentations-of-the-flows.md) specifies them; the storyboard the
-    assistant proposes and the permission asked before a command starts an application are
-    not. The later steps are named in order and are specified when they are built.
+    2026-12-13 and 2026-12-14: the same tools through MCP, the proposals an author accepts
+    in a terminal or in the studio, as Build step 8 of
+    [design 29](29-presentations-of-the-flows.md) specifies them, and the question `explore`
+    asks before it runs a repository's code; the storyboard the assistant proposes is not.
+    The later steps are named in order and are specified when they are built.
 *   **What works:** the sample repository runs, tests itself and checks its types
     (`make repositories`). A document declares `repositories` and `evidence`, entities and
     relations cite records, the compiler checks their form and their classes with
@@ -353,4 +353,11 @@ describes and the checkout page.
     proposal are specified and recorded by Build step 8 of
     [design 29](29-presentations-of-the-flows.md#7-what-the-build-changed), which this step
     became. `explore` stays out of the server, since it runs the repository's code: it keeps
-    its `--dry-run`, and asks no question in the terminal yet.
+    its `--dry-run`.
+*   **Build step 7, the permission.** Since 2026-12-14 `explore` says what it would run, as
+    its dry run does, and asks `Run the code of <repository> at <hash> in <sandbox>? [y/N]`
+    on the terminal; only `y` or `yes` runs it. With no terminal it runs only with `--yes`,
+    so a script or continuous integration says so in its command. No other command starts
+    an application, reads a network or sends data to a model, so `explore` is the one that
+    asks. The answer is never remembered: a stored permission is one more file that a
+    repository could plant ([the note](../../verification/2026-12-14-explore-asks-first.md)).
