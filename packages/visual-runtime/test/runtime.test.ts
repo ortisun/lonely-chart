@@ -3,10 +3,12 @@ import { describe, expect, inject, test } from "vitest";
 import type { Plan } from "@lonely-chart/contracts";
 import {
   CONNECTOR_END_GAP,
+  CURVE_PIECES,
   ELBOW_STRAIGHT_OVERLAP,
   type NodeFrame,
   PlanIndex,
   connect,
+  curved,
   PlanVersionError,
   ease,
   frameAt,
@@ -102,6 +104,37 @@ describe("the line and the ends of a connector", () => {
     // A connector that writes none of them keeps none: the renderer gives it a solid line and an arrow.
     const plain = connectors.find((each) => each.key !== styled.relation);
     expect([plain?.line, plain?.head, plain?.tail]).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe("a curved connector", () => {
+  test("bends through the turns of its elbow, from the same start to the same end", () => {
+    const elbow: [number, number][] = [[0, 0], [50, 0], [50, 100], [100, 100]];
+    const curve = curved(elbow);
+    expect(curve).toHaveLength(CURVE_PIECES + 1);
+    expect([curve[0], curve.at(-1)]).toEqual([[0, 0], [100, 100]]);
+    // It leaves level, as the elbow does, and passes the middle of the elbow.
+    expect(curve[1]?.[1]).toBeLessThan(2);
+    expect(curve[CURVE_PIECES / 2]).toEqual([50, 50]);
+    // Two points stay a straight line; more than four round each turn.
+    expect(curved([[0, 0], [10, 0]])).toEqual([[0, 0], [10, 0]]);
+    const five = curved([[0, 0], [40, 0], [40, 40], [80, 40], [80, 80]]);
+    expect([five[0], five.at(-1)]).toEqual([[0, 0], [80, 80]]);
+    expect(five).toHaveLength(3 * CURVE_PIECES + 1);
+  });
+
+  test("is what a canvas writes as connector curved, and a head of Excalidraw is kept", () => {
+    const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
+    const position = { story: "main", path: pathTo(new PlanIndex(plan).story("main"), "what-tcp-ip-implements") as string[], timeMs: 1e9 };
+    const before = frameAt(new PlanIndex(plan), position);
+    const first = before.nodes.find((each) => each.shape === "connector") as NodeFrame;
+    const view = plan.views.find((each) => each.id === before.view) as Plan["views"][number];
+    const styled = view.appearances.find((each) => each.relation === first.key) as Plan["views"][number]["appearances"][number];
+    Object.assign(styled.properties, { connector: "curved", head: "crowfoot-many", tail: "diamond-outline" });
+    const drawn = frameAt(new PlanIndex(plan), position).nodes.find((each) => each.key === styled.relation);
+    expect(drawn).toMatchObject({ head: "crowfoot-many", tail: "diamond-outline" });
+    // A curve is drawn in pieces, unless its two boxes are joined straight.
+    expect(drawn?.points.length === 2 || drawn?.points.length === CURVE_PIECES + 1).toBe(true);
   });
 });
 

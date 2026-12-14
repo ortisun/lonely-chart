@@ -269,14 +269,39 @@ interface Drawn {
   last: string;
 }
 
+/** A circle of radius 4.5 in the box of a tip, in four cubic curves, which every exporter reads. */
+const CIRCLE = "M 9.5 5 C 9.5 7.485 7.485 9.5 5 9.5 C 2.515 9.5 0.5 7.485 0.5 5 C 0.5 2.515 2.515 0.5 5 0.5 C 7.485 0.5 9.5 2.515 9.5 5 z";
+
+/** The width of the stroke of a tip drawn in outline or in lines, in the units of its box of 10: about the width of its line. */
+export const TIP_LINE = 1.2;
+
 /**
- * The tips of a connector, each a filled path so that every exporter reads it the same way:
- * an arrow, an open arrow for an asynchronous message, and a cross (design 23).
+ * How a tip is painted: `ink`, filled in the color of its line; `outline`, stroked in it and
+ * filled with the canvas, which hides the line under it, as the hollow arrowheads of
+ * Excalidraw; `lines`, stroked only, as a bar or a crow's foot.
  */
-const TIPS: ReadonlyArray<{ id: string; head: string; d: string; refX: string }> = [
-  { id: "lc-arrow", head: "arrow", d: "M 0 0 L 10 5 L 0 10 L 3 5 z", refX: "9" },
-  { id: "lc-open", head: "open", d: "M 0 0 L 10 5 L 0 10 L 0 8 L 7 5 L 0 2 z", refX: "9" },
-  { id: "lc-cross", head: "cross", d: "M 1 0 L 5 4 L 9 0 L 10 1 L 6 5 L 10 9 L 9 10 L 5 6 L 1 10 L 0 9 L 4 5 L 0 1 z", refX: "5" },
+export type TipPaint = "ink" | "outline" | "lines";
+
+/**
+ * The tips of a connector in a box of 10 by 10 whose middle line meets the end of the line at
+ * `refX`: an arrow, an open arrow for an asynchronous message and a cross (design 23), then
+ * the arrowheads of Excalidraw, a triangle, a bar, a circle and a diamond, filled or in
+ * outline, and the crow's feet of an entity diagram.
+ */
+export const TIPS: ReadonlyArray<{ readonly id: string; readonly head: string; readonly d: string; readonly refX: string; readonly paint: TipPaint }> = [
+  { id: "lc-arrow", head: "arrow", d: "M 0 0 L 10 5 L 0 10 L 3 5 z", refX: "9", paint: "ink" },
+  { id: "lc-open", head: "open", d: "M 0 0 L 10 5 L 0 10 L 0 8 L 7 5 L 0 2 z", refX: "9", paint: "ink" },
+  { id: "lc-triangle", head: "triangle", d: "M 0 0.5 L 10 5 L 0 9.5 z", refX: "9", paint: "ink" },
+  { id: "lc-triangle-outline", head: "triangle-outline", d: "M 0.6 1.2 L 9 5 L 0.6 8.8 z", refX: "9", paint: "outline" },
+  { id: "lc-bar", head: "bar", d: "M 8 0 L 9.5 0 L 9.5 10 L 8 10 z", refX: "9.5", paint: "ink" },
+      { id: "lc-circle", head: "circle", d: CIRCLE, refX: "9.5", paint: "ink" },
+  { id: "lc-circle-outline", head: "circle-outline", d: CIRCLE, refX: "9.5", paint: "outline" },
+  { id: "lc-diamond", head: "diamond", d: "M 0 5 L 5 1.5 L 10 5 L 5 8.5 z", refX: "10", paint: "ink" },
+  { id: "lc-diamond-outline", head: "diamond-outline", d: "M 0.6 5 L 5 1.9 L 9.4 5 L 5 8.1 z", refX: "9.4", paint: "outline" },
+  { id: "lc-crowfoot-one", head: "crowfoot-one", d: "M 6 0.5 L 6 9.5", refX: "10", paint: "lines" },
+  { id: "lc-crowfoot-many", head: "crowfoot-many", d: "M 2 5 L 10 0.5 M 2 5 L 10 5 M 2 5 L 10 9.5", refX: "10", paint: "lines" },
+  { id: "lc-crowfoot-one-or-many", head: "crowfoot-one-or-many", d: "M 1.5 0.5 L 1.5 9.5 M 4 5 L 10 0.5 M 4 5 L 10 5 M 4 5 L 10 9.5", refX: "10", paint: "lines" },
+  { id: "lc-cross", head: "cross", d: "M 1 0 L 5 4 L 9 0 L 10 1 L 6 5 L 10 9 L 9 10 L 5 6 L 1 10 L 0 9 L 4 5 L 0 1 z", refX: "5", paint: "ink" },
 ];
 
 /**
@@ -304,23 +329,39 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
   svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
   svg.setAttribute("role", "img");
   const defs = make("defs");
-  const tips: SVGPathElement[] = [];
-  for (const kind of TIPS) {
+  // The tips in the color of a connector, made when a connector first needs them: those of
+  // the theme's connector are `lc-<head>`, those of a color a connector writes
+  // `lc-<head>-<color>`, so a tip is the color of its line, as in Excalidraw.
+  const tips = new Map<string, { readonly path: SVGPathElement; readonly paint: TipPaint; readonly color: string | null }>();
+  const paintTip = (tip: { readonly path: SVGPathElement; readonly paint: TipPaint; readonly color: string | null }): void => {
+    const ink = tip.color ?? theme.connector;
+    tip.path.setAttribute("fill", tip.paint === "ink" ? ink : tip.paint === "outline" ? theme.canvas : "none");
+    if (tip.paint === "ink") return;
+    tip.path.setAttribute("stroke", ink);
+    tip.path.setAttribute("stroke-width", String(TIP_LINE));
+    tip.path.setAttribute("stroke-linejoin", "round");
+  };
+  const tipOf = (kind: (typeof TIPS)[number], color: string | null): string => {
+    const id = color === null ? kind.id : `${kind.id}-${color.replace(/[^\w]/g, "").toLowerCase()}`;
+    if (tips.has(id)) return id;
     const marker = make("marker");
-    marker.setAttribute("id", kind.id);
+    marker.setAttribute("id", id);
     marker.setAttribute("viewBox", "0 0 10 10");
     marker.setAttribute("refX", kind.refX);
     marker.setAttribute("refY", "5");
     marker.setAttribute("markerWidth", String(TIP_STROKES));
     marker.setAttribute("markerHeight", String(TIP_STROKES));
     marker.setAttribute("orient", "auto-start-reverse");
-    const tip = make("path");
-    tip.setAttribute("d", kind.d);
-    tip.setAttribute("fill", theme.connector);
-    marker.append(tip);
+    const path = make("path");
+    path.setAttribute("d", kind.d);
+    marker.append(path);
     defs.append(marker);
-    tips.push(tip);
-  }
+    const tip = { path, paint: kind.paint, color };
+    paintTip(tip);
+    tips.set(id, tip);
+    return id;
+  };
+  for (const kind of TIPS.filter((each) => ["arrow", "open", "cross"].includes(each.head))) tipOf(kind, null);
   const background = make("rect");
   background.setAttribute("x", "-100000");
   background.setAttribute("y", "-100000");
@@ -941,8 +982,10 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         // A connector ends with an arrow unless it says otherwise; a line, with nothing.
         const head = TIPS.find((each) => each.head === (node.head ?? (node.shape === "connector" ? "arrow" : "none")));
         const tail = TIPS.find((each) => each.head === (node.tail ?? "none"));
-        setAttribute(shape, "marker-end", head ? `url(#${head.id})` : "");
-        setAttribute(shape, "marker-start", tail ? `url(#${tail.id})` : "");
+        // The tip takes the color of its line: the theme's own tips for the theme's color.
+        const ink = stroke === theme.connector ? null : stroke;
+        setAttribute(shape, "marker-end", head ? `url(#${tipOf(head, ink)})` : "");
+        setAttribute(shape, "marker-start", tail ? `url(#${tipOf(tail, ink)})` : "");
       }
       // A spotlight dims the shape of what it does not name, and leaves its label to the
       // color. Set last, so that the attributes keep one order however the shape was reached.
@@ -1176,7 +1219,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     },
     setTheme(next: Theme): void {
       theme = next;
-      for (const tip of tips) tip.setAttribute("fill", theme.connector);
+      for (const tip of tips.values()) paintTip(tip);
       for (const entry of drawn.values()) entry.last = "";
       for (const entry of drawnMarks.values()) entry.last = "";
     },

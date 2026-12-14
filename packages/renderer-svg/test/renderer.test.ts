@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, DASH, DOTS, HANDLES, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
+import { CURSOR_GAP, DASH, DOTS, HANDLES, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -292,6 +292,27 @@ describe("the SVG renderer", () => {
     expect(look("bare")[0]).not.toBe("");
     expect(look("line")).toEqual(["", "", ""]);
     expect(look("two-way")).toEqual(["", "url(#lc-arrow)", "url(#lc-arrow)"]);
+  });
+
+  test("draws every tip of TIPS in the color of its line, hollow ones filled with the canvas and lines stroked only", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const wire: NodeFrame = { ...box("w", 0, []), shape: "connector", x: 0, y: 0, width: 0, height: 0, points: [[100, 300], [500, 300]] };
+    renderer.render(frame(TIPS.map((tip, at) => ({ ...wire, key: tip.head, head: tip.head as "arrow", tail: "circle-outline", stroke: at % 2 === 0 ? "vermilion" : null }))));
+    const vermilion = tokens.color.category.vermilion.$value;
+    for (const [at, tip] of TIPS.entries()) {
+      const line = element.querySelector(`[data-key="${tip.head}"] polyline`);
+      const id = /^url\(#([\w-]+)\)$/.exec(line?.getAttribute("marker-end") ?? "")?.[1] ?? "";
+      expect(id).toBe(at % 2 === 0 ? `${tip.id}-${vermilion.slice(1).toLowerCase()}` : tip.id);
+      const path = element.querySelector(`marker[id="${id}"] path`);
+      const ink = at % 2 === 0 ? vermilion : theme.connector;
+      expect(path?.getAttribute("d")).toBe(tip.d);
+      expect([path?.getAttribute("fill"), path?.getAttribute("stroke")]).toEqual(
+        tip.paint === "ink" ? [ink, null] : tip.paint === "outline" ? [theme.canvas, ink] : ["none", ink],
+      );
+    }
+    // The start takes its tip in the same color, the hollow circle filled with the canvas.
+    expect(element.querySelector('[data-key="arrow"] polyline')?.getAttribute("marker-start")).toBe(`url(#lc-circle-outline-${vermilion.slice(1).toLowerCase()})`);
   });
 
   test("stands the words of a box where its text-align and vertical-align say, half their size from the side", () => {
