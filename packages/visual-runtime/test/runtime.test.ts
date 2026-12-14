@@ -2,8 +2,11 @@ import { describe, expect, inject, test } from "vitest";
 
 import type { Plan } from "@lonely-chart/contracts";
 import {
+  CONNECTOR_END_GAP,
+  ELBOW_STRAIGHT_OVERLAP,
   type NodeFrame,
   PlanIndex,
+  connect,
   PlanVersionError,
   ease,
   frameAt,
@@ -34,6 +37,87 @@ const at = (scene: string, timeMs: number) => {
   if (!path) throw new Error(`no path to ${scene}`);
   return { story, path, timeMs };
 };
+
+function shape(kind: NodeFrame["shape"], x: number, y: number, width: number, height: number): NodeFrame {
+  return { key: kind, shape: kind, x, y, width, height, points: [], rotate: 0, labels: [], opacity: 1, dimmed: 0, focus: false, fill: null, stroke: null, strokeWidth: null };
+}
+
+describe("a connector between two boxes", () => {
+  test("runs straight between the outlines of the shapes, an ellipse's and a diamond's own, and stops short of the end", () => {
+    // Two boxes on one line: the start on the right edge of the first, the end a gap before
+    // the left edge of the second.
+    expect(connect(shape("rectangle", 0, 0, 200, 100), shape("rectangle", 400, 0, 200, 100), false)).toEqual([
+      [200, 50],
+      [400 - CONNECTOR_END_GAP, 50],
+    ]);
+    // A diagonal from an ellipse leaves its curve, not the corner of the box around it.
+    const [start] = connect(shape("ellipse", 0, 0, 200, 100), shape("rectangle", 400, 400, 200, 100), false);
+    const [cx, cy, rx, ry] = [100, 50, 100, 50];
+    expect(((start?.[0] ?? 0) - cx) ** 2 / rx ** 2 + ((start?.[1] ?? 0) - cy) ** 2 / ry ** 2).toBeCloseTo(1, 6);
+    // Into a diamond along a diagonal: the end lies a gap outside its edge, inside its box.
+    const end = connect(shape("rectangle", 0, 0, 200, 100), shape("diamond", 400, 300, 200, 200), false).at(-1) ?? [0, 0];
+    expect(Math.abs(end[0] - 500) / 100 + Math.abs(end[1] - 400) / 100).toBeGreaterThan(1);
+    expect(Math.abs(end[0] - 500) / 100 + Math.abs(end[1] - 400) / 100).toBeLessThan(1.1);
+  });
+
+  test("runs as an elbow from the facing sides: straight through what the boxes share, otherwise turning halfway", () => {
+    // Side by side, sharing all of their height: one straight segment.
+    expect(connect(shape("rectangle", 0, 0, 200, 100), shape("rectangle", 400, 20, 200, 100), true)).toEqual([
+      [200, 60],
+      [400 - CONNECTOR_END_GAP, 60],
+    ]);
+    // Apart on both axes, further across: out of the right side, turning halfway between them.
+    expect(connect(shape("rectangle", 0, 0, 100, 60), shape("rectangle", 300, 200, 100, 60), true)).toEqual([
+      [100, 30],
+      [200, 30],
+      [200, 230],
+      [300 - CONNECTOR_END_GAP, 230],
+    ]);
+    // One above the other, sharing less than ELBOW_STRAIGHT_OVERLAP of their width: down from
+    // the bottom, across halfway, down into the top.
+    const shared = ELBOW_STRAIGHT_OVERLAP - 4;
+    expect(connect(shape("rectangle", 0, 0, 100, 60), shape("rectangle", 100 - shared, 300, 100, 60), true)).toEqual([
+      [50, 60],
+      [50, 180],
+      [150 - shared, 180],
+      [150 - shared, 300 - CONNECTOR_END_GAP],
+    ]);
+  });
+});
+
+describe("the line and the ends of a connector", () => {
+  test("come from its line, head and tail, only when written, and a connector of a canvas is not a link of Mermaid", () => {
+    const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
+    const position = { story: "main", path: pathTo(new PlanIndex(plan).story("main"), "what-tcp-ip-implements") as string[], timeMs: 1e9 };
+    const before = frameAt(new PlanIndex(plan), position);
+    const first = before.nodes.find((each) => each.shape === "connector") as NodeFrame;
+    const view = plan.views.find((each) => each.id === before.view) as Plan["views"][number];
+    const styled = view.appearances.find((each) => each.relation === first.key) as Plan["views"][number]["appearances"][number];
+    Object.assign(styled.properties, { line: "dotted", head: "open", tail: "cross" });
+    const frame = frameAt(new PlanIndex(plan), position);
+    const connectors = frame.nodes.filter((each) => each.shape === "connector");
+    const drawn = connectors.find((each) => each.key === styled.relation);
+    expect(drawn).toMatchObject({ line: "dotted", head: "open", tail: "cross" });
+    expect(drawn?.link).toBeUndefined();
+    // A connector that writes none of them keeps none: the renderer gives it a solid line and an arrow.
+    const plain = connectors.find((each) => each.key !== styled.relation);
+    expect([plain?.line, plain?.head, plain?.tail]).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe("a frame for an editor", () => {
+  test("draws what the moment does not show as ghosts at the opacity asked for, and the player leaves them out", () => {
+    const first = { story: "main", path: ["seven-layers"], timeMs: 0 };
+    const played = frameAt(osi, first);
+    const edited = frameAt(osi, first, { ghost: 0.3 });
+    expect(played.nodes.some((each) => each.ghost)).toBe(false);
+    const ghosts = edited.nodes.filter((each) => each.ghost);
+    expect(ghosts.length).toBeGreaterThan(0);
+    expect(ghosts.every((each) => each.opacity === 0.3)).toBe(true);
+    // Every node the player draws is drawn by the editor too, as it is.
+    for (const shown of played.nodes) expect(edited.nodes.find((each) => each.key === shown.key)).toEqual(shown);
+  });
+});
 
 describe("a view the compiler laid out", () => {
   const laid = load("automatic-layout");
@@ -79,9 +163,9 @@ describe("a view the compiler laid out", () => {
     const binds = node(frame.nodes, "binds");
     const moved = node(frame.nodes, "node");
     expect(moved).toMatchObject({ x: 1300, y: 700 });
-    // Two points, the last on the edge of the box where it now stands.
+    // Two points, the last a gap short of the edge of the box where it now stands.
     expect(binds.points).toHaveLength(2);
-    expect(binds.points[1]?.[1]).toBeGreaterThanOrEqual(700);
+    expect(binds.points[1]?.[1]).toBeGreaterThanOrEqual(700 - CONNECTOR_END_GAP - 0.001);
     // A connector whose boxes stayed keeps its route.
     expect(node(frame.nodes, "observed").points).toHaveLength(6);
   });
@@ -239,10 +323,10 @@ describe("the OSI model", () => {
     const frame = frameAt(osi, at("what-tcp-ip-implements", 5200));
     const connector = node(frame.nodes, "covers-network");
     expect(connector.shape).toBe("connector");
-    // From the right edge of Internet to the left edge of Network.
+    // From the right edge of Internet to a gap short of the left edge of Network, at 660.
     expect(connector.points).toEqual([
       [1200, 670],
-      [660, 670],
+      [660 + CONNECTOR_END_GAP, 670],
     ]);
     expect(frame.nodes.some((n) => n.key === "message")).toBe(false);
     const outline = outlineAt(osi, at("what-tcp-ip-implements", 5200));

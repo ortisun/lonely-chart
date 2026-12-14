@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, HANDLES, PORTS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, createRenderer, fitted, themeFromTokens } from "../src/index.ts";
+import { CURSOR_GAP, DOTS, HANDLES, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TIP_STROKES, createRenderer, fitted, themeFromTokens } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -64,9 +64,11 @@ describe("the SVG renderer", () => {
     };
     renderer.render(frame([routed]));
     const label = element.querySelector('[data-key="observed"] text');
-    expect(label?.getAttribute("x")).toBe("560");
-    // The middle of the run is at 620, and a connector's label sits 18 above it.
-    expect(label?.getAttribute("y")).toBe("602");
+    // The middle of the run is at 620 on a segment that runs up, so the label stands 12 units
+    // to its right, from its start, where the line does not cross it.
+    expect(label?.getAttribute("x")).toBe("572");
+    expect(label?.getAttribute("y")).toBe("620");
+    expect(label?.getAttribute("text-anchor")).toBe("start");
     expect(element.querySelector('[data-key="observed"] polyline')?.getAttribute("points")).toBe("666,740 666,700 560,700 560,540 666,540 666,500");
   });
 
@@ -235,7 +237,64 @@ describe("the SVG renderer", () => {
     expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(0);
   });
 
-  test("draws a round handle above the outline, and turns the outline and the handles with a turned box", () => {
+  test("draws a ghost faint and marked, and gives a drawing of lines a target over its whole box", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const drawing = { view_box: [0, 0, 120, 80] as [number, number, number, number], stroke_width: 2, paths: [{ d: "M2 2 L118 2 L118 78 L2 78 Z", filled: false, stroked: true }] };
+    const outline: NodeFrame = { ...box("rectangle", 1000, []), shape: "asset", asset: "shapes.rectangle", drawing };
+    renderer.render(frame([{ ...box("later", 100), opacity: 0.3, ghost: true }, outline]));
+    const later = element.querySelector('[data-key="later"]');
+    expect(later?.getAttribute("data-ghost")).toBe("true");
+    expect(later?.getAttribute("opacity")).toBe("0.3");
+    // The drawing fills nothing, so the press inside it lands on the rectangle of its box,
+    // painted nowhere but answering the pointer.
+    const hit = element.querySelector('[data-key="rectangle"] rect[data-hit]');
+    expect([hit?.getAttribute("width"), hit?.getAttribute("height"), hit?.getAttribute("fill"), hit?.getAttribute("pointer-events")]).toEqual(["400", "100", "none", "all"]);
+    expect(element.querySelector('[data-key="later"] rect[data-hit]')).toBeNull();
+    // Shown again, it is no ghost.
+    renderer.render(frame([box("later", 100)]));
+    expect(element.querySelector('[data-key="later"]')?.hasAttribute("data-ghost")).toBe(false);
+  });
+
+  test("ends a connector with a notched arrowhead TIP_STROKES of its widths long, its turns joined round", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const wire: NodeFrame = { ...box("w", 0, []), shape: "connector", x: 0, y: 0, width: 0, height: 0, points: [[100, 300], [300, 300], [300, 500], [500, 500]] };
+    renderer.render(frame([wire]));
+    const line = element.querySelector('[data-key="w"] polyline');
+    expect([line?.getAttribute("marker-end"), line?.getAttribute("stroke-linejoin"), line?.getAttribute("stroke-linecap")]).toEqual(["url(#lc-arrow)", "round", "round"]);
+    const marker = element.querySelector("#lc-arrow");
+    expect([marker?.getAttribute("markerWidth"), marker?.getAttribute("markerHeight")]).toEqual([String(TIP_STROKES), String(TIP_STROKES)]);
+    expect(marker?.querySelector("path")?.getAttribute("d")).toBe("M 0 0 L 10 5 L 0 10 L 3 5 z");
+  });
+
+  test("draws the line and the two ends a connector or a line asks for", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const points: NodeFrame["points"] = [[100, 300], [500, 300]];
+    const wire: NodeFrame = { ...box("w", 0, []), shape: "connector", x: 0, y: 0, width: 0, height: 0, points };
+    renderer.render(
+      frame([
+        wire,
+        { ...wire, key: "dotted", line: "dotted", head: "open", tail: "cross" },
+        { ...wire, key: "bare", line: "dashed", head: "none" },
+        { ...wire, key: "line", shape: "line" },
+        { ...wire, key: "two-way", shape: "line", head: "arrow", tail: "arrow" },
+      ]),
+    );
+    const look = (key: string) => {
+      const line = element.querySelector(`[data-key="${key}"] polyline, [data-key="${key}"] line`);
+      return [line?.getAttribute("stroke-dasharray") ?? "", line?.getAttribute("marker-start") ?? "", line?.getAttribute("marker-end") ?? ""];
+    };
+    expect(look("w")).toEqual(["", "", "url(#lc-arrow)"]);
+    expect(look("dotted")).toEqual([DOTS, "url(#lc-cross)", "url(#lc-open)"]);
+    expect(look("bare")[2]).toBe("");
+    expect(look("bare")[0]).not.toBe("");
+    expect(look("line")).toEqual(["", "", ""]);
+    expect(look("two-way")).toEqual(["", "url(#lc-arrow)", "url(#lc-arrow)"]);
+  });
+
+  test("draws a round handle up and to the right of the outline, and turns the outline and the handles with a turned box", () => {
     const element = svg();
     const renderer = createRenderer(element, theme);
     const round = () => [...element.querySelectorAll<SVGCircleElement>("[data-handles] circle[data-handle='rotate']")];
@@ -243,12 +302,14 @@ describe("the SVG renderer", () => {
     renderer.setSelection(["b"]);
     renderer.setHandles("b", { resize: true, rotate: true });
     renderer.render(frame([box("b", 600)]));
-    // The outline's top is at 92; 24 pixels above it are 48 units: the handle's center at 44.
+    // The outline's top right corner is at 1008, 92; 24 pixels up and right are 48 units each
+    // way: the handle's center at 1056, 44, off the middle of the top, where the port stands.
     const [area, dot] = round();
-    expect([dot?.getAttribute("cx"), dot?.getAttribute("cy"), dot?.getAttribute("r")]).toEqual(["800", String(92 - ROTATE_HANDLE_PIXELS * 2), "8"]);
+    expect([dot?.getAttribute("cx"), dot?.getAttribute("cy"), dot?.getAttribute("r")]).toEqual([String(1008 + ROTATE_HANDLE_PIXELS * 2), String(92 - ROTATE_HANDLE_PIXELS * 2), "8"]);
     expect(area?.getAttribute("r")).toBe("24");
     expect(area?.getAttribute("cursor")).toBe("grab");
-    expect(element.querySelector("[data-handles] [data-stem]")?.getAttribute("y1")).toBe("84");
+    const stem = element.querySelector("[data-handles] [data-stem]");
+    expect([stem?.getAttribute("x1"), stem?.getAttribute("y1")]).toEqual(["1016", "84"]);
     expect(element.querySelector("[data-handles]")?.getAttribute("transform") ?? "").toBe("");
     // Turned by 30 degrees: the outline and the handles turn around the box's center, and the
     // square handles go, since a turned box is not resized from them.
@@ -267,7 +328,7 @@ describe("the SVG renderer", () => {
     expect(element.querySelectorAll("[data-handles] *")).toHaveLength(0);
   });
 
-  test("draws the four ports of a box outside its handles, the line of a drag and the place to drop", () => {
+  test("draws the four ports of a box beyond its handles, which stay, the line of a drag and the place to drop", () => {
     const element = svg();
     const renderer = createRenderer(element, theme);
     renderer.setViewport(960, 540);
@@ -277,28 +338,34 @@ describe("the SVG renderer", () => {
     renderer.render(frame([box("b", 600), box("c", 1200)]));
     const dots = [...element.querySelectorAll<SVGCircleElement>("[data-connect] circle[data-port]")].filter((_, at) => at % 2 === 1);
     expect(dots.map((dot) => dot.getAttribute("data-port"))).toEqual([...PORTS]);
-    // Two units a pixel: the outline stands 8 units outside the box, a port 28 more.
+    // Two units a pixel: the outline stands 8 units outside the box, and a port of a box that
+    // shows its handles 56 more, beyond the targets of the handles.
     expect(dots.map((dot) => [dot.getAttribute("cx"), dot.getAttribute("cy")])).toEqual([
-      ["800", "64"],
-      ["1036", "150"],
-      ["800", "236"],
-      ["564", "150"],
+      ["800", "36"],
+      ["1064", "150"],
+      ["800", "264"],
+      ["536", "150"],
     ]);
-    expect(dots[0]?.getAttribute("r")).toBe("10");
+    expect(dots[0]?.getAttribute("r")).toBe(String(PORT_PIXELS));
     expect(element.querySelector("[data-connect] circle[data-port='n']")?.getAttribute("cursor")).toBe("crosshair");
-    // The handles give way to the ports.
-    expect(element.querySelectorAll("[data-handles] *")).toHaveLength(0);
+    // The handles stay, so the box under the pointer can be resized.
+    expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(16);
     expect(element.querySelector<SVGLineElement>("[data-connect-line]")?.getAttribute("display")).toBe("none");
     renderer.setConnecting({ from: "b", port: "e", to: [1300, 160], target: "c" });
     renderer.render(frame([box("b", 600), box("c", 1200)]));
     const line = element.querySelector<SVGLineElement>("[data-connect-line]");
-    expect([line?.getAttribute("x1"), line?.getAttribute("y1"), line?.getAttribute("x2"), line?.getAttribute("y2")]).toEqual(["1036", "150", "1300", "160"]);
+    expect([line?.getAttribute("x1"), line?.getAttribute("y1"), line?.getAttribute("x2"), line?.getAttribute("y2")]).toEqual(["1064", "150", "1300", "160"]);
     const drop = element.querySelector<SVGRectElement>("[data-drop-target]");
     expect([drop?.getAttribute("x"), drop?.getAttribute("display"), drop?.getAttribute("stroke-width")]).toEqual(["1192", "inline", "3"]);
     renderer.setConnecting(null);
     renderer.render(frame([box("b", 600), box("c", 1200)]));
     expect(element.querySelectorAll("[data-connect] *")).toHaveLength(0);
     expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(16);
+    // A box without handles shows its ports closer, 28 units outside its outline.
+    renderer.setHandles(null);
+    renderer.setConnecting({ from: "b" });
+    renderer.render(frame([box("b", 600), box("c", 1200)]));
+    expect(element.querySelector("[data-connect] circle[data-port='n']")?.getAttribute("cy")).toBe("64");
   });
 
   test("draws the grid of a drag behind the nodes and its guides over them, in the guide color", () => {

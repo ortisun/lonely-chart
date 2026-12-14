@@ -176,6 +176,7 @@ class Writer {
     if (stroked) {
       out += `${stroke.toUpperCase()} RG\n${num(strokeWidth)} w\n`;
       if (inherited(element, "stroke-linejoin") === "round") out += "1 j\n";
+      if (inherited(element, "stroke-linecap") === "round") out += "1 J\n";
       const dash = element.getAttribute("stroke-dasharray");
       if (dash) out += `[${dash.trim().split(/[\s,]+/).map(Number).map(num).join(" ")}] 0 d\n`;
     }
@@ -196,6 +197,9 @@ class Writer {
     let out = this.paint(element, `${line}\n`);
     const marker = element.getAttribute("marker-end");
     if (marker) out += this.arrow(element, marker, points);
+    // The tip of the start points back along the first segment, as `auto-start-reverse` draws it.
+    const start = element.getAttribute("marker-start");
+    if (start) out += this.arrow(element, start, [points[1] as [number, number], points[0] as [number, number]]);
     return out;
   }
 
