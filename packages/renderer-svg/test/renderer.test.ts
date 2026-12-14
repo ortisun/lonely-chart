@@ -315,6 +315,20 @@ describe("the SVG renderer", () => {
     expect(place("bottom-right")).toEqual(["381", "62", "end"]);
   });
 
+  test("leaves out the words of the node being typed, and draws them again after", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const nodes = [box("typed", 0), box("other", 500)];
+    renderer.render(frame(nodes));
+    renderer.setHiddenWords("typed");
+    renderer.render(frame(nodes));
+    expect(element.querySelector('[data-key="typed"] text')).toBeNull();
+    expect(element.querySelector('[data-key="other"] text')?.textContent).toBe("Label");
+    renderer.setHiddenWords(null);
+    renderer.render(frame(nodes));
+    expect(element.querySelector('[data-key="typed"] text')?.textContent).toBe("Label");
+  });
+
   test("keeps small words TEXT_INSET from the side, and the words of an asset under, over or on its drawing", () => {
     const small = { shape: "rectangle" as const, width: 400, height: 100, textAlign: "left" as const, verticalAlign: "top" as const };
     expect(wordsAt(small, 10)).toEqual({ x: TEXT_INSET, y: TEXT_INSET + 5, anchor: "start" });
