@@ -2197,6 +2197,29 @@ fn explore_runs_the_tests_in_the_sandbox_and_marks_the_records_test_backed() {
     assert!(stdout(&dry).contains("The code sees only these variables: PATH="));
     assert_eq!(std::fs::read_to_string(&layer).unwrap(), before);
 
+    let unasked = run(&[
+        "explore",
+        sample,
+        "--revision",
+        revision,
+        "--out",
+        layer_text,
+    ]);
+    assert_eq!(unasked.status.code(), Some(2));
+    assert_eq!(
+        stderr(&unasked),
+        "error: `explore` runs the code of `payment-platform`, and asks you first, but the standard input is not a terminal. Read what would run with `--dry-run`, then give `--yes` to run it without the question.\n"
+    );
+    assert_eq!(stdout(&unasked), "");
+    assert_eq!(std::fs::read_to_string(&layer).unwrap(), before);
+    let both = run(&["explore", sample, "--out", layer_text, "--dry-run", "--yes"]);
+    assert_eq!(both.status.code(), Some(2));
+    assert!(
+        stderr(&both).contains("cannot be used with"),
+        "{}",
+        stderr(&both)
+    );
+
     let ran = run(&[
         "explore",
         sample,
@@ -2204,6 +2227,7 @@ fn explore_runs_the_tests_in_the_sandbox_and_marks_the_records_test_backed() {
         revision,
         "--out",
         layer_text,
+        "--yes",
     ]);
     assert!(ran.status.success(), "{}", stderr(&ran));
     let printed = stdout(&ran);
@@ -2231,6 +2255,7 @@ fn explore_runs_the_tests_in_the_sandbox_and_marks_the_records_test_backed() {
         "2222222222222222222222222222222222222222",
         "--out",
         layer_text,
+        "--yes",
     ]);
     assert_eq!(other.status.code(), Some(2));
     assert!(stderr(&other).contains("Regenerate the layer with `discover --regenerate` first."));
@@ -2315,7 +2340,7 @@ fn explore_capture_writes_a_picture_and_records_the_story_plays_and_packs() {
     assert_eq!(std::fs::read_to_string(&layer).unwrap(), before);
     assert!(!story.join("generated/captures").exists());
 
-    let ran = explore(&["--browser", browser]);
+    let ran = explore(&["--browser", browser, "--yes"]);
     assert!(ran.status.success(), "{}", stderr(&ran));
     let printed = stdout(&ran);
     assert!(
@@ -2330,7 +2355,7 @@ fn explore_capture_writes_a_picture_and_records_the_story_plays_and_packs() {
         printed.contains("Look at each picture before you share the story"),
         "{printed}"
     );
-    let again = stdout(&explore(&["--browser", browser]));
+    let again = stdout(&explore(&["--browser", browser, "--yes"]));
     assert!(
         again.contains("Found the same 1 record of kind `capture`, `observed`, and `")
             && again.contains("generated/captures/root.png` again.")
