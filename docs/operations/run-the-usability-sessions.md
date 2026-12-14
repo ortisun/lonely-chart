@@ -155,9 +155,10 @@ that changes a decision goes to design 10.
 The studio does not yet do everything a person may try. A person who tries any of these
 meets nothing, or a sentence that says so:
 
-*   **Add a box** adds a rectangle; another shape is chosen in the inspector, and a
+*   The tool **Box** adds a rectangle; another shape is chosen in the inspector, and a
     drawing such as a user, a server or a cylinder is placed from the asset drawer. There
-    is no command palette and no menu of shapes.
+    is no command palette and no menu of shapes; the tool **Arrow** joins two boxes and
+    draws no free line.
 *   The storyboard adds and reorders scenes but does not delete them; a scene is deleted in
     the code, and renamed in the inspector.
 *   A story starts from the four templates of the home page, not from a prompt, a
@@ -181,5 +182,6 @@ meets nothing, or a sentence that says so:
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The tools Box and Arrow, and what they do not do. |
 | 2026-12-12 | Rewritten for the built studio and player: a folder and a Chrome profile for each person, six tasks from a blank story to a choice in Kubernetes Internals ([the note](../verification/2026-12-12-the-same-story-twice.md)). |
 | 2026-12-11 | First written, with the prototype ([the note](../verification/2026-12-11-the-prototype-for-the-sessions.md)). |

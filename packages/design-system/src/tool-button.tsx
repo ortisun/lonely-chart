@@ -2,7 +2,8 @@
 // background of the current item and the accent of its icon, not by color alone (design 10,
 // decisions 9 and 11).
 import type { LucideIcon } from "lucide-react";
-import { ToggleButton, type ToggleButtonProps } from "react-aria-components";
+import type { ReactNode } from "react";
+import { Separator, ToggleButton, type ToggleButtonProps, Toolbar } from "react-aria-components";
 
 import { Tip } from "./tooltip.tsx";
 
@@ -27,4 +28,35 @@ export function ToolButton({ label, icon: Icon, keys, ...props }: ToolButtonProp
       </ToggleButton>
     </Tip>
   );
+}
+
+/** What a group of tools takes: its name, said by a screen reader, and its tools. */
+export interface ToolGroupProps {
+  readonly label: string;
+  readonly className?: string;
+  readonly children: ReactNode;
+}
+
+/**
+ * A row of tools, as the toolbar of a canvas in Excalidraw or draw.io: one stop of Tab, the
+ * arrows from tool to tool (WAI-ARIA toolbar pattern). The tool in use is marked by a bar
+ * under it, besides its background and its accent.
+ *
+ * @example
+ * <ToolGroup label="Tools">
+ *   <ToolButton label="Selection" icon={MousePointer2} keys={["V"]} isSelected onChange={choose} />
+ *   <ToolDivider />
+ * </ToolGroup>
+ */
+export function ToolGroup({ label, className, children }: ToolGroupProps) {
+  return (
+    <Toolbar aria-label={label} className={className ? `ds-tools ${className}` : "ds-tools"}>
+      {children}
+    </Toolbar>
+  );
+}
+
+/** A thin line between two sets of tools of a {@link ToolGroup}. */
+export function ToolDivider() {
+  return <Separator orientation="vertical" className="ds-tools-divider" />;
 }

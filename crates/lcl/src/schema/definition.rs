@@ -140,6 +140,11 @@ pub const LINE_STYLES: &[&str] = &["solid", "dashed", "dotted"];
 /// What an end of a connector or of a `line` shape is drawn with: the end of a connector has
 /// an arrow when absent, its start and both ends of a line have none.
 pub const HEADS: &[&str] = &["arrow", "open", "cross", "none"];
+/// Where the words of a box stand across it: in its middle when absent.
+pub const TEXT_ALIGNS: &[&str] = &["left", "center", "right"];
+/// Where the words of a box stand up and down: in its middle when absent, and under a drawing
+/// of an asset.
+pub const VERTICAL_ALIGNS: &[&str] = &["top", "middle", "bottom"];
 pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
 pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "image"];
 /// The kinds of evidence (decision record 32).
@@ -429,6 +434,8 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("from", Type::Point),
         optional("to", Type::Point),
         optional("text", Type::Text).basic(),
+        optional("text-align", Type::Choice(TEXT_ALIGNS)).basic(),
+        optional("vertical-align", Type::Choice(VERTICAL_ALIGNS)).basic(),
         optional("fill", Type::Color).basic(),
         optional("stroke", Type::Color).basic(),
         optional("stroke-width", Type::Length),

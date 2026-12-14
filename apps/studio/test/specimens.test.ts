@@ -55,6 +55,7 @@ describe("the states of the shell in the showroom", () => {
       ["Moved", 2, true],
       ["A selection by area", 0, true],
       ["A styled connector", 6, true],
+      ["Words aligned, Text chosen", 6, true],
       ["Inspector, advanced", 0, true],
       ["Moving a scene", 0, true],
       ["A moment of the scene", 0, true],
@@ -73,7 +74,7 @@ describe("the states of the shell in the showroom", () => {
       ["Asset drawer, a set that did not arrive", 0, true],
       ["First steps, all done", 0, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(20);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(21);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(broken(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -123,7 +124,7 @@ describe("the states of the shell in the showroom", () => {
     expect(rotatable(plan, "stack", "transport")).not.toHaveProperty("refused");
     expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
     expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
-    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Inspector, advanced", "Moved by its move", "Connecting", "Snapping", "Zoomed in"]);
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moved by its move", "Connecting", "Snapping", "Zoomed in"]);
     // The inspector shows what the studio shows: the scene with nothing selected, Transport and
     // its entity when it is selected, "Advanced" open in its own state, and why it is empty
     // when the document does not compile or parse.

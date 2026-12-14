@@ -14,6 +14,7 @@ import { GHOST_OPACITY } from "./canvas.tsx";
 import { boundsOf, GRID, snapMove } from "./snap.ts";
 import { type Rect, type View, viewedCamera, zoomTo } from "./viewport.ts";
 import { CODE_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, STORYBOARD_MAX, type CodeRegion, type InspectorRegion, type SaveRegion, type ScenePlace, Shell, type StoryboardRegion, type Surface, placeOf } from "./shell.tsx";
+import type { Tool } from "./tools.ts";
 import { StoryboardPanel } from "./storyboard-panel.tsx";
 import { firstSteps } from "./first-steps.ts";
 import { FirstSteps } from "./first-steps-panel.tsx";
@@ -182,29 +183,42 @@ export const AREA: Rect = { x: 720, y: 330, width: 480, height: 290 };
 /** The connector the state "A styled connector" shows, in the scene that draws it, and the style the inspector gave it. */
 export const STYLED = { scene: "what-tcp-ip-implements", key: "covers-transport", path: "views/models/appearances/covers-transport", line: "dashed", head: "open", tail: "arrow" } as const;
 
+/** The box whose words the state "Words aligned, Text chosen" stands at its top left, in the scene of {@link STYLED}. */
+export const ALIGNED = { key: "tcp-ip-application", path: "views/models/appearances/tcp-ip-application", textAlign: "left", verticalAlign: "top" } as const;
+
 /**
  * The document after the inspector styled the connector of {@link STYLED}: its line dashed, an
- * open arrow at its end and an arrow at its start, in its plan and in its text.
+ * open arrow at its end and an arrow at its start, and stood the words of the box of
+ * {@link ALIGNED} at its top left, in its plan and in its text.
  *
  * @example
  * styledDocument({ plan, source }).source.includes('<appearance relation="covers-transport" connector="straight" line="dashed" head="open" tail="arrow"/>'); // true
  */
 export function styledDocument(document: ShellDocument): ShellDocument {
   const written = `<appearance relation="${STYLED.key}" connector="straight"`;
-  const source = document.source.replace(`${written}/>`, `${written} line="${STYLED.line}" head="${STYLED.head}" tail="${STYLED.tail}"/>`);
+  const box = `<appearance entity="${ALIGNED.key}" shape="rectangle" at="1200, 100" size="460, 360" text="Application: HTTP, DNS, TLS"`;
+  const source = document.source
+    .replace(`${written}/>`, `${written} line="${STYLED.line}" head="${STYLED.head}" tail="${STYLED.tail}"/>`)
+    .replace(`${box}/>`, `${box} text-align="${ALIGNED.textAlign}" vertical-align="${ALIGNED.verticalAlign}"/>`);
   const plan: Plan = {
     ...document.plan,
     views: document.plan.views.map((view) => ({
       ...view,
-      appearances: view.appearances.map((each) => (each.relation === STYLED.key ? { ...each, properties: { ...each.properties, line: STYLED.line, head: STYLED.head, tail: STYLED.tail } } : each)),
+      appearances: view.appearances.map((each) =>
+        each.relation === STYLED.key
+          ? { ...each, properties: { ...each.properties, line: STYLED.line, head: STYLED.head, tail: STYLED.tail } }
+          : view.id === "models" && each.entity === ALIGNED.key
+            ? { ...each, properties: { ...each.properties, "text-align": ALIGNED.textAlign, "vertical-align": ALIGNED.verticalAlign } }
+            : each,
+      ),
     })),
   };
   return { plan, source };
 }
 
-/** The span of the text of the connector of {@link STYLED}. */
-function styledItem(source: string): { from: number; to: number } {
-  const from = source.indexOf(`<appearance relation="${STYLED.key}"`);
+/** The span of the text of the connector of {@link STYLED}, or of the box of {@link ALIGNED}. */
+function styledItem(source: string, written = `<appearance relation="${STYLED.key}"`): { from: number; to: number } {
+  const from = source.indexOf(written);
   return { from, to: source.indexOf("/>", from) + 2 };
 }
 
@@ -238,7 +252,7 @@ export const CHOICES_PATH = "kubernetes-internals/document.lcl.xml";
 export const BLANK_PATH = "how-tea-is-made.lcl.xml";
 
 /**
- * The blank template started as How tea is made, with the one box **Add a box** puts in it,
+ * The blank template started as How tea is made, with the one box the tool **Box** puts in it,
  * written as the home page and that command write them, for the state "First steps": one
  * step of three done.
  *
@@ -500,6 +514,8 @@ export function renderShellStates(options: {
     storyboardHeight?: number;
     /** Whether the asset drawer is open over the canvas. */
     drawer?: boolean;
+    /** The tool chosen in the toolbar over the canvas; Selection when absent. */
+    tool?: Tool;
     /** The words in the drawer's search field. */
     drawerQuery?: string;
     /** The sets whose bundles did not reach the compiler, shown not loaded in the drawer. */
@@ -557,6 +573,19 @@ export function renderShellStates(options: {
       selection: { keys: keysOf(styled.plan, STYLED.path), handles: null, ...styledItem(styled.source) },
       inspected: [STYLED.path],
       spoken: `Changed start of ${STYLED.key} to ${STYLED.tail}.`,
+    },
+    {
+      name: "Words aligned, Text chosen",
+      path,
+      surface: { kind: "document", plan: styled.plan, parses: true },
+      plan: 6,
+      scene: STYLED.scene,
+      tool: "text",
+      code: { text: styled.source, diagnostics: [] },
+      save: saved,
+      selection: { keys: keysOf(styled.plan, ALIGNED.path), handles: null, ...styledItem(styled.source, `<appearance entity="${ALIGNED.key}"`) },
+      inspected: [ALIGNED.path],
+      spoken: "Text: click where the words go, or press Enter to put them in the middle.",
     },
     {
       name: "Inspector, advanced",
@@ -768,7 +797,7 @@ export function renderShellStates(options: {
         }
         scene={state.scene ? sceneOf(plan, state.scene) : null}
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
-        onAddBox={state.code ? () => {} : undefined}
+        tools={state.code ? { tool: state.tool ?? "select", onTool: () => {} } : undefined}
         firstSteps={state.steps && state.surface.kind === "document" && state.surface.plan ? <FirstSteps steps={firstSteps(state.surface.plan)} folded={false} onFold={() => {}} onOpen={() => {}} onClose={() => {}} /> : undefined}
         drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={absentSets(options.assetSets, state.drawerAbsent)} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}

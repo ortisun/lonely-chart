@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="text-align-in-a-box" title="Where the words of a box stand" language="en"/>
+  <model>
+    <entities>
+      <entity id="browser" title="Browser"/>
+      <entity id="server" title="Server"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="page" size="1920, 1080">
+      <appearances>
+        <appearance id="zone" shape="rectangle" at="120, 120" size="1680, 840" text="The network" text-align="left" vertical-align="top"/>
+        <appearance entity="browser" shape="rectangle" at="320, 420" size="480, 240" vertical-align="bottom"/>
+        <appearance entity="server" shape="rectangle" at="1120, 420" size="480, 240" text-align="right" vertical-align="top"/>
+        <appearance id="caption" shape="text" at="320, 780" size="1280, 80" text="Words at the top, the bottom, the left or the right." text-align="center" vertical-align="middle"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main" title="A page and its server" audience="Anyone who lays words out on a canvas.">
+      <objectives>
+        <objective id="place">
+          <statement>Put the title of an area at its top left, out of the way of what it holds.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-page" title="A page asks its server" view="page" covers="place">
+          <actions>
+            <reveal target="zone browser server caption"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

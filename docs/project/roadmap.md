@@ -217,7 +217,7 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     and equal gaps of the other boxes or to the grid of 20 units, with guides, and Alt with a
     letter, which aligns the boxes selected, and Alt Shift, which spaces them evenly, and
     pan and zoom, which finish the canvas tools of design 10, step 7
-    ([Select, move, resize, turn, delete, copy, connect and type on the canvas](../guide/studio/select-and-move-on-the-canvas.md)).
+    ([Add, select, move, resize, turn, delete, copy, connect and type on the canvas](../guide/studio/select-and-move-on-the-canvas.md)).
     After five usability sessions on 2026-12-13, a drag over the empty canvas selects by
     area, a box the moment does not show yet is drawn faint and selected, Delete changes the
     groups and actions that named what goes, any two boxes connect by an elbow, and a
@@ -249,8 +249,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     The home page starts a story from four templates, a blank canvas, a flow, layers with a
     zoom and a process with a choice that returns, and lists the documents of the folder
     ([Start a story from the home page](../guide/studio/start-a-story-from-the-home-page.md));
-    **Add a box** and **Add a scene** draw a story on a blank canvas, whose first steps, a
-    checklist that ticks itself, say what to do next.
+    the tools over the canvas, Selection, Box, Arrow and Text, and **Add a scene** draw a
+    story on a blank canvas, whose first steps, a checklist that ticks itself, say what to do
+    next; the words of a box stand where `text-align` and `vertical-align` say.
 *   The code editor and the canvas follow each other, and a diagnostic shows in both. The
     first step of [design 10](../architecture/designs/10-the-studio.md#4-build-steps) is built
     on 2026-12-12: the compiler in WebAssembly keeps a document open as a session that takes
@@ -537,6 +538,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The tools over the canvas, Selection, Box, Arrow and Text, as in Excalidraw; the words of a box placed by `text-align` and `vertical-align` ([the note](../verification/2026-12-13-the-tools-of-the-canvas.md)). |
 | 2026-12-13 | The canvas after its usability sessions: selection by area, faint boxes not shown yet, Delete that cleans actions and groups, any two boxes connected, the style of a connector ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-13 | `explore --capture` captures the running application as `observed` evidence with a picture ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | The tracer of design 29 is built: `discover --flows`. |
