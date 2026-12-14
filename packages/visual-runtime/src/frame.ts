@@ -490,14 +490,17 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
   const size = appearanceSize(appearance) ?? DEFAULT_SIZE;
   const from = point(properties["from"]);
   const to = point(properties["to"]);
+  // A line drawn by hand: its points from its `at`, and its box the box around them.
+  const drawn = shape === "line" ? handPoints(properties["points"], at) : null;
+  const bounds = drawn ? boundsOfPoints(drawn) : null;
   return {
     key,
-    shape: asset ? "asset" : shape === "ellipse" || shape === "text" || shape === "line" ? shape : "rectangle",
-    x: at[0],
-    y: at[1],
-    width: size[0],
-    height: size[1],
-    points: shape === "line" && from && to ? [from, to] : [],
+    shape: asset ? "asset" : shape === "ellipse" || shape === "diamond" || shape === "text" || shape === "line" ? shape : "rectangle",
+    x: bounds ? bounds.x : at[0],
+    y: bounds ? bounds.y : at[1],
+    width: bounds ? bounds.width : size[0],
+    height: bounds ? bounds.height : size[1],
+    points: drawn ?? (shape === "line" && from && to ? [from, to] : []),
     rotate: number(properties["rotate"]) ?? 0,
     labels: labelsOf(index, state, appearance),
     opacity: presence(state, key),
@@ -509,6 +512,33 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     ...(shape === "line" ? ends(appearance) : { ...aligned(appearance), ...boxStyle(appearance) }),
     ...(asset ? { asset: asset.id, drawing: asset.drawing, ...(asset.mark ? { productMark: asset.mark } : {}), ...(asset.badge ? { badge: asset.badge } : {}) } : {}),
   };
+}
+
+/**
+ * The points of a line drawn by hand, in scene units: each `[x, y]` of `points` from `at`.
+ * Null when `points` holds fewer than two points of two numbers.
+ *
+ * @example
+ * handPoints([[0, 0], [12, 4]], [100, 50]); // [[100, 50], [112, 54]]
+ */
+export function handPoints(points: PropertyValue | undefined, at: Point): Point[] | null {
+  if (!Array.isArray(points) || points.length < 2) return null;
+  const placed: Point[] = [];
+  for (const each of points) {
+    const one = point(each);
+    if (!one) return null;
+    placed.push([at[0] + one[0], at[1] + one[1]]);
+  }
+  return placed;
+}
+
+/** The box around points, in scene units. */
+function boundsOfPoints(points: readonly Point[]): { x: number; y: number; width: number; height: number } {
+  const xs = points.map((each) => each[0]);
+  const ys = points.map((each) => each[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   PlanVersionError,
   ease,
   frameAt,
+  handPoints,
   outlineAt,
   pathTo,
   sceneTitle,
@@ -105,6 +106,33 @@ describe("the line and the ends of a connector", () => {
     // A connector that writes none of them keeps none: the renderer gives it a solid line and an arrow.
     const plain = connectors.find((each) => each.key !== styled.relation);
     expect([plain?.line, plain?.head, plain?.tail]).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe("a diamond and a line drawn by hand", () => {
+  test("a diamond is its own shape, and a connector stops at its outline", () => {
+    const index = load("diamond-and-a-line-drawn-by-hand");
+    const frame = frameAt(index, { story: "main", path: ["the-page"], timeMs: index.story("main").scenes[0]?.durationMs ?? 0 });
+    expect(node(frame.nodes, "paid").shape).toBe("diamond");
+    // The elbow reaches the left corner of the diamond, at 1040, 520, short by its gap.
+    const end = node(frame.nodes, "order-to-paid").points.at(-1);
+    expect(end?.[1]).toBe(520);
+    expect(end?.[0]).toBeLessThan(1040);
+  });
+
+  test("a line takes its points from its at, and its box is the box around them", () => {
+    const index = load("diamond-and-a-line-drawn-by-hand");
+    const frame = frameAt(index, { story: "main", path: ["the-page"], timeMs: index.story("main").scenes[0]?.durationMs ?? 0 });
+    const circled = node(frame.nodes, "page/circled");
+    expect(circled.shape).toBe("line");
+    // A loop around the diamond, whose middle is 1240, 520.
+    expect(circled.points).toHaveLength(13);
+    expect(circled.points[0]).toEqual([1240, 340]);
+    expect(circled.points[3]).toEqual([1480, 520]);
+    expect([circled.x, circled.y, circled.width, circled.height]).toEqual([1000, 340, 480, 360]);
+    expect(circled.stroke).toBe("vermilion");
+    expect(handPoints([[0, 0], [12, 4]], [100, 50])).toEqual([[100, 50], [112, 54]]);
+    expect(handPoints([[0, 0]], [100, 50])).toBeNull();
   });
 });
 
