@@ -23,6 +23,9 @@ import { type Moment, momentsOf, spokenMoment } from "./moments.ts";
 import { inheritedOf, inspectedParts, notDescribable, shortcutsOf } from "./inspector.ts";
 import { type InitialParts, Inspector, type SceneAdding } from "./inspector-panel.tsx";
 import { insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
+import { MainMenu } from "./main-menu.tsx";
+import { StylePanel } from "./style-panel.tsx";
+import { styledOf } from "./style.ts";
 import { AssetDrawer } from "./asset-drawer.tsx";
 import { DialogBody } from "@lonely-chart/design-system";
 import { HomePage, type ImportState, ImportReport, type ListState, ReportActions, StartActions, StartForm, type Starting, importTitle } from "./home.tsx";
@@ -762,7 +765,11 @@ export function renderShellStates(options: {
       : []),
     { name: "First steps, all done", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, steps: true },
   ];
-  return states.map((state) => ({
+  return states.map((state) => {
+    const selectedPaths = state.inspected ?? (state.name === "Moved" ? movedPaths : state.name === "Moved by its move" ? [RETARGETED.path] : state.selection ? [SELECTED_PATH] : []);
+    const shownPlan = state.surface.kind === "document" ? state.surface.plan : null;
+    const styled = state.selection && shownPlan ? styledOf(shownPlan, selectedPaths) : [];
+    return {
     name: state.name,
     plan: state.surface.kind === "document" && state.surface.plan !== null ? (state.plan ?? 0) : null,
     code: state.code ?? null,
@@ -786,7 +793,7 @@ export function renderShellStates(options: {
             ? inspectorRegion(
                 state.surface,
                 state.code.text,
-                state.inspected ?? (state.name === "Moved" ? movedPaths : state.name === "Moved by its move" ? [RETARGETED.path] : state.selection ? [SELECTED_PATH] : []),
+                selectedPaths,
                 options.describe,
                 state.advanced ?? false,
                 state.moment ?? null,
@@ -798,6 +805,12 @@ export function renderShellStates(options: {
         scene={state.scene ? sceneOf(plan, state.scene) : null}
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
         tools={state.code ? { tool: state.tool ?? "select", onTool: () => {} } : undefined}
+        menu={state.code ? <MainMenu listHref={ROOT} playHref={state.path ? `${ROOT}play/${state.path}` : null} theme={{ value: "system", onChange: () => {} }} /> : undefined}
+        stylePanel={
+          styled.length > 0 && styled.length === selectedPaths.length ? (
+            <StylePanel targets={styled} onStyle={() => {}} onLayer={() => {}} onArrange={styled.length > 1 ? () => {} : undefined} onDuplicate={() => {}} onDelete={() => {}} onGroup={styled.length > 1 ? () => {} : undefined} />
+          ) : undefined
+        }
         firstSteps={state.steps && state.surface.kind === "document" && state.surface.plan ? <FirstSteps steps={firstSteps(state.surface.plan)} folded={false} onFold={() => {}} onOpen={() => {}} onClose={() => {}} /> : undefined}
         drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={absentSets(options.assetSets, state.drawerAbsent)} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}
@@ -813,7 +826,8 @@ export function renderShellStates(options: {
         }
       />,
     ),
-  }));
+    };
+  });
 }
 
 /** A state of the home page, rendered: its name and its markup, whose pictures the showroom draws. */

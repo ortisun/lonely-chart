@@ -99,6 +99,13 @@ function memoryStorage(): Pick<Storage, "getItem" | "setItem"> & { readonly item
   return { items, getItem: (key) => items.get(key) ?? null, setItem: (key, value) => void items.set(key, value) };
 }
 
+/** A storage that keeps the inspector open, as a person who opened it once finds it again. */
+function inspectorOpen(): ReturnType<typeof memoryStorage> {
+  const storage = memoryStorage();
+  storage.setItem("lonely-chart:studio:inspector", JSON.stringify({ open: true, width: 288 }));
+  return storage;
+}
+
 const render = (path: string | null, fetcher: typeof fetch, storage = memoryStorage()) =>
   act(() => root.render(<Studio address={{ root: ROOT, path }} fetcher={fetcher} session={session} tokens={light} storage={storage} />));
 /** The code editor of the page. */
@@ -285,6 +292,91 @@ describe("the selection", () => {
     await settle();
     expect(outlines()).toBe(0);
     expect(host.querySelector(".studio-announce")?.textContent).toBe("Nothing is selected.");
+  });
+
+  test("the style panel shows with the selection, writes a choice on every thing selected, and changes the layers", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const panel = () => host.querySelector<HTMLElement>("aside.studio-style");
+    const option = (group: string, name: string) => panel()?.querySelector<HTMLElement>(`[data-choice='${group}'] [aria-label='${name}']`) ?? null;
+    const choose = async (group: string, name: string) => {
+      await act(async () => {
+        option(group, name)?.click();
+      });
+      await settle();
+    };
+    expect(panel()).toBeNull();
+    await clickNode("sender");
+    await press("receiver", { shift: true });
+    await settle();
+    // Two boxes: the rows of a box, with its defaults pressed, and the alignment of two things.
+    expect([...(panel()?.querySelectorAll("[data-choice], section") ?? [])].map((each) => each.getAttribute("data-choice") ?? each.getAttribute("aria-label"))).toEqual(["Stroke", "Background", "Stroke width", "Stroke style", "Font size", "Text align", "Text position", "Layers", "Align", "Actions"]);
+    expect(option("Stroke style", "Solid")?.getAttribute("aria-checked")).toBe("true");
+    await choose("Stroke style", "Dashed");
+    await choose("Background", "Pale blue");
+    const text = () => codeView().state.doc.toString();
+    expect(text()).toContain("{entity: sender, shape: rectangle, at: [320, 480], size: [360, 120], text: Sender, line: dashed, fill: pale-blue}");
+    expect(text()).toContain("{entity: receiver, shape: rectangle, at: [1240, 480], size: [360, 120], text: Receiver, line: dashed, fill: pale-blue}");
+    expect(said()).toBe("Background: Pale blue, on 2 things.");
+    // The default removes the key, so the document keeps only what differs from the theme.
+    await choose("Stroke style", "Solid");
+    expect(text()).toContain("text: Sender, fill: pale-blue}");
+    // A connector alone: its own rows, and the arrowheads of Excalidraw.
+    await press(null);
+    await settle();
+    expect(panel()).toBeNull();
+    await clickNode("sends-to");
+    await settle();
+    expect(option("Arrow type", "Straight")).not.toBeNull();
+    expect(panel()?.querySelector("[data-choice='Background']")).toBeNull();
+    await choose("Arrow type", "Curved");
+    await choose("End", "Triangle");
+    expect(text()).toContain("{relation: sends-to, connector: curved, head: triangle}");
+    // The layers: the connector goes to the back of the view.
+    await act(async () => {
+      panel()?.querySelector<HTMLElement>("[aria-label='Send to back']")?.click();
+    });
+    await settle();
+    expect(text().indexOf("relation: sends-to")).toBeLessThan(text().indexOf("entity: sender, shape"));
+    expect(said()).toBe("Sent it to the back.");
+    // Ctrl or Cmd with Shift and ] brings it to the front, as in Excalidraw.
+    await act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "}", code: "BracketRight", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(text().indexOf("relation: sends-to")).toBeGreaterThan(text().indexOf("entity: receiver, shape"));
+    expect(said()).toBe("Brought it to the front.");
+  });
+
+  test("the main menu goes home, chooses the theme, and writes the background of the canvas", async () => {
+    vi.useFakeTimers();
+    const chosen: string[] = [];
+    await act(() =>
+      root.render(<Studio address={{ root: ROOT, path: "document.lcl" }} fetcher={fakeServe({ text: FIXTURE }).fetcher} session={session} tokens={light} storage={memoryStorage()} theme={{ value: "system", onChange: (theme) => chosen.push(theme) }} />),
+    );
+    await settle();
+    const button = host.querySelector<HTMLElement>(".studio-menu-place [aria-label='Main menu']");
+    expect(button).not.toBeNull();
+    await act(async () => {
+      button?.click();
+    });
+    const panel = () => document.querySelector<HTMLElement>(".studio-menu-panel");
+    expect([...(panel()?.querySelectorAll("a") ?? [])].map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["All documents", ROOT + "studio/"],
+      ["Play", expect.stringContaining("document.lcl")],
+    ]);
+    expect(panel()?.querySelector("[data-choice='Theme'] [aria-label='As the system']")?.getAttribute("aria-checked")).toBe("true");
+    await act(async () => {
+      panel()?.querySelector<HTMLElement>("[data-choice='Theme'] [aria-label='Dark']")?.click();
+    });
+    expect(chosen).toEqual(["dark"]);
+    await act(async () => {
+      panel()?.querySelector<HTMLElement>("[data-choice='Canvas background'] [aria-label='Pale yellow']")?.click();
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("  kind: canvas\n  size: [1920, 1080]\n  background: pale-yellow\n");
+    expect(said()).toBe("Canvas background: pale-yellow.");
   });
 
   test("Escape on the canvas lets go of what is selected", async () => {
@@ -1335,19 +1427,19 @@ describe("the inspector", () => {
     expect(said()).toBe("Changed title of Sender → network to Sender of the message.");
   });
 
-  test("folds with its button and keeps its place for the next visit", async () => {
+  test("opens folded, since the style panel styles the canvas, unfolds with its button and keeps its place for the next visit", async () => {
     vi.useFakeTimers();
     const storage = memoryStorage();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher, storage);
     await settle();
-    expect(inspector().hidden).toBe(false);
+    expect(inspector().hidden).toBe(true);
     const toggle = host.querySelector("header [aria-label='Inspector']") as HTMLButtonElement;
-    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
     await act(async () => {
       toggle.click();
     });
-    expect(inspector().hidden).toBe(true);
-    expect(JSON.parse(storage.items.get("lonely-chart:studio:inspector") ?? "null")).toEqual({ open: false, width: 288 });
+    expect(inspector().hidden).toBe(false);
+    expect(JSON.parse(storage.items.get("lonely-chart:studio:inspector") ?? "null")).toEqual({ open: true, width: 288 });
     const splitter = host.querySelector("[aria-label='Resize the inspector']");
     expect(splitter?.getAttribute("aria-valuemin")).toBe("240");
     expect(splitter?.getAttribute("aria-valuemax")).toBe("400");
@@ -1466,7 +1558,7 @@ describe("a key that holds parts, in the inspector", () => {
   test("Edit as text shows the key as its element of XML; Ctrl Enter writes it with its comments, a mistake is said where it is", async () => {
     vi.useFakeTimers();
     const disk = { text: OSI };
-    await render("osi/document.lcl", fakeServe(disk).fetcher);
+    await render("osi/document.lcl", fakeServe(disk).fetcher, inspectorOpen());
     await settle();
     const appearances = () => group("Appearances");
     // The key waits under "Advanced" of the view.
@@ -1743,7 +1835,7 @@ describe("in this scene", () => {
 
   test("lists the actions of the scene; choosing one shows the moment after it and its text in the code", async () => {
     vi.useFakeTimers();
-    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher, inspectorOpen());
     await settle();
     expect(host.querySelector("#studio-inspector section[aria-label='In this scene'] h3")?.textContent).toBe("In this scene");
     expect(rows().map((row) => row.querySelector(".studio-moment-label")?.textContent)).toEqual([
@@ -2385,7 +2477,7 @@ describe("the code", () => {
 describe("the keys between regions", () => {
   test("F6 goes from the top bar to the code, the canvas, the inspector and the storyboard and back, Shift F6 the other way, skipping folded code", async () => {
     vi.useFakeTimers();
-    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher, inspectorOpen());
     await settle();
     const top = host.querySelector("header") as HTMLElement;
     const code = host.querySelector("#studio-code") as HTMLElement;

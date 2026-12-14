@@ -18,7 +18,7 @@ import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 
 import type { ClipboardVerb, MoveSession, ResizeSession, RotateSession } from "./canvas.tsx";
 import { movables, moveOperations, movedPlan, placedByMove } from "./move.ts";
-import { keyOf } from "@lonely-chart/visual-runtime";
+import { appearanceAt, appearanceSize, keyOf } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
 import { type Arrangement, arrange, type Placed, spokenArrangement } from "./align.ts";
 import { connectable, connection, targetsOf } from "./connect.ts";
@@ -36,6 +36,9 @@ import { reorderOperations, spokenReorder, storyboardOf } from "./storyboard.ts"
 import { type FieldInput, type InspectedPart, type InspectorField, type ItemAction, fieldOperations, followedPlace, followedSelection, inheritedOf, inspectedParts, itemOperations, notDescribable, shortcutsOf } from "./inspector.ts";
 import { Inspector, type InspectorSection, type SceneAdding } from "./inspector-panel.tsx";
 import { GENERATED, addOperation, choiceOperations, generated, insertionAt, offeredFor, sceneActions } from "./scene-actions.ts";
+import { MainMenu, type MainMenuProps } from "./main-menu.tsx";
+import { StylePanel } from "./style-panel.tsx";
+import { type Layering, layerOperations, spokenLayering, spokenStyle, type StyleKey, styleOperations, styledOf } from "./style.ts";
 import { AssetDrawer, draggedAsset, drawingKey } from "./asset-drawer.tsx";
 import { placement, viewOfScene } from "./drawer.ts";
 import { boxAddition, sceneAddition, textAddition } from "./adding.ts";
@@ -60,7 +63,7 @@ const CODE_DEFAULT = { open: false, width: 480 };
 export const INSPECTOR_PREFERENCE = "lonely-chart:studio:inspector";
 
 /** The inspector's place when nothing is kept: open, 288 pixels wide. */
-const INSPECTOR_DEFAULT = { open: true, width: INSPECTOR_WIDTH };
+const INSPECTOR_DEFAULT = { open: false, width: INSPECTOR_WIDTH };
 
 /** Where the studio keeps the storyboard's place between visits; its `width` is the storyboard's height. */
 export const STORYBOARD_PREFERENCE = "lonely-chart:studio:storyboard";
@@ -74,6 +77,8 @@ export interface StudioProps {
   readonly fetcher: typeof fetch;
   readonly session: () => CompilerSession;
   readonly tokens: unknown;
+  /** The theme of the studio and what chooses another, offered in the main menu. */
+  readonly theme?: MainMenuProps["theme"];
   /** Where the code region's place is kept; the browser's local storage by default. */
   readonly storage?: Pick<Storage, "getItem" | "setItem"> | null;
 }
@@ -99,7 +104,7 @@ function statusOf(state: SaveState): SaveStatus {
 }
 
 /** The studio: the shell over a document, edited in code and followed on disk. */
-export function Studio({ address, fetcher, session, tokens, storage = globalThis.localStorage ?? null }: StudioProps) {
+export function Studio({ address, fetcher, session, tokens, theme, storage = globalThis.localStorage ?? null }: StudioProps) {
   // The latest fetcher, so that a new one, which the page gives when the system changes theme,
   // never reads the document again: that would drop its history and what is not saved yet.
   const fetching = useRef(fetcher);
@@ -1038,6 +1043,70 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
   const viewShown = plan && place ? (plan.stories.find((story) => story.id === place.story)?.scenes.find((each) => each.id === place.scene)?.view ?? null) : null;
   const deletable = outlined.length > 0 && selected.every((path) => path.startsWith(`views/${viewShown}/appearances/`));
   const groupable = deletable && outlined.length >= 2;
+  // The style panel: the appearances selected on the canvas, the boxes among them that can be
+  // aligned from where they are written, and each choice as one edit of the document.
+  const styled = useMemo(() => (plan ? styledOf(plan, selected) : []), [plan, selected]);
+  const arrangeable = useMemo((): Placed[] | null => {
+    if (!plan || styled.length < 2 || styled.some((each) => each.view !== viewShown)) return null;
+    const view = plan.views.find((each) => each.id === viewShown);
+    const boxes: Placed[] = [];
+    for (const target of styled) {
+      const appearance = view?.appearances.find((each) => each.name === target.name);
+      const at = appearance ? appearanceAt(appearance) : null;
+      const size = appearance ? appearanceSize(appearance) : null;
+      const [key] = keysOf(plan, target.path);
+      if (!at || !size || key === undefined) return null;
+      boxes.push({ key, x: at[0], y: at[1], width: size[0], height: size[1] });
+    }
+    return boxes;
+  }, [plan, styled, viewShown]);
+  const onStyle = useCallback(
+    (key: StyleKey, word: string, said: string) => {
+      const now = editor?.getState();
+      if (!editor || !now?.plan) return;
+      const targets = styledOf(now.plan, now.selection);
+      const operations = styleOperations(targets, key, word, spellingOf(now.source));
+      if (operations.length === 0) {
+        setSpoken(`${said}, as it already was.`);
+        return;
+      }
+      void run(() => editor.edit(operations, { origin: "canvas", keepValid: true })).then((outcome) => {
+        setSpoken(outcome.applied ? spokenStyle(said.split(": ")[0] ?? said, said.split(": ").slice(1).join(": "), targets.length) : `Not changed: ${outcome.message}`);
+      });
+    },
+    [editor, run],
+  );
+  const onBackground = useCallback(
+    (word: string) => {
+      const now = editor?.getState();
+      if (!editor || !now?.plan || !viewShown) return;
+      const view = now.plan.views.find((each) => each.id === viewShown);
+      const path = `views/${viewShown}/background`;
+      const written = view?.properties["background"] !== undefined && view?.properties["background"] !== null;
+      const operations: Operation[] = word === "default" ? (written ? [{ op: "remove", path }] : []) : [{ op: "set", path, value: { written: word.startsWith("#") && spellingOf(now.source) === "yaml" ? `"${word}"` : word } }];
+      if (operations.length === 0) return;
+      void run(() => editor.edit(operations, { origin: "canvas", keepValid: true })).then((outcome) => {
+        setSpoken(outcome.applied ? `Canvas background: ${word === "default" ? "the theme's" : word}.` : `Not changed: ${outcome.message}`);
+      });
+    },
+    [editor, run, viewShown],
+  );
+  const onLayer = useCallback(
+    (how: Layering) => {
+      const now = editor?.getState();
+      if (!editor || !now?.plan) return;
+      const operations = layerOperations(now.plan, now.selection, how);
+      const count = styledOf(now.plan, now.selection).length;
+      if (operations.length === 0) {
+        setSpoken(`${spokenLayering(how, count).replace(/\.$/, "")}: nothing to move past.`);
+        return;
+      }
+      void run(() => editor.edit(operations, { origin: "canvas", keepValid: true })).then((outcome) => {
+        setSpoken(outcome.applied ? spokenLayering(how, count) : `Not moved: ${outcome.message}`);
+      });
+    },
+    [editor, run],
+  );
   const isGroup = deletable && outlined.length === 1 && Boolean(plan?.views.find((each) => each.id === viewShown)?.appearances.find((each) => `views/${viewShown}/appearances/${each.name}` === selected[0])?.members);
   const board = useMemo(() => (plan ? storyboardOf(plan, place?.story ?? null, diagnostics) : null), [plan, place?.story, diagnostics]);
   const onChooseScene = useCallback(
@@ -1263,7 +1332,31 @@ export function Studio({ address, fetcher, session, tokens, storage = globalThis
         firstSteps={stepsPanel}
         scene={scene}
         moment={moment ? { timeMs: moment.endMs, label: moment.label } : null}
-        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText } : undefined}
+        menu={
+          editor ? (
+            <MainMenu
+              listHref={listAddress(root)}
+              playHref={path && !diagnostics.some((each) => each.severity === "error") ? playAddress(root, path) : null}
+              theme={theme}
+              background={viewShown && plan?.views.find((each) => each.id === viewShown)?.kind === "canvas" ? { value: String(plan.views.find((each) => each.id === viewShown)?.properties["background"] ?? "default"), onChange: onBackground } : undefined}
+            />
+          ) : undefined
+        }
+        stylePanel={
+          editor && styled.length > 0 && styled.length === selected.length ? (
+            <StylePanel
+              targets={styled}
+              onStyle={onStyle}
+              onLayer={onLayer}
+              onArrange={arrangeable ? (how) => onArrange(how, arrangeable, viewShown) : undefined}
+              onDuplicate={() => onClipboard("duplicate", outlined, viewShown)}
+              onDelete={() => onDelete(outlined, viewShown)}
+              onGroup={groupable || isGroup ? (ungroup) => onGroup(ungroup, outlined, viewShown) : undefined}
+              isGroup={isGroup}
+            />
+          ) : undefined
+        }
+        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText } : undefined}
       />
     </>
   );
