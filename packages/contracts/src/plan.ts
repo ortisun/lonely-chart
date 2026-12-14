@@ -123,9 +123,17 @@ export type Step1 =
   | {
       action: "transition";
       /**
+       * For a dive or a rise, the region of the hook, `[x, y, width, height]` in scene
+       * units of the view the dive starts from and the rise returns to.
+       *
+       * @minItems 4
+       * @maxItems 4
+       */
+      anchor?: [number, number, number, number] | null;
+      /**
        * How the change is drawn.
        */
-      effect: "morph" | "crossfade" | "zoom" | "cut";
+      effect: "morph" | "crossfade" | "zoom" | "cut" | "dive" | "rise";
       /**
        * The view before, when it is known when compiling.
        */
@@ -139,6 +147,28 @@ export type Step1 =
        * The view after.
        */
       to: string;
+    }
+  | {
+      action: "open-hook";
+      /**
+       * The hook.
+       */
+      hook: string;
+      /**
+       * The view the hook belongs to.
+       */
+      view: string;
+    }
+  | {
+      action: "close-hook";
+      /**
+       * The hook.
+       */
+      hook: string;
+      /**
+       * The view the hook belongs to.
+       */
+      view: string;
     }
   | {
       action: "set-state";
@@ -190,7 +220,7 @@ export type Easing = "linear" | "ease-in" | "ease-out" | "ease-in-out";
  * This interface was referenced by `Plan`'s JSON-Schema
  * via the `definition` "Effect".
  */
-export type Effect = "morph" | "crossfade" | "zoom" | "cut";
+export type Effect = "morph" | "crossfade" | "zoom" | "cut" | "dive" | "rise";
 /**
  * What a record of evidence points at.
  *
@@ -198,6 +228,13 @@ export type Effect = "morph" | "crossfade" | "zoom" | "cut";
  * via the `definition` "EvidenceKind".
  */
 export type EvidenceKind = "source" | "interface" | "test" | "document";
+/**
+ * How a hook opens its view.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "HookKind".
+ */
+export type HookKind = "view" | "dive";
 
 /**
  * The compiled plan of a Lonely Chart Language document: the scene description and the execution plan.
@@ -772,7 +809,7 @@ export interface Reduced {
   /**
    * [`Effect::Cut`] or [`Effect::Crossfade`].
    */
-  effect: "morph" | "crossfade" | "zoom" | "cut";
+  effect: "morph" | "crossfade" | "zoom" | "cut" | "dive" | "rise";
   /**
    * The entities to highlight in the new view.
    */
@@ -791,6 +828,11 @@ export interface View {
    * links, each either an appearance the document wrote or a part of the backdrop.
    */
   appearances: Appearance[];
+  /**
+   * The hooks of the view, in the order written (design 30, decision 11): what `open`
+   * opens on it. Absent when it has none.
+   */
+  hooks?: Hook[];
   /**
    * The identifier of the view.
    */
@@ -979,6 +1021,47 @@ export interface Placed {
   size: [number, number];
 }
 /**
+ * A hook of a view: a region of it that opens another view, beside it in a callout or by a
+ * dive into it (design 30, decisions 11 and 14).
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Hook".
+ */
+export interface Hook {
+  /**
+   * For a hook of kind `view`, where its callout stands, `[x, y, width, height]` in scene
+   * units of its view, at the proportions of the view it shows (design 30, decision 15).
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  callout?: [number, number, number, number] | null;
+  /**
+   * The words written over the callout, if any.
+   */
+  caption?: string | null;
+  /**
+   * Its name, which `open` writes: its `id`, or the tag, part or appearance it hangs on.
+   */
+  id: string;
+  /**
+   * How it opens its view.
+   */
+  kind: "view" | "dive";
+  /**
+   * The region it hangs on, `[x, y, width, height]` in scene units of its view: the
+   * smallest rectangle that holds every part it names.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  region: [number, number, number, number];
+  /**
+   * The view it opens.
+   */
+  target: string;
+}
+/**
  * What the document is: its identifier, its title and its language.
  *
  * This interface was referenced by `Plan`'s JSON-Schema
@@ -1067,7 +1150,7 @@ export interface Reduced1 {
   /**
    * [`Effect::Cut`] or [`Effect::Crossfade`].
    */
-  effect: "morph" | "crossfade" | "zoom" | "cut";
+  effect: "morph" | "crossfade" | "zoom" | "cut" | "dive" | "rise";
   /**
    * The entities to highlight in the new view.
    */

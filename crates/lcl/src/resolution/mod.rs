@@ -20,6 +20,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub(crate) mod drawing;
+pub(crate) mod hooks;
 pub(crate) mod mermaid;
 
 use std::fmt::Write as _;
@@ -271,6 +272,9 @@ struct Resolver<'a> {
     renamed: HashMap<&'a str, &'a str>,
     diagnostics: Vec<Diagnostic>,
     occurrences: Vec<(String, Span)>,
+    /// The names of hooks a rename reaches, which `open` writes: an `id`, or the name of the
+    /// appearance a hook hangs `on` (design 30, decision 11).
+    hooked_on: Vec<&'a str>,
 }
 
 /// The items of a list under `key`, or none.
@@ -296,6 +300,7 @@ impl<'a> Resolver<'a> {
             renamed: HashMap::new(),
             diagnostics: Vec::new(),
             occurrences: Vec::new(),
+            hooked_on: Vec::new(),
         }
     }
 
@@ -746,6 +751,29 @@ impl<'a> Resolver<'a> {
 
     /// Bind a reference to what it names. `allowed` is what the field may name, and `field`
     /// is how the message calls the field.
+    /// Note a name written in `node` as an occurrence, when it names something of the
+    /// document, without reporting one that does not.
+    fn note(&mut self, node: &Node) {
+        let Some(scalar) = node.scalar() else { return };
+        let name = scalar.value.as_str();
+        if !self.names.contains_key(name) {
+            return;
+        }
+        let inside = self.inside(node);
+        if inside.end - inside.start == name.len() {
+            self.occurrences.push((name.to_owned(), inside));
+        }
+    }
+
+    /// Note the name written in `node` as an occurrence, whatever it names.
+    fn occur(&mut self, node: &Node) {
+        let Some(scalar) = node.scalar() else { return };
+        let inside = self.inside(node);
+        if inside.end - inside.start == scalar.value.len() {
+            self.occurrences.push((scalar.value.clone(), inside));
+        }
+    }
+
     fn bind(&mut self, node: &Node, allowed: &[Kind], field: &str) {
         let Some(scalar) = node.scalar() else { return };
         let reference = scalar.value.as_str();
@@ -881,7 +909,7 @@ impl<'a> Resolver<'a> {
         }
     }
 
-    fn references(&mut self, root: &Node) {
+    fn references(&mut self, root: &'a Node) {
         for record in list(root, "evidence") {
             if let Some(repository) = record.get("repository") {
                 self.bind(repository, &[Kind::Repository], "repository");
@@ -923,7 +951,32 @@ impl<'a> Resolver<'a> {
                 }
             }
             self.members(view);
+            for hook in list(view, "hooks") {
+                // The checks of hooks report a view or an appearance that does not exist;
+                // here they are only noted, so that a rename reaches them.
+                for key in ["view", "dive", "on"] {
+                    if let Some(node) = hook.get(key) {
+                        self.note(node);
+                    }
+                }
+                if let Some(id) = hook.get("id") {
+                    self.occur(id);
+                }
+            }
         }
+        let named_otherwise: Vec<&str> = list(root, "views")
+            .iter()
+            .flat_map(|view| list(view, "hooks"))
+            .filter(|hook| hook.get("on").is_none() && hook.get("id").is_none())
+            .filter_map(hooks::name_of)
+            .collect();
+        self.hooked_on = list(root, "views")
+            .iter()
+            .flat_map(|view| list(view, "hooks"))
+            .filter_map(|hook| text(hook, "id").or_else(|| text(hook, "on")))
+            .map(|(name, _)| name)
+            .filter(|name| !named_otherwise.contains(name))
+            .collect();
         for story in list(root, "stories") {
             for scene in list(story, "scenes") {
                 self.scene(scene);
@@ -1055,6 +1108,16 @@ impl<'a> Resolver<'a> {
                 "transition" => {
                     if let Some(to) = value.get("to") {
                         self.bind(to, &[Kind::View], "to");
+                    }
+                }
+                "open" => {
+                    let hook = if full { value.get("hook") } else { Some(value) };
+                    if let Some(hook) = hook
+                        && hook
+                            .scalar()
+                            .is_some_and(|name| self.hooked_on.contains(&name.value.as_str()))
+                    {
+                        self.occur(hook);
                     }
                 }
                 "together" | "then" => {

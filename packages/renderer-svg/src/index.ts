@@ -381,7 +381,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         entry = { group, shape: null, shapeKind: "", lifeline: null, notation: null, labels: [], last: "" };
         drawn.set(node.key, entry);
       }
-      update(entry, node, scale);
+      // A node of another view is drawn at the scale of its placement, which decides, as
+      // for any node, whether its labels are large enough to draw.
+      update(entry, node, node.place ? scale * node.place[0] : scale);
       // Keep the order of the frame, moving an element only when it is out of place.
       const wanted: Element | null = previous ? previous.nextElementSibling : layer.firstElementChild;
       if (wanted !== entry.group) {
@@ -805,9 +807,12 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     entry.last = signature;
     const group = entry.group;
     const connector = node.shape === "connector" || node.shape === "line";
-    const transform = connector
+    const own = connector
       ? ""
       : `translate(${node.x} ${node.y})${node.rotate ? ` rotate(${node.rotate} ${node.width / 2} ${node.height / 2})` : ""}`;
+    // A node of another view, in a callout or a dive, is placed by its own matrix first.
+    const placed = node.place ? `matrix(${node.place[0]} 0 0 ${node.place[0]} ${node.place[1]} ${node.place[2]})` : "";
+    const transform = [placed, own].filter((part) => part !== "").join(" ");
     setAttribute(group, "transform", transform);
     setAttribute(group, "opacity", String(round(node.opacity)));
 
@@ -1389,6 +1394,14 @@ function turn(node: NodeFrame): string {
 
 /** True when any part of a node is inside the region on screen. */
 function inside(node: NodeFrame, camera: Frame["camera"]): boolean {
+  if (node.place) {
+    // A node of another view is tested in the units of its own view, where its places are.
+    const [scale, dx, dy] = node.place;
+    if (scale <= 0) return false;
+    const own = { x: (camera.x - dx) / scale, y: (camera.y - dy) / scale, width: camera.width / scale, height: camera.height / scale };
+    const { place: _, ...unplaced } = node;
+    return inside(unplaced, own);
+  }
   if (node.points.length > 0) {
     const xs = node.points.map((p) => p[0]);
     const ys = node.points.map((p) => p[1]);

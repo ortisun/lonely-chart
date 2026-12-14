@@ -42,6 +42,7 @@ nav:
           - "Draw a view from a Draw.io file": guide/language/draw-a-view-from-a-drawio-file.md
           - "Draw a view from an Excalidraw file": guide/language/draw-a-view-from-an-excalidraw-file.md
           - "Draw a view from a BPMN file": guide/language/draw-a-view-from-a-bpmn-file.md
+          - "Open a hook of a drawing": guide/language/open-a-hook-of-a-drawing.md
           - "Move a story to another machine": guide/language/move-a-story-to-another-machine.md
           - "Compile in the browser": guide/language/compile-in-the-browser.md
       - Player:

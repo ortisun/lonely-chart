@@ -138,6 +138,32 @@ The compiler checks how a record is written, never whether it still holds.
 | `size` | array of two whole numbers, absent for a view of 1920 by 1080 | The size of a Mermaid or a Draw.io view whose drawing does not fit 1920 by 1080 with a margin of 40: the drawing and its margins at 16:9, in scene units. The player reads it when `properties` has no `size` ([design 23](../architecture/designs/23-mermaid-views.md), decision 14). Example: `[2304, 1296]` |
 | `properties` | object of [values](#a-value) | The other keys of the view as written, such as `size`, `background`, `layout` or `source`, in the order of the schema, then the keys it does not know in the order written: the order of [the canonical form](../guide/language/format-a-document.md), so formatting a document never changes its plan |
 | `appearances` | array of [appearances](#an-appearance) | The appearances, in the order they are drawn |
+| `hooks` | array of [hooks](#a-hook), absent when the view has none | The hooks of the view, in the order written: the places of the drawing that open another view |
+
+### A hook
+
+A hook of a view opens another view from a region of it, beside it or by a zoom into it
+([design 30](../architecture/designs/30-drawings-with-hooks.md), decisions 11 to 15). The
+compiler works out every place, so the player never searches a drawing.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `id` | string | The name of the hook, which `open-hook` and `close-hook` name: its `id` as written, otherwise its `tag`, `part` or `on` |
+| `kind` | string | `view` for a view drawn whole in a callout beside the region, `dive` for a view entered by a zoom into the region |
+| `target` | string | The view it opens |
+| `region` | array of four whole numbers | `[x, y, width, height]` of the smallest rectangle around what the hook hangs on, in scene units of its view: every part a tag marks, the part, or the appearance's box |
+| `caption` | string, absent when written none | The line shown under the callout and read by a screen reader and the outline |
+| `callout` | array of four whole numbers, absent for a dive | `[x, y, width, height]` of the callout, in scene units of the hook's view: the target view drawn at the scale that fits it, keeping its proportions, at most half the width and two thirds of the height of the view, 40 from the region on the first side that holds it, in the order right, below, left, above, otherwise to the right of the view |
+
+The hooks of the view `journey` of [fixture 134](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/134-hooks-open-a-view-and-dive):
+
+```json
+[
+  {"id": "check", "kind": "view", "target": "policy", "region": [980, 440, 200, 130],
+   "caption": "The refund policy", "callout": [720, 610, 720, 405]},
+  {"id": "into-the-process", "kind": "dive", "target": "process", "region": [1280, 460, 180, 90]}
+]
+```
 
 ### An appearance
 
@@ -302,7 +328,7 @@ A step holds its place on the timeline and, beside it, the keys of its action.
 | Key | Type | Meaning |
 |---|---|---|
 | `startMs` | integer | When the action starts |
-| `durationMs` | integer | How long it lasts. 500 when the document names no duration |
+| `durationMs` | integer | How long it lasts. When the document names no duration: 800 for `open-hook` and `close-hook`, 1,200 for a dive or a rise, 500 otherwise |
 | `easing` | string | `linear`, `ease-in`, `ease-out` or `ease-in-out`. When the document names none: `ease-out` for what enters, `ease-in` for what leaves, `ease-in-out` for what moves or changes |
 | `action` | string | The name of the action, which says which other keys the step has |
 | `source` | string, null or absent | The path of the action of the document that wrote the step, as a [transaction](compiler.md#a-transaction) names it: `stories/main/scenes/two-hosts/actions/#2`, or `stories/main/scenes/two-hosts/actions/#3/together/#1` inside a group written as a list, `.../together/actions/#1` inside one written with `actions`. The compiler always writes it; a step that no text wrote, such as one an engine timeline stages, has none. The studio finds with it the action to change |
@@ -320,15 +346,21 @@ A step holds its place on the timeline and, beside it, the keys of its action.
 | `move` | `targets`; `to`: array of two numbers | Moves the targets to a point, in scene units. For a group, `to` is where the top-left corner of its members' bounds goes, and each member keeps its place relative to that corner |
 | `set-state` | `target`: string; `state`: string | Changes the state of an entity that has a component |
 | `set` | `signal`: string; `to`: number or [binding](#a-value) | Moves a signal to a number, or to the value of an expression read as the steps before it in the scene leave the signals, with the easing of the step ([in the player](expressions.md#in-the-player)) |
-| `transition` | `from`: string or null; `to`: string; `effect`; `matched`: array of strings; `reduced` | Changes the view |
+| `transition` | `from`: string or null; `to`: string; `effect`; `matched`: array of strings; `reduced`; `anchor`: absent, or array of four whole numbers | Changes the view |
+| `open-hook` | `view`: string; `hook`: string | Opens the callout of a [hook](#a-hook) of kind `view` of the view on screen: the camera frames the region, the callout and its caption, and the callout grows out of the region to its place. Another callout open gives way. Written `open` in a document |
+| `close-hook` | `view`; `hook` | The callout shrinks back into its region; the camera stays. Written `close` in a document |
 
 A reference is an identifier, or a view and an identifier joined by `/`, such as
 `hosts/receiver-network`.
 
-In a `transition`, `effect` is `morph`, `crossfade`, `zoom` or `cut`; `matched` lists, for a
-morph, the entities both views show, in the order of the new view; `from` is `null` when the
-view before is not known when compiling. `reduced` is what the player plays when the viewer
-asks for reduced motion:
+In a `transition`, `effect` is `morph`, `crossfade`, `zoom`, `cut`, `dive` or `rise`;
+`matched` lists, for a morph, a dive or a rise, the entities both views show, in the order of
+the new view; `from` is `null` when the view before is not known when compiling. A `dive` is
+what `open` writes for a hook of kind `dive`: the camera zooms into the hook's region while
+the view it opens grows out of it, and `anchor` is that region, in scene units of the view
+left. A `rise` is what `close` writes after a dive: the way back, with the same `anchor`. A
+callout open at the end of a scene closes when the next scene starts, unless that scene opens
+it again. `reduced` is what the player plays when the viewer asks for reduced motion:
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -350,6 +382,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A view's `hooks`, the actions `open-hook` and `close-hook`, and a transition's effects `dive` and `rise` with its `anchor` ([design 30](../architecture/designs/30-drawings-with-hooks.md), build step 4). |
 | 2026-12-13 | A view of kind `bpmn`; a part of a diagram has the shapes `circle`, `page` and `bracket`, and the keys `border`, `markers` and `title`, and an event's `label` ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | A view of kind `excalidraw` ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | A view of kind `drawio`, and the keys `tail`, `tags` and `label` of a part of a diagram, with its new shapes, lines and ends ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |

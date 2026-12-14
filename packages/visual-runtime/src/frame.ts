@@ -2,12 +2,28 @@ import type { Appearance, Badge, Drawing, Mark as ProductMark, PropertyValue } f
 
 import { lerp } from "./easing.ts";
 import { bound, holdsBinding, signalReader } from "./expression.ts";
+import {
+  CALLOUT_PADDING,
+  type Placement,
+  compound,
+  grow,
+  hookMarks,
+  regionMark,
+  hookOf,
+  placeRect,
+  placing,
+  rectOf,
+  toShape,
+  within,
+  zoomRect,
+} from "./hooks.ts";
 import type { Mark } from "./marks.ts";
 import type { Paint } from "./paint.ts";
 import { type PlanIndex, type Point, type Rect, appearanceAt, appearanceSize, keyOf, number, point, text } from "./plan.ts";
 import {
   type Position,
   type StateOptions,
+  type TransitionState,
   type WorldState,
   lerpRect,
   stateAt,
@@ -164,6 +180,12 @@ export interface NodeFrame {
   readonly wrap?: boolean;
   /** For a participant of a sequence diagram, the length of its dashed lifeline under it. */
   readonly lifeline?: number;
+  /**
+   * For a node of another view drawn into this one, in a callout or during a dive or a rise
+   * (design 30): every place and size of the node is in its own view, and the renderer
+   * scales it by the first number from the origin and moves it by the other two.
+   */
+  readonly place?: Placement;
   /** True for a part of a Mermaid file that no appearance of the document names: always shown. */
   readonly backdrop?: boolean;
   /**
@@ -194,7 +216,10 @@ export interface Frame {
   readonly background: Paint | null;
   /** The nodes of a story in the order they are drawn. A timeline has none. */
   readonly nodes: readonly NodeFrame[];
-  /** The marks of a timeline in the order they are drawn, over the nodes. A story has none. */
+  /**
+   * The marks in the order they are drawn, over the nodes: those of a timeline, or the
+   * outline of a hook and the leader line and the caption of its callout.
+   */
   readonly marks: readonly Mark[];
 }
 
@@ -208,13 +233,17 @@ export function compose(index: PlanIndex, state: WorldState): Frame {
   const transition = state.transition;
   if (!transition) {
     const view = state.view;
+    const callout = calloutLayer(index, state);
     return {
       view,
       camera: state.camera ?? wholeView(index, view),
       background: text(index.view(view)?.properties["background"]) ?? null,
-      nodes: [...viewNodes(index, state, view).values()].filter(visible),
-      marks: [],
+      nodes: [...viewNodes(index, state, view).values(), ...callout.nodes].filter(visible),
+      marks: callout.marks,
     };
+  }
+  if ((transition.effect === "dive" || transition.effect === "rise") && transition.anchor) {
+    return diveFrame(index, state, transition, transition.anchor);
   }
   const p = transition.progress;
   const before = viewNodes(index, state, transition.from);
@@ -245,6 +274,172 @@ export function compose(index: PlanIndex, state: WorldState): Frame {
     nodes: nodes.filter(visible),
     marks: [],
   };
+}
+
+/**
+ * The callout of the hook open in a state: a panel, the view it names drawn whole in it, the
+ * outline of the region, a leader line and the caption under it (design 30, decisions 13
+ * and 15). It grows out of the region to its place as it opens, and shrinks back as it
+ * closes; with reduced motion it fades where it stands. The view is drawn with everything
+ * shown, whatever the story has revealed of it.
+ */
+function calloutLayer(index: PlanIndex, state: WorldState): { nodes: NodeFrame[]; marks: Mark[] } {
+  const open = state.callout;
+  const hook = open ? hookOf(index, open.view, open.hook) : undefined;
+  if (!open || !hook?.callout || open.progress <= 0) return { nodes: [], marks: [] };
+  const opacity = open.progress;
+  const place = rectOf(hook.callout);
+  const box = open.reduced ? place : lerpRect(within_(rectOf(hook.region), place), place, open.progress);
+  const panel = grow(box, CALLOUT_PADDING * (box.width / place.width));
+  const placement = placing(wholeView(index, hook.target), box);
+  const nodes: NodeFrame[] = [
+    {
+      key: `hook/${hook.id}/panel`,
+      shape: "rectangle",
+      x: panel.x,
+      y: panel.y,
+      width: panel.width,
+      height: panel.height,
+      points: [],
+      rotate: 0,
+      labels: [],
+      opacity,
+      dimmed: 0,
+      focus: false,
+      fill: null,
+      stroke: null,
+      strokeWidth: null,
+    },
+  ];
+  for (const [key, node] of viewNodes(index, wholeState(index, state, hook.target), hook.target)) {
+    nodes.push({
+      ...node,
+      key: `hook/${hook.id}/${key}`,
+      place: compound(placement, node.place),
+      opacity: node.opacity * opacity,
+      dimmed: 0,
+      focus: false,
+    });
+  }
+  return { nodes, marks: hookMarks(hook, opacity, box) };
+}
+
+/** The largest region of the proportions of `shape` centered inside `region`. */
+function within_(region: Rect, shape: Rect): Rect {
+  const scale = Math.min(region.width / shape.width, region.height / shape.height);
+  const width = shape.width * scale;
+  const height = shape.height * scale;
+  return { x: region.x + (region.width - width) / 2, y: region.y + (region.height - height) / 2, width, height };
+}
+
+/** A state in which every part of a view is shown where it is written, for a callout. */
+function wholeState(index: PlanIndex, state: WorldState, view: string): WorldState {
+  const shown: Record<string, number> = {};
+  for (const key of index.keysOf(view)) shown[key] = 1;
+  return { ...state, shown, opacity: {}, moved: {}, emphasis: {}, dim: 0, highlight: [], callout: null };
+}
+
+/**
+ * A dive or a rise (design 30, decision 14), drawn in the units of the view the dive starts
+ * from and the rise returns to. The view dived into is placed over the region of its hook at
+ * its own proportions; the camera zooms from where it was to that place, where the view
+ * fills the screen as it will when the dive ends. A rise plays the same in reverse.
+ */
+function diveFrame(index: PlanIndex, state: WorldState, transition: TransitionState, anchor: Rect): Frame {
+  const rising = transition.effect === "rise";
+  const parent = rising ? transition.to : transition.from;
+  const child = rising ? transition.from : transition.to;
+  const childWhole = wholeView(index, child);
+  const inside = toShape(anchor, childWhole);
+  const placement = placing(childWhole, inside);
+  const depth = rising ? 1 - transition.progress : transition.progress;
+  // The view entered grows out of the region early, the parts of the view left that cover
+  // the region give way to it as early, and the rest of that view fades late, so both views
+  // are on screen while the camera passes from one to the other.
+  const aroundOpacity = 1 - within(depth, 0.55, 1);
+  const overOpacity = 1 - within(depth, 0, 0.35);
+  const childOpacity = within(depth, 0.05, 0.4);
+  // The spotlight belongs to the view it was set in: the view entered is drawn without it.
+  const calm: WorldState = { ...state, dim: 0, emphasis: {}, highlight: [] };
+  const parentNodes = viewNodes(index, rising ? calm : state, parent);
+  const childNodes = viewNodes(index, rising ? state : calm, child);
+  // An entity both views show moves from its place in the one to its place in the other,
+  // as a morph moves it; a box only, since a line is drawn by its ends.
+  const morphed = new Set(
+    transition.matched.filter((key) => {
+      const [a, b] = [parentNodes.get(key), childNodes.get(key)];
+      return a !== undefined && b !== undefined && a.points.length === 0 && b.points.length === 0;
+    }),
+  );
+  const nodes: NodeFrame[] = [];
+  for (const [key, node] of parentNodes) {
+    if (morphed.has(key)) continue;
+    const own = childNodes.has(key) ? `${key}~parent` : key;
+    // A container around the region is not over it: it fades with the rest.
+    const over = node.shape !== "frame" && covers(node, anchor);
+    nodes.push({ ...node, key: own, opacity: node.opacity * (over ? overOpacity : aroundOpacity) });
+  }
+  for (const [key, node] of childNodes) {
+    if (morphed.has(key)) continue;
+    nodes.push({ ...node, place: compound(placement, node.place), opacity: node.opacity * childOpacity });
+  }
+  for (const key of morphed) {
+    const from = unplace(parentNodes.get(key) as NodeFrame, placement);
+    const to = childNodes.get(key) as NodeFrame;
+    nodes.push({ ...between(from, to, depth), place: compound(placement, to.place) });
+  }
+  // A rise returns the camera to where it was before the dive.
+  const before = state.dives.at(-1);
+  const camera = rising
+    ? zoomRect(state.camera ? placeRect(placement, state.camera) : inside, before?.view === parent && before.camera ? before.camera : wholeView(index, parent), transition.progress)
+    : zoomRect(state.camera ?? wholeView(index, parent), inside, transition.progress);
+  // The region's outline comes in as the dive starts and stays as a frame while the camera
+  // passes through it; on the way back it returns with the view above, then fades: one pulse
+  // that shows where the viewer comes back to (design 30, decision 13).
+  const outlineOpacity = rising
+    ? aroundOpacity * (1 - within(transition.progress, 0.7, 1))
+    : Math.min(aroundOpacity, within(transition.progress, 0, 0.1));
+  const outline = regionMark(`dive/${child}/region`, anchor, outlineOpacity);
+  return {
+    view: transition.to,
+    camera,
+    background: text(index.view(transition.to)?.properties["background"]) ?? null,
+    nodes: nodes.filter(visible),
+    marks: outlineOpacity > 0.001 ? [outline] : [],
+  };
+}
+
+/** A node of a view in the units of the view a placement draws, so the two can morph. */
+function unplace(node: NodeFrame, placement: Placement): NodeFrame {
+  const [scale, dx, dy] = placement;
+  const back = (point: Point): Point => [(point[0] - dx) / scale, (point[1] - dy) / scale];
+  const [x, y] = back([node.x, node.y]);
+  return {
+    ...node,
+    x,
+    y,
+    width: node.width / scale,
+    height: node.height / scale,
+    points: node.points.map(back),
+    ...(node.labelAt ? { labelAt: back(node.labelAt) } : {}),
+    ...(node.lifeline !== undefined ? { lifeline: node.lifeline / scale } : {}),
+  };
+}
+
+/** Whether a node lies within a region, which a dive grows a view out of. */
+function covers(node: NodeFrame, region: Rect): boolean {
+  if (node.points.length > 0) {
+    return node.points.every(([x, y]) => x >= region.x && x <= region.x + region.width && y >= region.y && y <= region.y + region.height);
+  }
+  const middle: Point = [node.x + node.width / 2, node.y + node.height / 2];
+  return (
+    middle[0] >= region.x &&
+    middle[0] <= region.x + region.width &&
+    middle[1] >= region.y &&
+    middle[1] <= region.y + region.height &&
+    node.width <= region.width * 1.5 &&
+    node.height <= region.height * 1.5
+  );
 }
 
 /**

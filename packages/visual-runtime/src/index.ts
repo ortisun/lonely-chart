@@ -34,9 +34,24 @@ export {
   keyOf,
 } from "./plan.ts";
 export {
+  CALLOUT_MARGIN,
+  CALLOUT_PADDING,
+  CAPTION_SIZE,
+  HOOK_STROKE,
+  type Placement,
+  REGION_PADDING,
+  calloutCamera,
+  hookOf,
+  placing,
+  zoomRect,
+} from "./hooks.ts";
+export {
+  type CalloutState,
+  type DiveState,
   type Position,
   SPOTLIGHT_DIM,
   type StateOptions,
+  type TransitionState,
   type WorldState,
   initialState,
   progressOf,

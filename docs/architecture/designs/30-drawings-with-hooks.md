@@ -666,9 +666,43 @@ and architecture. What each changed:
         shown in two lanes has two shapes of one element. The second is addressed by the
         element's `id` and `~2`, as decision 6 addresses a shared id, with a warning at the
         line of the second shape.
-*   **Not built:** hooks and their codes `LCL-R090` to `LCL-R095` and `LCL-V023` to
-    `LCL-V026`, and decision 12's drill-downs opened by a hook (Build steps 4 and 5), and the
-    golden presentation (Build step 6); a collapsed subprocess's diagram is a view of its own,
-    named with `diagram`. A file saved by Draw.io itself, or by a BPMN modeler itself, was not
-    read: the fixtures are written by hand or by a script in each format (the notes say how).
+*   **Build step 4 is split in three,** so each part merges when its checks pass: 4a, the
+    hooks that open a view or dive, with `open` and `close`; 4b, the hooks that open an
+    image, with the image checker, `Package::bytes`, `Plan.images` and the codes `LCL-R094`
+    and `LCL-R095`; 4c, decision 12's drill-downs of a collapsed subprocess.
+*   **Build step 4a** is built on 2026-12-13: the hooks of every kind of view with `tag`,
+    `part` or `on` and `view` or `dive`, the actions `open` and `close`, the steps
+    `open-hook` and `close-hook`, the effects `dive` and `rise` with their `anchor`, the
+    callout's place in decision 15's order, the codes `LCL-R090` to `LCL-R093` and
+    `LCL-V023` to `LCL-V026`, fixtures 134 to 136, the runtime's callout, dive and rise, the
+    renderer's and the PDF's placed nodes, and the showroom's section Hooks
+    ([the guide](../../guide/language/open-a-hook-of-a-drawing.md),
+    [the note](../../verification/2026-12-13-hooks.md)). It changed six things:
+    *   **The checks along paths are in the semantic pass.** Decision 14 put them in the
+        didactic pass's walk. A wrong `open` is an error, which the semantic pass gives, so
+        `semantic::hooks` walks every path with the same walk of the story, and the
+        didactic pass is left its warnings.
+    *   **The caption stands under the callout,** and the camera frames it with the callout
+        and the region, so the words are read after the picture, at the size of 28.
+    *   **The parts over the region give way first in a dive.** Decision 13 has the sub-view
+        fade in inside the region. Where the region holds a label of the drawing, the label
+        showed through the sub-view, so the parts of the view left that stand over the region
+        fade over the first third of the dive and the rest over its second half.
+    *   **The view entered is drawn calm.** A spotlight belongs to the view it was set in: a
+        rise draws the view above without the spotlight the sub-view had, and a dive draws
+        the sub-view without the one of the view left.
+    *   **A scene that names its view leaves every dive.** It starts in its view, cut, as any
+        scene that names its view does, so a later `close` has no dive to rise from and
+        `LCL-V024` reports it.
+    *   **`LCL-R093` refuses a binding too.** An appearance whose `at`, `size`, `from` or
+        `to` is an expression of signals moves while a story plays, as one that `move` names
+        does.
+*   **Not built:** the image hooks and their codes `LCL-R094` and `LCL-R095` (4b), decision
+    12's drill-downs (4c), the didactic warning at a third dive and the warning of a callout
+    too small to read (decisions 14 and 15), the hook marks, the breadcrumb and everything a
+    viewer opens by hand (Build step 5), and the golden presentation (Build step 6); a
+    collapsed subprocess's diagram is a view of its own, named with `diagram`, opened by a
+    hook the document writes. A file saved by Draw.io itself, or by a BPMN modeler itself,
+    was not read: the fixtures are written by hand or by a script in each format (the notes
+    say how).
 

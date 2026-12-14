@@ -146,6 +146,7 @@ pub(crate) static PARTS: &[(&ObjectSchema, &str, &str)] = &[
         "appearance",
         "DrawnAppearance",
     ),
+    (&definition::HOOK, "hook", "Hook"),
     (&definition::IMAGE, "image", "ImageView"),
     (
         &definition::IMAGE_APPEARANCE,

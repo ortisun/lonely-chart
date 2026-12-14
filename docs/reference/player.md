@@ -191,6 +191,23 @@ The cursor stays where it was when the story moves on, as long as its object is 
 the object is gone, the next arrow starts from the first object again. A click on the canvas
 moves the cursor without showing the ring; the ring returns with the next key.
 
+### A hook in a story
+
+A story opens the hooks of a drawing with `open` and closes them with `close`
+([Open a hook of a drawing](../guide/language/open-a-hook-of-a-drawing.md)). The player draws
+what the plan's steps say, at the places the compiler worked out.
+
+| | |
+|---|---|
+| **A callout opens** | `open-hook`, 0.8 seconds unless timed: the camera moves to frame the hook's region, its callout and the caption under it, 60 scene units around them, at the view's proportions; the callout's panel grows out of the region to its place, fading in, with the view it names drawn whole inside it at the scale of the callout, every appearance shown, whatever the story revealed of it. The region is outlined in `color.focus`, 12 units outside it, and a leader line joins the outline to the panel. One callout is open at a time: opening another closes the first |
+| **A callout closes** | `close-hook`, 0.8 seconds unless timed: the panel shrinks back into the region and fades; the camera stays where the open put it. A callout open at the end of a scene closes when the next scene starts, unless that scene opens it again; a change of view closes it too |
+| **A dive** | A `transition` with the effect `dive`, 1.2 seconds unless timed: the camera zooms into the hook's region, changing its size by the same factor in each equal step; the view entered grows out of the region, fitted inside it at the start and filling the screen at the end, while the parts of the view left that stand over the region fade first and the rest after. The region's outline comes in over the first tenth and stays as a frame until the view entered fills the screen. An entity both views show, `payment` in fixture 134, moves from its place in the one to its place in the other, as a morph moves it. The last frame of the dive is the first of the view entered |
+| **A rise** | A `transition` with the effect `rise`, 1.2 seconds unless timed: the way back, the view shrinking into its region while the view above returns around it, drawn without the spotlight or the emphasis the view left had; the camera returns to where it was before the dive. The region's outline returns with the view above and fades over the last three tenths: one pulse that shows where the viewer is back |
+| **Reduced motion** | A callout fades in and out at its place, and the camera is at its frame at once. A dive or a rise is a crossfade of 0.2 seconds that highlights the entities both views show |
+| **What is said** | The outline says "Opens <caption>." and "Closes <caption>.", the target view's title for a hook without a caption, "Dives into <view title>." and "Rises to <view title>." |
+| **Limits** | The hook marks, opening a hook by hand, the breadcrumb, **In this view** of the outline, Escape and the small screen's sheet are not built: [design 30](../architecture/designs/30-drawings-with-hooks.md), build step 5. A hook that opens an image is not built: build step 4b |
+| **Since** | 2026-12-13 ([the note](../verification/2026-12-13-hooks.md)) |
+
 ### Exploring
 
 | | |
@@ -218,7 +235,8 @@ moves the cursor without showing the ring; the ring returns with the next key.
 
 Each kind of step has its sentence: "Shows …", "Hides …", "Points at …" for a spotlight,
 "Fades …", "Moves …", "Zooms to …" or "Shows the whole view.", "Pans to …", "<entity> becomes <state>.",
-"Sets <signal> to <value>." and "Changes to the view <view>." An entity is named by its
+"Sets <signal> to <value>.", "Changes to the view <view>.", "Opens <caption>.", "Closes
+<caption>.", "Dives into <view title>." and "Rises to <view title>." An entity is named by its
 title, a relation as "<source> <label> <target>", such as "TCP/IP transport layer covers
 Transport", and an annotation by its text. A group is named by its text when it has one,
 otherwise by its members' names in the list of its action, a group inside it read as its
@@ -300,6 +318,7 @@ development server and as one offline file
 | Components | Each component the golden presentations use, once: its states, their texts, and how a thing of it reads in each, `web-1: Pending` for a Pod named in its appearance and `DATA` for the packet, which is not | The components of the plans of `virtual:golden-stories`, by `shownComponents` |
 | Studio controls | The tile The shell, `#studio-shell`: the studio's shell in its seven states, rendered by `renderShellStates` of `@lonely-chart/studio/specimens` with the OSI Model and, for "A Mermaid view", fixture 82 compiled with its Mermaid file; the page draws the first scene of the state's plan into the canvas of the states that have one. Then each control of the design system of the studio, in each of its states, the light theme and the dark one side by side; a state a pointer or the keyboard brings shown by the attribute React Aria sets | `renderSpecimens` of `@lonely-chart/design-system/specimens`, rendered to static markup in Node by the plugin `lonely-chart-studio-controls` into `virtual:studio-controls`, with the style sheet of the design system ([the design system](design-system.md#the-specimens)) |
 | Signals and bindings | Each canvas whose places are expressions of signals, as a story tile at the moment its first `set` starts: the secant line of x² at x = 1, whose end follows two derived signals of `h` while the `set` moves it | The fixtures named by `BINDING_FIXTURES` of `packages/player/src/showroom/stories.ts`, fixture 10 of `tests/fixtures/valid/`, compiled with the stories into `BOUND` of `virtual:golden-stories` |
+| Hooks | Each story whose views have hooks, as a story tile at the moment its first callout is open, `#hook-<fixture>`; **Open the story** plays its dives and rises | The fixtures named by `HOOK_FIXTURES` of `packages/player/src/showroom/stories.ts`, fixture 134 of `tests/fixtures/valid/`, compiled with the stories into `HOOKED` of `virtual:golden-stories` |
 | Assets | Each SVG file of the asset sets, by set | Every `libraries/assets/<set>/*.svg` |
 | Themes | Each color token of both themes, with its value and its contrast against `color.canvas` | `libraries/themes/<theme>/tokens.json` |
 
@@ -447,6 +466,16 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `NodeFrame.rounding` | `number` | The radius of a rounded box's corners as a share of its shorter side: `DRAWIO_ROUNDING`, `0.15`, in a Draw.io view, `EXCALIDRAW_ROUNDING`, `0.25`, in an Excalidraw view, and `BPMN_ROUNDING`, `0.125`, in a BPMN view, as each tool draws them; `0` for a rectangle of a BPMN view, which has square corners; a pill's `0.5` when absent |
 | `NodeFrame.wrap` | `boolean` | A label of a drawing, wrapped between words to its box at the largest size that fits, its line breaks kept |
 | `NodeFrame.lifeline` | `number` | How far below its box a participant's lifeline reaches, in scene units |
+| `NodeFrame.place` | `[scale, dx, dy]` | Where a node of another view is drawn in the units of the view on screen: the node at `x`, `y` in its own view's units, scaled by `scale` and moved by `dx`, `dy`. A node of a callout and a node of the view a dive enters have one; the renderer draws it inside `matrix(scale 0 0 scale dx dy)` |
+| `WorldState.callout`, `CalloutState` | `{ view, hook, progress, reduced } \| null` | The callout on screen: the hook, how far it is open from 0 to 1, and whether it opened with reduced motion |
+| `WorldState.dives`, `DiveState` | `readonly { view, camera }[]` | The views the story dived from to reach the view on screen, the nearest last, each with the camera it had, to which a rise returns |
+| `TransitionState.anchor` | `Rect \| null` | The region a dive or a rise passes through, in units of the view above |
+| `hookOf` | `(index, view, hook) => Hook \| undefined` | A hook of a view by its `id` |
+| `calloutCamera` | `(hook, whole: Rect) => Rect` | The camera of an open callout: the region, the panel and the caption's line, grown by `CALLOUT_MARGIN`, `60`, at the proportions of `whole` |
+| `zoomRect` | `(from: Rect, to: Rect, progress) => Rect` | The camera of a dive at a progress: its size changes by the same factor in each equal step, so the zoom feels even, and the point that stays still is the one both rectangles share |
+| `CALLOUT_MARGIN`, `CALLOUT_PADDING`, `REGION_PADDING`, `CAPTION_SIZE`, `HOOK_STROKE` | `60`, `16`, `12`, `28`, `4` | The room the camera leaves around an open callout, between a callout's panel and the view in it, and between a region and its outline; the size of a caption; the width of the region's outline and the leader line, in scene units |
+| `placing`, `Placement` | `(from: Rect, to: Rect) => [scale, dx, dy]` | The placement that draws the rectangle `from` of a view inside the rectangle `to`, at the largest scale that keeps its proportions, centered |
+| `Frame.marks` of a hook | `hook/<id>/region`, `hook/<id>/leader`, `hook/<id>/caption`, `dive/<view>/region` | The outline of the region, the leader line and the caption of an open callout, and the region's frame during a dive, as path and text marks in `color.focus` and `color.text`. The nodes of a callout are `hook/<id>/panel` and `hook/<id>/<key of the view's node>` |
 | `NodeFrame.backdrop` | `boolean` | A part of a Mermaid file that the document does not name: drawn from the first frame, at full opacity, and a backdrop link at the opacity of the fainter of its ends |
 
 Exploring the OSI Model, as `packages/visual-runtime/test/explore.test.ts` checks:
@@ -563,7 +592,10 @@ bottom to top in the middle of a band of `BPMN_BAND`, `60`, at its left, at most
 a frame titled at its top is; a pool or a lane, and a closed pool, have square corners.
 
 `Renderer.render` also draws the marks of a frame, which a timeline gives, in a layer over
-the nodes and in the order of the frame. A path mark is a `path` with `d`, `fill`, `stroke`
+the nodes and in the order of the frame. A node with a `place` is drawn inside a group whose `transform` starts with
+`matrix(scale 0 0 scale dx dy)`, before its own `translate`, so a callout or a dive draws
+another view's nodes at their own size and moves them all at once; the PDF of **Export frame**
+composes the same matrices. A path mark is a `path` with `d`, `fill`, `stroke`
 and their opacities and width, attributes left out when they hold their default. A text
 mark is a `text` placed by `transform="matrix(...)"`, anchored at the middle of its
 baseline, whose letters are set as text; while it is being written, its letters are in three
@@ -778,6 +810,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A hook in a story: the callout, the dive and the rise, their sentences in the outline, `NodeFrame.place`, `WorldState.callout` and `dives`, `hookOf`, `calloutCamera`, `zoomRect`, the marks of a hook, and the showroom's section Hooks ([design 30](../architecture/designs/30-drawings-with-hooks.md), build step 4). |
 | 2026-12-13 | The parts of a BPMN view: the shapes `circle`, `page` and `bracket`, `NodeFrame.titleSide`, `border` and `markers`, `BPMN_ROUNDING`, and the renderer's `notation`, `MARKER_WORDS`, `innerInset`, `pagePath` and `bracketPath` ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | `EXCALIDRAW_ROUNDING`, the corners of a rounded box of an Excalidraw view ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The fixtures the showroom compiles are read in XML, `document.lcl.xml`, or in YAML for a fixture kept in YAML; `REPOSITORY_DOCUMENTS` names fixture 96 and the document of discovery by their names of XML. |

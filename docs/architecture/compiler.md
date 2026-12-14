@@ -267,6 +267,16 @@ The diagram reads left to right: the text of the file is read and checked, its p
 placed, the document's appearances are bound to them, and lowering writes the drawing into
 the plan, so the player draws a Mermaid view with no Mermaid code.
 
+**The hooks of a view** are checked after the drawings are read, by `resolution::hooks`,
+since a hook's `tag` or `part` names a part of the drawing. Each hook hangs on one thing, a
+tag or a part of the drawing or an appearance of the view, and opens one other view of the
+document; a name that matches nothing is `LCL-R090` with the nearest name, a view that is
+not another one `LCL-R091`, two anchors or targets, two hooks of one name or more than 64
+`LCL-R092`, and an appearance that a `move` or a signal moves `LCL-R093`, since the place of
+its hook would not be known when compiling
+([Open a hook of a drawing](../guide/language/open-a-hook-of-a-drawing.md)). A hook's `id`,
+and an `open` that names it, are occurrences of the hook's name, so a rename changes both.
+
 ### How the semantic pass follows a story
 
 The semantic pass checks what only shows across the whole document.
@@ -290,6 +300,13 @@ The semantic pass checks what only shows across the whole document.
     relation, a second time is `LCL-V017`, with the first appearance as the related place.
     The runtime keys what it draws by the entity or the relation, so the second would never
     be drawn, and an action that names the entity could not say which it means.
+*   **Hooks along a story.** `semantic::hooks` follows the view on screen along every path
+    of each story, through each transition, dive and rise, as it follows states, and keeps
+    whether a callout is open and how deep the story has dived. An `open` that names no hook
+    of the view on screen is `LCL-V023`, and a `close` with nothing to close `LCL-V024`; where
+    two paths disagree on the view, it says nothing. Across all hooks, since a viewer could
+    dive along any of them, dives that go round are `LCL-V025`, reported once for the set of
+    views of the cycle, and a chain of more than `MAX_DEPTH`, 3, dives is `LCL-V026`.
 *   **Groups.** A member written twice in one group is `LCL-V005`, with the first as the
     related place. A group that holds itself, directly or through the groups it holds, is
     `LCL-V004`, found by a search from each group and reported once, at the first group of
@@ -364,8 +381,35 @@ The timeline follows [design 1, decision 6](designs/01-the-lonely-chart-language
 actions run one after another, `together` starts its children at once and ends with the
 longest, `then` runs a sequence inside a `together`, `wait` moves time on, and `checkpoint`
 marks the time it is reached. An action that names no duration lasts
-`DEFAULT_DURATION_MS`, 500 milliseconds, and its easing follows its direction: ease-out for
-what enters, ease-in for what leaves, ease-in-out for what moves.
+`DEFAULT_DURATION_MS`, 500 milliseconds, the `open` or `close` of a callout
+`CALLOUT_DURATION_MS`, 800, and a dive or a rise `DIVE_DURATION_MS`, 1,200; its easing follows
+its direction: ease-out for what enters, ease-in for what leaves, ease-in-out for what moves.
+
+**Hooks become steps whose places are worked out.** For each hook the lowering writes into
+the view its `region`, the bounds of the parts or the appearance it hangs on, and, for a hook
+that opens a view beside, its `callout`: the view it shows scaled to at most half the width
+and two thirds of the height of the view, keeping its proportions, at `CALLOUT_GAP`, 40,
+from the region on the first side that holds it, in the order right, below, left, above, a
+smaller callout tried on each side before the next, and otherwise to the right of the view.
+`open` of such a hook is an `open-hook` step; `open` of a dive hook is a `transition` with
+the effect `dive`, the entities both views show as `matched`, and the region as `anchor`;
+`close` is a `close-hook` step while a callout is open, otherwise a `transition` with the
+effect `rise` back to the view the story dived from, with the same `anchor`. The view a
+scene starts in follows dives and rises as it follows transitions.
+
+```mermaid
+flowchart TD
+    open["open hook=..."] --> kind{"the hook's kind"}
+    kind -- "view" --> openhook["open-hook step<br/>the callout placed beside the region"]
+    kind -- "dive" --> dive["transition, effect dive<br/>matched, anchor = region<br/>the stack of dives grows"]
+    close["close"] --> what{"what is open"}
+    what -- "a callout" --> closehook["close-hook step"]
+    what -- "no callout, a dive" --> rise["transition, effect rise<br/>back to the view above<br/>the stack of dives shrinks"]
+```
+
+The diagram shows what the lowering writes for `open` and `close`: a callout's open and close
+are steps of their own, and a dive and a rise are transitions that carry the region they pass
+through.
 
 The test `actions_run_one_after_another_and_together_at_once` in
 `crates/lcl/tests/lowering.rs` lowers this scene:
@@ -794,6 +838,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | The hooks of a view: their checks in `resolution::hooks` and `semantic::hooks`, and their lowering into `open-hook`, `close-hook`, dives and rises ([design 30](designs/30-drawings-with-hooks.md), build step 4a). |
 | 2026-12-13 | The BPMN reader in the module `drawing`, with the outlines, markers and titles of its parts ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The Excalidraw reader in the module `drawing` ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | The module `drawing` and its Draw.io reader; the resolution binds a Draw.io view's parts by `part` and `tag` ([design 30](designs/30-drawings-with-hooks.md)). |

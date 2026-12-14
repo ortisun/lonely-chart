@@ -267,6 +267,24 @@ describe("the PDF export", () => {
     expect(() => parseTransform("skewX(30)")).toThrow(/skewX/);
   });
 
+  test("draws an open callout: the view it shows placed by its own matrix, the region's outline and the caption", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["hooks"] as string) as Plan);
+    const open = frameAt(index, { story: "main", path: ["the-request", "the-policy"], timeMs: 1300 });
+    const svg = exportSvg(open, theme, { title: "A refund", description: "" });
+    // A box of the policy: placed at a scale of 0.375 from the corner of the callout, then at
+    // its own place in the policy.
+    const transforms = [...svg.querySelectorAll("g")].map((group) => group.getAttribute("transform"));
+    expect(transforms).toContain("matrix(0.375 0 0 0.375 720 610) translate(160 400)");
+    expect(transforms).toContain("matrix(0.375 0 0 0.375 720 610) translate(1060 400)");
+    expect(svg.textContent).toContain("The refund policy");
+    const file = text(pdfFromSvg(svg, { title: "A refund", producer: "test" }));
+    // The two transforms of the box as one matrix: 720 + 0.375 × 160 and 610 + 0.375 × 400.
+    expect(file).toContain("0.375 0 0 0.375 780 760 cm");
+    // The caption, written in the hexadecimal of its bytes.
+    const caption = [..."The refund policy"].map((letter) => letter.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+    expect(file.toLowerCase()).toContain(`<${caption}> tj`);
+  });
+
   test("carries Adobe's notice of the metrics", () => {
     expect(ADOBE_NOTICE).toContain("may be used, copied, \nand distributed for any purpose");
   });

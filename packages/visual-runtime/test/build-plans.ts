@@ -28,6 +28,7 @@ const DOCUMENTS: Record<string, string> = {
   "drawio-routes": "tests/fixtures/valid/121-drawio-pages-containers-and-routes/document.lcl.xml",
   "excalidraw-view": "tests/fixtures/valid/126-excalidraw-view/document.lcl.xml",
   "bpmn-view": "tests/fixtures/valid/130-bpmn-view/document.lcl.xml",
+  hooks: "tests/fixtures/valid/134-hooks-open-a-view-and-dive/document.lcl.xml",
 };
 
 declare module "vitest" {
