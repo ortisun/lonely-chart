@@ -208,6 +208,31 @@ export const SPECIMENS: readonly Specimen[] = [
     ],
   },
   {
+    component: "ContextMenu",
+    title: "Context menu",
+    description: "A menu that opens at the pointer, as the right button opens one in draw.io: groups of commands apart by a line, each with its key.",
+    states: [
+      {
+        name: "open",
+        element: (
+          <div className="ds-popover">
+            <MenuList
+              label="Transport"
+              items={[
+                { id: "cut", label: "Cut", keys: ["Mod", "X"] },
+                { id: "copy", label: "Copy", keys: ["Mod", "C"] },
+                { id: "delete", label: "Delete", keys: ["Delete"] },
+                { id: "front", label: "Bring to front", keys: ["Mod", "Shift", "]"], divider: true },
+                { id: "ungroup", label: "Ungroup", keys: ["Mod", "Shift", "G"], isDisabled: true },
+              ]}
+            />
+          </div>
+        ),
+        forced: [focused("ds-menu-item", 0)],
+      },
+    ],
+  },
+  {
     component: "ModalDialog",
     title: "Dialog",
     description: "One question, its answer and its actions, over a veiled page.",

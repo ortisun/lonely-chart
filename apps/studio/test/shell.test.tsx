@@ -1049,6 +1049,88 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).toBe(FIXTURE);
   });
 
+  test("a click on a port adds a connected copy that way; the pad and the right button make from the box selected", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
+    const sourceText = () => codeView().state.doc.toString();
+    // A click, with no drag, on the port below Sender, as on the arrows of draw.io.
+    await act(async () => {
+      stageOf().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 250, clientY: 270 }));
+    });
+    expect(host.querySelectorAll("[data-connect] path[data-port-arrow]")).toHaveLength(4);
+    await act(async () => {
+      const port = host.querySelector("[data-connect] circle[data-port='s']");
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 250, clientY: 330 };
+      port?.dispatchEvent(new PointerEvent("pointerdown", at));
+      port?.dispatchEvent(new PointerEvent("pointerup", at));
+    });
+    await settle();
+    expect(sourceText()).toContain('    - id: sender-2\n      title: "Sender \\u2192 network"\n');
+    expect(sourceText()).toContain("{entity: sender-2, shape: rectangle, at: [320, 720], size: [360, 120], text: Sender}");
+    expect(sourceText()).toContain("{id: sender-to-sender-2, from: sender, to: sender-2}");
+    expect(said()).toBe("Added sender-2 below Sender → network, connected.");
+    // The copy is selected, and its pad stands beside it.
+    const pad = () => host.querySelector<HTMLElement>(".studio-pad");
+    expect(pad()?.getAttribute("aria-label")).toBe("Make from Sender");
+    expect([...(pad()?.querySelectorAll("button") ?? [])].map((each) => each.getAttribute("aria-label"))).toEqual(["Add a connected box", "Connect to…", "Change the shape", "Delete"]);
+    // One step of undo takes the copy, its thing and its connector away.
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(sourceText()).toBe(FIXTURE);
+    // The pad of Sender, selected: Change the shape, then Add a connected box, to its right.
+    await act(async () => {
+      const target = host.querySelector("[data-key='sender']");
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 250, clientY: 270 };
+      target?.dispatchEvent(new PointerEvent("pointerdown", at));
+      target?.dispatchEvent(new PointerEvent("pointerup", at));
+    });
+    await settle();
+    await act(async () => {
+      pad()?.querySelector<HTMLButtonElement>("[aria-label='Change the shape']")?.click();
+    });
+    await settle();
+    await act(async () => {
+      document.querySelector<HTMLElement>("[data-choice='Shape'] [aria-label='Ellipse']")?.click();
+    });
+    await settle();
+    expect(sourceText()).toContain("{entity: sender, shape: ellipse, at: [320, 480]");
+    await act(async () => {
+      pad()?.querySelector<HTMLButtonElement>("[aria-label='Add a connected box']")?.click();
+    });
+    await settle();
+    expect(sourceText()).toContain("{entity: sender-2, shape: ellipse, at: [800, 480], size: [360, 120], text: Sender}");
+    // The right button on Receiver selects it and opens its menu; Delete deletes it.
+    await act(async () => {
+      host.querySelector("[data-key='receiver']")?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 700, clientY: 270 }));
+    });
+    await settle();
+    const menu = () => document.querySelector<HTMLElement>("[role='menu'][aria-label='Menu of Receiver']");
+    expect([...(menu()?.querySelectorAll("[role='menuitem']") ?? [])].map((each) => each.textContent?.replace(/[⌘⇧]|Ctrl|Shift|Delete$|Enter$/g, "").trim())).toContain("Add a connected box");
+    expect(menu()?.querySelectorAll("[role='separator']").length).toBe(3);
+    await act(async () => {
+      [...(menu()?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])].find((each) => each.textContent?.startsWith("Delete"))?.click();
+    });
+    await settle();
+    expect(sourceText()).not.toContain("{entity: receiver,");
+    expect(menu()).toBeNull();
+    // On the empty canvas, the menu of the canvas: Add a box here puts one at the pointer.
+    await act(async () => {
+      stageOf().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 100, clientY: 500 }));
+    });
+    await settle();
+    const canvasMenu = document.querySelector<HTMLElement>("[role='menu'][aria-label='Menu of the canvas']");
+    expect([...(canvasMenu?.querySelectorAll("[role='menuitem']") ?? [])].map((each) => each.querySelector(".ds-menu-label")?.textContent)).toEqual(["Paste", "Select all", "Add a box here", "Add a text here", "Show the whole scene"]);
+    await act(async () => {
+      [...(canvasMenu?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])].find((each) => each.textContent?.startsWith("Select all"))?.click();
+    });
+    await settle();
+    expect(host.querySelectorAll("[data-selection] rect, [data-selection] *").length).toBeGreaterThan(0);
+  });
+
   test("the tools: Arrow connects by a drag from a box to a box, Text and a double click put words where they are", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);

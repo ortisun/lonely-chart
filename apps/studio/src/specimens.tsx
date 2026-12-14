@@ -27,7 +27,9 @@ import { MainMenu } from "./main-menu.tsx";
 import { StylePanel } from "./style-panel.tsx";
 import { styledOf } from "./style.ts";
 import { AssetDrawer } from "./asset-drawer.tsx";
-import { Button, DialogBody } from "@lonely-chart/design-system";
+import { Button, DialogBody, MenuList } from "@lonely-chart/design-system";
+import { appearanceAt, appearanceSize } from "@lonely-chart/visual-runtime";
+import { ContextPad, nodeMenu } from "./context-pad.tsx";
 import { HomePage, type ImportState, ImportReport, type ListState, ReportActions, StartActions, StartForm, type Starting, importTitle } from "./home.tsx";
 import { TEMPLATES } from "./templates.ts";
 import { PROPOSALS_TITLE, ProposalsBanner, ProposalsBody } from "./proposals-panel.tsx";
@@ -123,6 +125,26 @@ export function snappingGuides(plan: Plan): Guides {
 
 /** The drag of the state "Connecting": from the bottom port of Transport to the middle of Network, outlined as the place to drop. */
 export const CONNECTING: Connecting = { from: "transport", port: "s", to: [960, 680], target: "network" };
+
+/**
+ * What a state draws over the canvas of the OSI Model, at points of the scene of Transport: its
+ * pad beside its top right, or the menu of the right button opened on it.
+ */
+function overlayOf(plan: Plan, which: "pad" | "menu") {
+  const appearance = plan.views.find((each) => each.id === "stack")?.appearances.find((each) => each.name === "transport");
+  const at = appearance ? appearanceAt(appearance) : undefined;
+  const size = appearance ? appearanceSize(appearance) : undefined;
+  if (!at || !size) return undefined;
+  const noop = () => {};
+  if (which === "pad") {
+    return <ContextPad title="Transport" canConnect shape="rectangle" place={{ sceneAt: [at[0] + size[0], at[1]] }} onAddConnected={noop} onConnect={noop} onShape={noop} onDelete={noop} />;
+  }
+  return (
+    <div className="ds-popover studio-menu-shown" data-scene-at={`${at[0] + size[0] * 0.6},${at[1] + size[1] * 0.5}`}>
+      <MenuList label="Menu of Transport" items={nodeMenu({ count: 1, connector: false, connectable: true, group: false })} />
+    </div>
+  );
+}
 
 /** The appearance the state "A selection" selects in the OSI Model: Transport, in the view of the seven layers. */
 export const SELECTED_PATH = "views/stack/appearances/transport";
@@ -577,6 +599,8 @@ export function renderShellStates(options: {
     parts?: OpenParts;
     /** The proposals of an agent, and whether their dialog is open. */
     proposals?: { readonly listed: readonly ListedProposal[]; readonly reviewed: boolean };
+    /** What stands over the canvas: the pad of the box selected, or the menu of the right button. */
+    overlay?: "pad" | "menu";
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -686,6 +710,25 @@ export function renderShellStates(options: {
       code: { text: source, diagnostics: [] },
       save: saved,
       selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", connecting: CONNECTING, ...itemOf(source, "transport") },
+    },
+    {
+      name: "Making from a box",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      spoken: "Added transport-2 below Transport, connected.",
+      selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", connecting: { from: "transport" }, ...itemOf(source, "transport") },
+      overlay: "pad",
+    },
+    {
+      name: "The menu of the right button",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
+      overlay: "menu",
     },
     {
       name: "Snapping",
@@ -864,6 +907,7 @@ export function renderShellStates(options: {
           ) : undefined
         }
         proposals={state.proposals ? proposalsShown(state.proposals.listed, state.proposals.reviewed) : undefined}
+        overlay={state.overlay ? overlayOf(plan, state.overlay) : undefined}
         firstSteps={state.steps && state.surface.kind === "document" && state.surface.plan ? <FirstSteps steps={firstSteps(state.surface.plan)} folded={false} onFold={() => {}} onOpen={() => {}} onClose={() => {}} /> : undefined}
         drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={absentSets(options.assetSets, state.drawerAbsent)} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}

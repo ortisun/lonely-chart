@@ -83,7 +83,7 @@ export type Port = (typeof PORTS)[number];
  * The width of a port on screen, in pixels: a dot filled with the color of the selection, round
  * like the handle that turns, which stands out as the blue arrows of draw.io do.
  */
-export const PORT_PIXELS = 12;
+export const PORT_PIXELS = 16;
 
 /** The width, in pixels, of the circle around a port that answers the pointer. */
 export const PORT_TARGET_PIXELS = 20;
@@ -274,6 +274,20 @@ interface Drawn {
   hit: SVGElement | null;
   labels: SVGTextElement[];
   last: string;
+}
+
+/**
+ * The small triangle inside a port, pointing away from its box: its tip `size` beyond the
+ * middle of the port, its base `size` before it.
+ *
+ * @example
+ * portArrow("e", 100, 50, 4); // "M 96 46 L 104 50 L 96 54 Z"
+ */
+export function portArrow(port: Port, x: number, y: number, size: number): string {
+  const [dx, dy] = port === "e" ? [1, 0] : port === "w" ? [-1, 0] : port === "s" ? [0, 1] : [0, -1];
+  const r = (value: number) => Math.round(value * 100) / 100;
+  const [backX, backY] = [x - dx * size, y - dy * size];
+  return `M ${r(backX - dy * size)} ${r(backY - dx * size)} L ${r(x + dx * size)} ${r(y + dy * size)} L ${r(backX + dy * size)} ${r(backY + dx * size)} Z`;
 }
 
 /** A circle of radius 4.5 in the box of a tip, in four cubic curves, which every exporter reads. */
@@ -613,7 +627,12 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         dot.setAttribute("vector-effect", "non-scaling-stroke");
         dot.setAttribute("pointer-events", "all");
         dot.setAttribute("cursor", "crosshair");
-        ports.append(area, dot);
+        // An arrow inside the dot points away from the box, as draw.io's arrows do: a click
+        // there adds a connected copy that way, a drag connects.
+        const arrow = make("path");
+        arrow.dataset["portArrow"] = port;
+        arrow.setAttribute("pointer-events", "none");
+        ports.append(area, dot, arrow);
       }
       connectLayer.append(target, line, ports);
     }
@@ -622,18 +641,23 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     PORTS.forEach((port, at) => {
       const [x, y] = local[port];
       for (const [circle, radius] of [
-        [ports.children[at * 2], (PORT_TARGET_PIXELS / 2) * unit],
-        [ports.children[at * 2 + 1], (PORT_PIXELS / 2) * unit],
+        [ports.children[at * 3], (PORT_TARGET_PIXELS / 2) * unit],
+        [ports.children[at * 3 + 1], (PORT_PIXELS / 2) * unit],
       ] as const) {
         if (!circle) continue;
         setAttribute(circle, "cx", String(round(x)));
         setAttribute(circle, "cy", String(round(y)));
         setAttribute(circle, "r", String(round(radius)));
       }
-      const dot = ports.children[at * 2 + 1];
+      const dot = ports.children[at * 3 + 1];
       if (dot) {
         setAttribute(dot, "fill", theme.selection);
         setAttribute(dot, "stroke", theme.canvas);
+      }
+      const arrow = ports.children[at * 3 + 2];
+      if (arrow) {
+        setAttribute(arrow, "d", portArrow(port, x, y, (PORT_PIXELS / 4) * unit));
+        setAttribute(arrow, "fill", theme.canvas);
       }
     });
     // The line leaves the port where it stands on screen, the box turned or not.

@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, DASH, DOTS, HANDLES, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
+import { CURSOR_GAP, DASH, DOTS, HANDLES, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, portArrow, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -453,6 +453,9 @@ describe("the SVG renderer", () => {
     ]);
     expect(dots[0]?.getAttribute("r")).toBe(String(PORT_PIXELS));
     expect(element.querySelector("[data-connect] circle[data-port='n']")?.getAttribute("cursor")).toBe("crosshair");
+    // Inside each dot, an arrow points away from the box: a click adds a connected copy that way.
+    expect(element.querySelector("[data-connect] path[data-port-arrow='e']")?.getAttribute("d")).toBe(portArrow("e", 1064, 150, PORT_PIXELS / 2));
+    expect(element.querySelector("[data-connect] path[data-port-arrow='e']")?.getAttribute("pointer-events")).toBe("none");
     // The handles stay, so the box under the pointer can be resized.
     expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(16);
     expect(element.querySelector<SVGLineElement>("[data-connect-line]")?.getAttribute("display")).toBe("none");

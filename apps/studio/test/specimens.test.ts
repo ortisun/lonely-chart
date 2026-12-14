@@ -61,6 +61,8 @@ describe("the states of the shell in the showroom", () => {
       ["A moment of the scene", 0, true],
       ["Moved by its move", 3, true],
       ["Connecting", 0, true],
+      ["Making from a box", 0, true],
+      ["The menu of the right button", 0, true],
       ["Snapping", 0, true],
       ["Zoomed in", 0, true],
       ["Last plan kept", 0, true],
@@ -76,7 +78,7 @@ describe("the states of the shell in the showroom", () => {
       ["Proposals of an agent", 0, true],
       ["Proposals, reviewed", 0, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(23);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(25);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(broken(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -135,7 +137,13 @@ describe("the states of the shell in the showroom", () => {
     expect(rotatable(plan, "stack", "transport")).not.toHaveProperty("refused");
     expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
     expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
-    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moved by its move", "Connecting", "Snapping", "Zoomed in"]);
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Snapping", "Zoomed in"]);
+    // The pad stands beside Transport, with its four buttons; the menu, on Transport.
+    const html = (name: string) => states.find((state) => state.name === name)?.html ?? "";
+    expect(html("Making from a box")).toContain('aria-label="Make from Transport"');
+    expect(html("Making from a box")).toMatch(/data-scene-at="[\d.]+,[\d.]+"/);
+    expect(html("The menu of the right button")).toContain('aria-label="Menu of Transport"');
+    expect(html("The menu of the right button")).toContain("Add a connected box");
     // The inspector shows what the studio shows: the scene with nothing selected, Transport and
     // its entity when it is selected, "Advanced" open in its own state, and why it is empty
     // when the document does not compile or parse.

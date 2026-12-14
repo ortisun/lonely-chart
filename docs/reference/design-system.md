@@ -140,7 +140,7 @@ A button that opens a menu under it, and the list of the menu alone.
 | Prop | Type | What it is |
 |---|---|---|
 | `label` | `string` | The word on the button and the name of the menu |
-| `items` | `readonly MenuEntry[]` | The commands: `{ id, label, keys?, isDisabled? }` |
+| `items` | `readonly MenuEntry[]` | The commands: `{ id, label, keys?, isDisabled?, divider? }`; `divider` draws a line before the command, which starts a group |
 | `onAction` | `(id: string) => void`, optional | What runs a command |
 | `variant` | `ButtonVariant`, `"quiet"` by default | The look of the button, for `MenuButton` |
 | `autoFocus` | `boolean`, `false` by default | For `MenuList`: move the focus to the first command when the list appears, for a list a key opens, such as the list "Connect ... to" of the canvas |
@@ -151,6 +151,23 @@ apply is disabled in a menu; the palette hides it instead (design 10, decision 1
 
 ```tsx
 <MenuButton label="Scene" items={[{ id: "add", label: "Add scene", keys: ["Mod", "Enter"] }]} onAction={run} />
+```
+
+### `ContextMenu`
+
+A menu opened at a point rather than under a button, as the right button opens one: the
+`MenuList` in a popover anchored to an element of no size at `at`, so the menu starts at the
+pointer and turns to stay on screen. It takes the props of `MenuList`, and:
+
+| Prop | Type | What it is |
+|---|---|---|
+| `at` | `readonly [number, number]` | Where it opens, in pixels from the top left of the nearest positioned element |
+| `onClose` | `() => void` | Called when a command, Escape or a press outside closes it |
+
+The focus goes to its first command. A command calls `onClose`, then `onAction`.
+
+```tsx
+<ContextMenu label="Transport" at={[320, 140]} items={[{ id: "copy", label: "Copy", keys: ["Mod", "C"] }, { id: "front", label: "Bring to front", divider: true }]} onAction={run} onClose={close} />
 ```
 
 ### `ModalDialog` and `DialogBody`
@@ -433,6 +450,7 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `ContextMenu`, and `divider` on a command of a menu, for the menu of the right button of the studio ([the note](../verification/2026-12-14-making-from-what-is-selected.md)). |
 | 2026-12-14 | `ChoiceGroup`, `QuickChoice`, `ColorChoice` and `PopoverButton`, for the style panel and the main menu of the studio ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-14 | `ModalDialog`: its veil stands over the floating tools of the canvas, which stood over every dialog before. |
 | 2026-12-13 | `ToolGroup` and `ToolDivider`: the row of tools over the canvas of the studio. |

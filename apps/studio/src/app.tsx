@@ -21,6 +21,7 @@ import type { ClipboardVerb, MoveSession, ResizeSession, RotateSession } from ".
 import { movables, moveOperations, movedPlan, placedByMove } from "./move.ts";
 import { appearanceAt, appearanceSize, keyOf } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
+import { connectedCopy, type Side, spokenCopy } from "./pad.ts";
 import { type Arrangement, arrange, type Placed, spokenArrangement } from "./align.ts";
 import { connectable, connection, targetsOf } from "./connect.ts";
 import { type EditableText, editableText, grownText, spokenText, textOperations } from "./text.ts";
@@ -453,6 +454,76 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
     [editor, run],
   );
 
+  // What a copy holds of the boxes `keys`: the text of each appearance and of its entity. In a
+  // document of XML, the compiler gives it on one line of YAML, the language of a transaction's
+  // value. Null, said on the status line, when it cannot be read.
+  const clipOf = useCallback(
+    async (keys: readonly string[], view: string | null): Promise<Clip | null> => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan) return null;
+      const found = copyables(plan, view, keys);
+      if ("refused" in found) {
+        setSpoken(found.refused);
+        return null;
+      }
+      const textOf = async (path: string) => {
+        const place = await editor.locate(path);
+        return place.text ?? editor.getState().source.slice(place.start?.index ?? 0, place.end?.index ?? 0);
+      };
+      const items = await Promise.all(
+        found.map(async (each) => ({
+          name: each.name,
+          title: each.title,
+          at: each.at,
+          text: await textOf(each.path),
+          ...(each.entity ? { entity: { id: each.entity.id, text: await textOf(each.entity.path) } } : {}),
+        })),
+      );
+      if (items.some((item) => item.text === "")) {
+        setSpoken("The text of this box could not be found. Correct the code first.");
+        return null;
+      }
+      return { items };
+    },
+    [editor],
+  );
+
+  // A click on a port, or Add a connected box: a copy of the box on that side, connected from
+  // it, in one edit, and selected, so a second click goes on from it.
+  const onAddConnected = useCallback(
+    (from: string, side: Side, view: string | null) => {
+      if (!editor) return;
+      void clipOf([from], view).then((clip) => {
+        const plan = editor.getState().plan;
+        if (!clip || !plan) return;
+        const place = placeOf(plan, chosen.current);
+        const made = connectedCopy(plan, view, from, side, clip, place ?? undefined);
+        if ("refused" in made) {
+          setSpoken(made.refused);
+          return;
+        }
+        void run(() => editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] })).then(async (outcome) => {
+          setSpoken(outcome.applied ? spokenCopy(made, side) : `Not added: ${outcome.message}`);
+          if (outcome.applied) await showPath(made.path);
+        });
+      });
+    },
+    [editor, run, showPath, clipOf],
+  );
+
+  // The pad's Change the shape: one key of the appearance, written as the style panel writes.
+  const onShape = useCallback(
+    (key: string, shape: string, view: string | null) => {
+      const plan = editor?.getState().plan;
+      const path = plan ? pathOfKey(plan, view, key) : null;
+      if (!editor || !path) return;
+      void run(() => editor.edit([{ op: "set", path: `${path}/shape`, value: { written: shape } }], { origin: "canvas", keepValid: true })).then((outcome) => {
+        setSpoken(outcome.applied ? `Shape: ${shape}.` : `Not changed: ${outcome.message}`);
+      });
+    },
+    [editor, run],
+  );
+
   // The copy of the canvas, and how many times it was pasted, so each paste stands apart.
   const clipboard = useRef<{ clip: Clip; pastes: number } | null>(null);
   const onClipboard = useCallback(
@@ -483,31 +554,8 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
         paste(held.clip, PASTE_OFFSET * held.pastes, "Pasted");
         return;
       }
-      const found = copyables(plan, view, keys);
-      if ("refused" in found) {
-        setSpoken(found.refused);
-        return;
-      }
-      // The text a paste writes back: in a document of XML, the compiler gives it on one line
-      // of YAML, the language of a transaction's value.
-      const textOf = async (path: string) => {
-        const place = await editor.locate(path);
-        return place.text ?? editor.getState().source.slice(place.start?.index ?? 0, place.end?.index ?? 0);
-      };
-      void Promise.all(
-        found.map(async (each) => ({
-          name: each.name,
-          title: each.title,
-          at: each.at,
-          text: await textOf(each.path),
-          ...(each.entity ? { entity: { id: each.entity.id, text: await textOf(each.entity.path) } } : {}),
-        })),
-      ).then((items) => {
-        const clip: Clip = { items };
-        if (clip.items.some((item) => item.text === "")) {
-          setSpoken("The text of this box could not be found. Correct the code first.");
-          return;
-        }
+      void clipOf(keys, view).then((clip) => {
+        if (!clip) return;
         if (verb === "duplicate") {
           paste(clip, PASTE_OFFSET, "Duplicated");
           return;
@@ -519,7 +567,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
         else setSpoken(spokenClip("Copied", clip.items.map((item) => item.title)));
       });
     },
-    [editor, run, onDelete, showPath],
+    [editor, run, onDelete, showPath, clipOf],
   );
 
   // Ctrl G groups what is selected; Ctrl Shift G takes the group selected apart, its members
@@ -1360,7 +1408,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
             />
           ) : undefined
         }
-        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText } : undefined}
       />
     </>
   );

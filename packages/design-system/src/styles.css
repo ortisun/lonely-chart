@@ -636,3 +636,19 @@
   padding: var(--lc-space-3);
   outline: none;
 }
+
+/* A line between two groups of commands of a menu. */
+.ds-menu-divider {
+  height: var(--lc-stroke-divider);
+  margin: var(--lc-space-1) 0;
+  border: none;
+  background: var(--lc-color-divider);
+}
+
+/* The point a context menu opens at: no size, so the menu starts at the pointer. */
+.ds-context-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
