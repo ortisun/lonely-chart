@@ -205,4 +205,5 @@ enters it when the tool is run.
 *   **Measured.** [The inspector edits lists of parts](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)
 *   **Measured.** [The inspector in the spelling of the document](../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)
 *   **Measured.** [The sweep of a large repository](../verification/2026-12-13-the-sweep-of-a-large-repository.md)
+*   **Measured.** [The tools of the canvas and the place of the words, in one session](../verification/2026-12-13-the-tools-of-the-canvas.md)
 *   **Measured.** [The usability of the canvas, in five sessions](../verification/2026-12-13-usability-of-the-canvas.md)

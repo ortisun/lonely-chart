@@ -1,20 +1,52 @@
 ---
-title: "Select, move, resize, turn, delete, copy, connect and type on the canvas"
+title: "Add, select, move, resize, turn, delete, copy, connect and type on the canvas"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Select boxes on the studio's canvas, one by one or by area, drag or nudge them, resize or turn one with its handles, delete, copy, group or connect them, style a connector, type their words, and undo."
+summary: "Add boxes, arrows and texts with the tools over the canvas, select, drag, resize, turn, delete, copy, group and connect boxes, style a connector, type and place their words, and undo."
 ---
 
-# Select, move, resize, turn, delete, copy, connect and type on the canvas
+# Add, select, move, resize, turn, delete, copy, connect and type on the canvas
 
-The studio's canvas is a tool, not only a picture: you select boxes on it, move them,
+The studio's canvas is a tool, not only a picture: you add boxes, arrows and texts with the
+tools over it, select boxes on it, move them,
 resize them, turn them, delete them and copy them, and the code beside it changes to say
 where they now stand, how large they are, at what angle, which are gone and which are new.
 This page moves, resizes, turns, deletes and copies layers of the OSI Model with the pointer and with the
 keyboard, undoes a move, and lists the moves the studio refuses and why. It starts where
 [Edit a document in code](edit-a-document-in-code.md) ends: `serve` running and a document
 open, with its code shown.
+
+## Use the tools over the canvas
+
+Four tools and **Assets** float over the top of the canvas, as in Excalidraw. A tool is
+used once, then the canvas is back to **Selection**; **Escape** goes back without using it.
+
+| Tool | Keys | What it does |
+|---|---|---|
+| **Selection** | **V** or **1** | The tool the canvas starts with: select, move, resize, turn. |
+| **Box** | **R** or **2** | A click puts a rectangle there, its middle on the point. **Enter** puts it at the free place nearest the middle of the view. |
+| **Arrow** | **A** or **3** | A drag from inside one box to another connects them. **A** with one box selected opens the list "Connect ... to" instead. |
+| **Text** | **T** or **4** | A click puts a text there and opens its field, its words selected. **Enter** puts it in the middle. |
+
+A double click on the empty canvas puts a text there too. A tool chosen says in the status
+line how it is used, and the pointer is a crosshair until it is.
+
+On 2026-12-13, in a blank document, **Box** and a click put Box at 416, 500, and again Box 2
+at 1184, 500; **Arrow** and a drag from inside Box to Box 2 said "Connected Box to Box 2.";
+**Text**, a click near the top and "A browser asks a server" with Enter wrote the text,
+widened so its words keep their size:
+
+![The studio in the light theme: the tools at the top middle of the canvas, Text in use with a bar under it; Box and Box 2 joined by an arrow, and above them the text A browser asks a server, selected, with Shape text, its place and its size in the inspector](../../assets/studio/tools-light.jpg)
+
+The file then had these lines; the text names no thing of the model, so it needs no entity:
+
+```xml
+<appearance entity="box" shape="rectangle" at="416, 500" size="320, 200"/>
+<appearance entity="box-2" shape="rectangle" at="1184, 500" size="320, 200"/>
+<appearance relation="box-to-box-2" connector="elbow"/>
+<appearance id="text" shape="text" at="617, 166" size="687, 80" text="A browser asks a server"/>
+```
 
 ## What a move changes
 
@@ -268,7 +300,9 @@ onto another box, which is outlined while the pointer is over it, and release. T
 gains a relation of the model, its connector in the view, drawn as an elbow that leaves and
 reaches the facing sides of the two boxes, and a reveal at the end of the scene. By keyboard,
 select a box and press **A**: the list "Connect ... to" names the other boxes; choose one
-with the arrows and press **Enter**, or **Escape** to close it.
+with the arrows and press **Enter**, or **Escape** to close it. With the tool **Arrow**, a
+drag from anywhere inside a box connects it the same way
+([the tools](#use-the-tools-over-the-canvas)).
 
 On 2026-12-13, with **4 Transport** selected, its square handles and its ports showed
 together, and a drag from the port under it outlined **2 Data link** while the pointer was
@@ -380,7 +414,7 @@ throughout.
 
 ## Type the words of a box
 
-Select a box and press **Enter**, or double click it, a box just added by **Add a box** or a
+Select a box and press **Enter**, or double click it, a box just added by the tool **Box** or a
 drawing just placed from the drawer included. A field takes the place of its words,
 with them selected: type, then press **Enter** to keep the new words or **Escape** to leave
 them. With an input method that composes characters, Enter first takes the candidate; the
@@ -401,6 +435,29 @@ Before that, Enter on Transport, a Japanese composition taken as `トランス�
 Enter wrote `text: トランスポート 4` into line 47 and the file, and the status line said
 "Changed the text of Transport to トランスポート 4." Escape after the double click left it so,
 and Cmd Z gave back the golden file.
+
+A text, of shape `text`, grows to hold its words when they are kept: its width becomes what
+draws them at their full size, six tenths of its height, and it keeps its middle, in the same
+step of undo. A text of 320 by 80 that takes "A browser asks a server" becomes 687 wide.
+
+## Place the words of a box
+
+**Text align** (`text-align`: `left`, `center`, `right`) and **Text position**
+(`vertical-align`: `top`, `middle`, `bottom`) in the inspector, under **Text**, stand the
+words of a box where draw.io and Excalidraw offer them: in the middle by default, or against
+a side, half their size away from it. The words of a drawing stand under it by default;
+`top` puts them over it and `middle` on it. The field of text opens where the words stand.
+
+On 2026-12-13, in the document of
+[fixture 118](../language/build-a-plan.md#place-the-words-of-a-box), **Browser** selected
+showed its Text position, bottom; **The network** stands at the top left of its area, and
+**Server** at the top right:
+
+![The studio in the light theme: a large area titled The network at its top left holds Browser, selected, its word at the bottom, and Server, its word at the top right; the inspector shows Text align not set and Text position bottom](../../assets/studio/text-align-light.jpg)
+
+In the session, Box selected, Text position top and Text align left said "Changed text
+position of Box to top." and "Changed text align of Box to left.", and the canvas drew its
+word at 20, 40 of the box, anchored at its start.
 
 ## Undo a move
 
@@ -451,6 +508,11 @@ compiler's reason, and the code is unchanged.
     stays out, as in draw.io.
 *   **A link of a Mermaid view has the style of its file.** `line`, `head` and `tail` style
     the connectors of a canvas view.
+*   **An arrow joins two boxes.** The tool **Arrow** does not draw a free line; a drag that
+    ends on the empty canvas adds nothing. A line with its own ends is written in the code
+    as a `line` shape.
+*   **A text grows, it does not wrap.** Its words stay on one line; a text never shrinks
+    when words are taken away.
 
 ## What was measured
 
@@ -479,6 +541,8 @@ On 2026-12-13, five sessions in Google Chrome, driven by real pointer and keyboa
 selected, resized, moved, turned, added, connected, styled, grouped, named and deleted
 boxes in new documents, each change checked in the file and undone
 ([the usability of the canvas](../../verification/2026-12-13-usability-of-the-canvas.md)).
+A sixth used each tool, the double click on the empty canvas and the two alignments
+([the tools of the canvas](../../verification/2026-12-13-the-tools-of-the-canvas.md)).
 
 ## Related pages
 
@@ -493,6 +557,7 @@ boxes in new documents, each change checked in the file and undone
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | "Use the tools over the canvas": Selection, Box, Arrow and Text, with their keys, in place of Add a box in the top bar; a double click on the empty canvas puts a text; a text grows to hold its words; "Place the words of a box" ([the note](../../verification/2026-12-13-the-tools-of-the-canvas.md)). |
 | 2026-12-13 | A selection by area; faint boxes the moment does not show yet; a drawing selected inside its box; the handles and the ports of one box together, the round handle at the top right corner; Delete removes what names the box from groups and actions, and the inspector offers Delete, Group and Ungroup; the ports show on the box selected, any box connects, and a connector is an elbow; "Style a connector"; double click writes the words of any box ([the note](../../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-12 | A drag of a box that a `move` places changes that move's `to`, at the moment shown; "Drag a box that a move places" ([the note](../../verification/2026-12-12-the-drag-of-a-moved-box.md)). |
 | 2026-12-12 | The canvas shows the scene chosen in the storyboard, and a box an earlier scene moves is refused naming that scene. |

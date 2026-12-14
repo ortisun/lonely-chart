@@ -1,4 +1,4 @@
-// Add a box and add a scene (design 10, build step 11): the two commands a blank canvas needs
+// Add a box, a text and a scene (design 10, build step 11): the commands a blank canvas needs
 // before anything else, which the rest of the studio only changes. A box is an entity of the
 // model with its appearance in the view on screen, put at the free place nearest the middle
 // and revealed at the end of the scene, as a placement from the drawer is, so what is added is
@@ -14,12 +14,20 @@ import { freePlace, viewOfScene } from "./drawer.ts";
 /** The size of a box added by **Add a box**, in scene units: the size of the boxes of the templates. */
 export const BOX_SIZE: readonly [number, number] = [320, 200];
 
+/** The size of a text added by the tool Text, in scene units: one line of words at the size of a title. */
+export const TEXT_SIZE: readonly [number, number] = [320, 80];
+
+/** The words a text added by the tool Text starts with, selected in its field so that typing replaces them. */
+export const TEXT_START = "Text";
+
 /** The size of a canvas view that writes none, in scene units. */
 const VIEW_SIZE: readonly [number, number] = [1920, 1080];
 
 /** Where a box goes: the view on screen, the scene it is revealed in, and whether the document writes `model/entities`. */
 export interface BoxTarget {
   readonly view: string;
+  /** Where the middle of the box goes, in scene units, from a click of a tool; the free place nearest the middle of the view when absent. */
+  readonly center?: readonly [number, number] | null;
   readonly scene: { readonly story: string; readonly scene: string } | null;
   readonly entitiesWritten: boolean;
 }
@@ -58,14 +66,7 @@ export function boxAddition(plan: Plan, target: BoxTarget): Addition | { readonl
   if (!view) return { refused: "There is no view on screen to add a box to. Add a scene that shows a canvas view first." };
   if (view.kind !== "canvas") return { refused: `A view of kind ${view.kind} draws its parts from its source. Add the box in a canvas view.` };
   const { name, title } = nextBox(plan);
-  // A view's `size` reads as an appearance's does.
-  const viewSize = appearanceSize({ properties: view.properties }) ?? VIEW_SIZE;
-  const boxes = view.appearances.flatMap((each) => {
-    const place = appearanceAt(each);
-    const extent = appearanceSize(each);
-    return place && extent ? [{ x: place[0], y: place[1], width: extent[0], height: extent[1] }] : [];
-  });
-  const at = freePlace(viewSize, BOX_SIZE, boxes);
+  const at = placeIn(view, BOX_SIZE, target.center ?? null);
   const entity = `{id: ${name}, title: ${title}}`;
   const operations: Operation[] = [
     target.entitiesWritten ? { op: "add", path: "model/entities", value: { source: entity } } : { op: "set", path: "model/entities", value: { source: `[${entity}]` } },
@@ -73,6 +74,52 @@ export function boxAddition(plan: Plan, target: BoxTarget): Addition | { readonl
   ];
   if (target.scene) operations.push({ op: "add", path: `stories/${target.scene.story}/scenes/${target.scene.scene}/actions`, value: { source: `reveal: ${name}` } });
   return { operations, name, path: `views/${view.id}/appearances/${name}`, done: `Added ${title} at ${at[0]}, ${at[1]}. Press Enter to write its words, or A to connect it.` };
+}
+
+/** The name of the next text: `text`, then `text-2`, by the first free name. */
+function nextText(plan: Plan): string {
+  const taken = takenNames(plan);
+  return taken.has("text") ? freshName(taken, "text") : "text";
+}
+
+/**
+ * The top-left corner of a box of `size` in `view`: centered on `center`, or at the free place
+ * nearest the middle of the view when there is no center.
+ */
+function placeIn(view: Plan["views"][number], size: readonly [number, number], center: readonly [number, number] | null): [number, number] {
+  if (center) return [Math.round(center[0] - size[0] / 2), Math.round(center[1] - size[1] / 2)];
+  // A view's `size` reads as an appearance's does.
+  const viewSize = appearanceSize({ properties: view.properties }) ?? VIEW_SIZE;
+  const boxes = view.appearances.flatMap((each) => {
+    const place = appearanceAt(each);
+    const extent = appearanceSize(each);
+    return place && extent ? [{ x: place[0], y: place[1], width: extent[0], height: extent[1] }] : [];
+  });
+  return freePlace(viewSize, size, boxes);
+}
+
+/**
+ * Add a text to the view on screen, as the tool Text of Excalidraw and draw.io does: a box of
+ * shape `text`, named `text` or `text-2`, of {@link TEXT_SIZE}, centered where the tool was
+ * clicked or at the free place nearest the middle, with the words {@link TEXT_START}, revealed
+ * at the end of the scene on screen. It shows no thing of the model, so it needs no entity,
+ * and its words are its own `text`, which the field of text then replaces.
+ *
+ * @example
+ * textAddition(blank, { view: "canvas", scene: { story: "main", scene: "first-scene" }, entitiesWritten: true, center: [960, 540] });
+ * // { operations: [add views/canvas/appearances, add …/actions], name: "text", … }
+ */
+export function textAddition(plan: Plan, target: BoxTarget): Addition | { readonly refused: string } {
+  const view = plan.views.find((each) => each.id === target.view);
+  if (!view) return { refused: "There is no view on screen to add a text to. Add a scene that shows a canvas view first." };
+  if (view.kind !== "canvas") return { refused: `A view of kind ${view.kind} draws its parts from its source. Add the text in a canvas view.` };
+  const name = nextText(plan);
+  const at = placeIn(view, TEXT_SIZE, target.center ?? null);
+  const operations: Operation[] = [
+    { op: "add", path: `views/${view.id}/appearances`, value: { source: `{id: ${name}, shape: text, at: [${at[0]}, ${at[1]}], size: [${TEXT_SIZE[0]}, ${TEXT_SIZE[1]}], text: ${TEXT_START}}` } },
+  ];
+  if (target.scene) operations.push({ op: "add", path: `stories/${target.scene.story}/scenes/${target.scene.scene}/actions`, value: { source: `reveal: ${name}` } });
+  return { operations, name, path: `views/${view.id}/appearances/${name}`, done: `Added a text at ${at[0]}, ${at[1]}. Type its words, then press Enter.` };
 }
 
 /**

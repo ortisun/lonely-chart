@@ -165,6 +165,8 @@ const LABELS: Readonly<Record<string, string>> = {
   connector: "Route",
   head: "End",
   tail: "Start",
+  "text-align": "Text align",
+  "vertical-align": "Text position",
 };
 
 const PAIR_LABELS: Readonly<Record<string, readonly [string, string]>> = {

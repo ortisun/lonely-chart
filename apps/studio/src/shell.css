@@ -695,6 +695,21 @@
   display: contents;
 }
 
+/* The tools float at the top middle of the canvas, as Excalidraw's do, over the drawing and
+   beside the drawer. */
+.studio-tools {
+  position: absolute;
+  top: var(--lc-space-2);
+  left: 50%;
+  z-index: 2;
+  padding: var(--lc-space-1);
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-floating);
+  box-shadow: var(--lc-shadow-floating);
+  transform: translateX(-50%);
+}
+
 .studio-drawer {
   position: absolute;
   top: 0;

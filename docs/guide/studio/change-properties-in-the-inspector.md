@@ -85,7 +85,7 @@ it in the inspector, and the compiler renames it everywhere the document names i
 step of the history.
 
 1.  **Select the box, open "Advanced", and find "Box, in every view".** Its **Identifier**
-    is the name of the thing, such as `box` for a box made by **Add a box**.
+    is the name of the thing, such as `box` for a box made by the tool **Box**.
 2.  **Type `kettle` and press Enter.** The entity, its box in every view and every action
     that names it now say `kettle`; the status line says "Changed identifier of Box to
     kettle.", and the box stays selected.
@@ -302,7 +302,7 @@ after it, and the spotlight written over three lines showed `application message
 
 ## Related pages
 
-*   [Select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md): the canvas tools, which the inspector follows.
+*   [Add, select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md): the canvas tools, which the inspector follows.
 *   [The studio, "The inspector"](../../reference/studio.md#the-inspector): every field, refusal, shortcut and key.
 *   [The compiler in the browser, `describe`](../../reference/compiler.md#compilerdescribe): what the inspector asks, and the basic keys of every part.
 *   [The shell of the studio](../../architecture/studio.md): the regions and the worker.
@@ -311,6 +311,7 @@ after it, and the spotlight written over three lines showed `application message
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | A box is made by the tool **Box**; **Text align** and **Text position** stand under **Text**. |
 | 2026-12-13 | "Change a list of parts", "Edit a list as its text" and "Write a text over several lines"; an action written over several lines; the view under the scene; the refusals of a text ([the note](../../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-13 | An expression with a comparison and commas, typed in a document of XML, is taken as typed; it was refused as leaving the document unreadable. |
 | 2026-12-13 | Every value in the document's own spelling, XML in the examples; "Change an action of the scene" and "Values in XML and in YAML" ([the note](../../verification/2026-12-13-the-inspector-in-the-spelling-of-the-document.md)). |

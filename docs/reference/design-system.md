@@ -94,6 +94,30 @@ by shape as well as by color. It sets `aria-pressed`.
 <ToolButton label="Select" icon={MousePointer2} keys={["V"]} isSelected={tool === "select"} onChange={() => choose("select")} />
 ```
 
+### `ToolGroup` and `ToolDivider`
+
+A row of tools, as the toolbar of a canvas in Excalidraw or draw.io: React Aria's `Toolbar`,
+so the row is one stop of Tab and the arrows go from tool to tool (the WAI-ARIA toolbar
+pattern). Inside it, the bar of the tool in use stands under it rather than at its side.
+`ToolDivider` is a vertical line, 1 pixel of `color.border`, between two sets of tools.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label` | `string` | The accessible name of the row, such as "Tools" |
+| `className` | `string`, optional | A class added to `ds-tools`, for its place |
+| `children` | `ReactNode` | Its `ToolButton`s and `ToolDivider`s |
+
+States: Selection in use, Text in use, in the specimens of `packages/design-system/src/specimens.tsx`.
+
+```tsx
+<ToolGroup label="Tools">
+  <ToolButton label="Selection" icon={MousePointer2} keys={["V"]} isSelected={tool === "select"} onChange={() => choose("select")} />
+  <ToolButton label="Text" icon={Type} keys={["T"]} isSelected={tool === "text"} onChange={() => choose("text")} />
+  <ToolDivider />
+  <ToolButton label="Assets" icon={Shapes} isSelected={drawerOpen} onChange={setDrawerOpen} />
+</ToolGroup>
+```
+
 ### `Tip`
 
 A tooltip on a focusable control of React Aria, its only child. It opens after 600
@@ -338,6 +362,7 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | `ToolGroup` and `ToolDivider`: the row of tools over the canvas of the studio. |
 | 2026-12-12 | 72 tokens: `size.drawer`, 300 pixels, the width of the asset drawer. |
 | 2026-12-12 | `ChoiceField`, and the `placeholder` of `Field`, for the inspector ([the note](../verification/2026-12-12-the-inspector.md)). |
 | 2026-12-12 | `autoFocus` of `MenuList`, for the list of A. |

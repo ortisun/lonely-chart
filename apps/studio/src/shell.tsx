@@ -4,13 +4,14 @@
 // state after 300 milliseconds, and its error state, which says what failed and what to do.
 // The other regions arrive with their build steps, so no control here does nothing.
 import type { Plan, Reported } from "@lonely-chart/contracts";
-import { Banner, Button, ModalDialog, ProblemCount, SaveState, type SaveStatus, Splitter, ToolButton } from "@lonely-chart/design-system";
-import { Code, GalleryHorizontal, Shapes, SlidersHorizontal } from "lucide-react";
+import { Banner, Button, ModalDialog, ProblemCount, SaveState, type SaveStatus, Splitter, ToolButton, ToolDivider, ToolGroup } from "@lonely-chart/design-system";
+import { Code, GalleryHorizontal, MousePointer2, MoveUpRight, Shapes, SlidersHorizontal, Square, Type } from "lucide-react";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Canvas, type CanvasProps, type ClipboardVerb, type MoveSession, type ResizeSession, type RotateSession } from "./canvas.tsx";
 import { useRegionKeys } from "./regions.ts";
+import { type Tool, TOOLS } from "./tools.ts";
 
 /** What the canvas region shows. */
 export type Surface =
@@ -112,8 +113,8 @@ export interface ShellProps {
   readonly drawer?: DrawerRegion | undefined;
   /** The first steps of a blank canvas, shown over the canvas while the document has no error. */
   readonly firstSteps?: ReactNode | undefined;
-  /** Add a box to the view on screen, from **Add a box** in the top bar, once a document is open. */
-  readonly onAddBox?: (() => void) | undefined;
+  /** The tools of the canvas, in the toolbar over it, once a document is open. */
+  readonly tools?: ToolsRegion | undefined;
   /** The scene the canvas shows, chosen in the storyboard; the first scene of the first story by default. */
   readonly scene?: ScenePlace | null | undefined;
   /** The moment of the scene the canvas shows, chosen in the inspector; the end of the scene when absent. */
@@ -177,9 +178,19 @@ export interface SelectionRegion {
   readonly onClipboard?: ((verb: ClipboardVerb, keys: readonly string[], view: string | null) => void) | undefined;
   /** Place an asset dragged from the drawer at a point of the scene. */
   readonly onDropAsset?: CanvasProps["onDropAsset"] | undefined;
-  /** Add a box to the view on screen, from the key R on the canvas. */
+  /** Add a box to the view on screen, from the tool Box. */
   readonly onAddBox?: CanvasProps["onAddBox"] | undefined;
+  /** Add a text to the view on screen, from the tool Text or a double click on the empty canvas. */
+  readonly onAddText?: CanvasProps["onAddText"] | undefined;
 }
+
+/** The tools of the canvas: the one in use, and how to choose another. */
+export interface ToolsRegion {
+  readonly tool: Tool;
+  readonly onTool: (tool: Tool) => void;
+}
+
+const TOOL_ICONS: Readonly<Record<Tool, typeof Square>> = { select: MousePointer2, box: Square, arrow: MoveUpRight, text: Type };
 
 /** The first error of a list of diagnostics, as "line 12: …", ending with the message's period. */
 function firstError(diagnostics: readonly Reported[]): string | null {
@@ -224,7 +235,8 @@ function CanvasSurface({
   selection,
   scene,
   moment,
-}: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref" | "selection" | "scene" | "moment"> & { readonly hasCode: boolean }) {
+  tools,
+}: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref" | "selection" | "scene" | "moment" | "tools"> & { readonly hasCode: boolean }) {
   const where = hasCode ? "in the code" : "in your editor";
   const back = (
     <a className="studio-link" href={listHref}>
@@ -300,6 +312,8 @@ function CanvasSurface({
           {...(selection?.onTextEnd ? { onTextEnd: selection.onTextEnd } : {})}
           {...(selection?.onDropAsset ? { onDropAsset: selection.onDropAsset } : {})}
           {...(selection?.onAddBox ? { onAddBox: selection.onAddBox } : {})}
+          {...(selection?.onAddText ? { onAddText: selection.onAddText } : {})}
+          {...(tools ? { tool: tools.tool, onTool: tools.onTool } : {})}
         />
       );
     }
@@ -310,7 +324,7 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, onAddBox, scene, moment }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, tools, scene, moment }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -334,7 +348,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
     drawerWasOpen.current = Boolean(drawer?.open);
     if (!was || drawer?.open) return;
     const focused = document.activeElement;
-    if (focused === null || focused === document.body || !focused.isConnected) top.current?.querySelector<HTMLElement>("[data-drawer-toggle] button, button[data-drawer-toggle]")?.focus();
+    if (focused === null || focused === document.body || !focused.isConnected) canvas.current?.querySelector<HTMLElement>("[data-drawer-toggle] button, button[data-drawer-toggle]")?.focus();
   }, [drawer?.open]);
   const [problemsOpen, setProblemsOpen] = useState(false);
   const plan = surface.kind === "document" ? surface.plan : null;
@@ -355,24 +369,6 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         {/* Retry is offered only after a failed write: in a conflict it would write nothing. */}
         {showsDocument && save ? <SaveState status={save.status} {...(save.failure ? { onRetry: save.onRetry } : {})} /> : null}
         {showsDocument ? <ProblemCount errors={errors} warnings={warnings} onPress={() => setProblemsOpen(true)} /> : null}
-        {/* A box needs a canvas to go to, so Add a box is offered only once a scene is on screen.
-            The canvas then takes the focus, so Enter and A do what the status line says. */}
-        {showsDocument && onAddBox && place ? (
-          <Button
-            variant="secondary"
-            onPress={() => {
-              onAddBox();
-              canvas.current?.focus();
-            }}
-          >
-            Add a box
-          </Button>
-        ) : null}
-        {showsDocument && drawer ? (
-          <span data-drawer-toggle="">
-            <ToolButton label="Assets" icon={Shapes} isSelected={drawer.open} onChange={drawer.onOpenChange} aria-controls="studio-drawer" />
-          </span>
-        ) : null}
         {showsDocument && code ? <ToolButton label="Code" icon={Code} isSelected={code.open} onChange={code.onOpenChange} /> : null}
         {showsDocument && inspector ? <ToolButton label="Inspector" icon={SlidersHorizontal} isSelected={inspector.open} onChange={inspector.onOpenChange} /> : null}
         {showsDocument && storyboard ? <ToolButton label="Storyboard" icon={GalleryHorizontal} isSelected={storyboard.open} onChange={storyboard.onOpenChange} /> : null}
@@ -422,7 +418,35 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
           </>
         ) : null}
         <main ref={canvas} className="studio-canvas" tabIndex={-1} aria-label="Canvas">
-          <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} scene={scene} moment={moment} />
+          <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} scene={scene} moment={moment} tools={tools} />
+          {/* The tools float over the top of the canvas, as in Excalidraw, once a scene is on
+              screen: a tool needs a canvas to work on. Choosing one gives the canvas the focus,
+              so its keys, Enter and Escape, answer at once. */}
+          {showsDocument && place && (tools || drawer) ? (
+            <ToolGroup className="studio-tools" label="Tools">
+              {tools
+                ? TOOLS.map((offer) => (
+                    <ToolButton
+                      key={offer.tool}
+                      label={offer.label}
+                      keys={[offer.keys[0]]}
+                      icon={TOOL_ICONS[offer.tool]}
+                      isSelected={tools.tool === offer.tool}
+                      onChange={() => {
+                        tools.onTool(offer.tool);
+                        canvas.current?.focus();
+                      }}
+                    />
+                  ))
+                : null}
+              {tools && drawer ? <ToolDivider /> : null}
+              {drawer ? (
+                <span data-drawer-toggle="">
+                  <ToolButton label="Assets" icon={Shapes} isSelected={drawer.open} onChange={drawer.onOpenChange} aria-controls="studio-drawer" />
+                </span>
+              ) : null}
+            </ToolGroup>
+          ) : null}
           {showsDocument && drawer?.open ? drawer.panel : null}
           {/* The steps say what to do next, which an error must be corrected before. */}
           {showsDocument && place && errors === 0 ? firstSteps : null}

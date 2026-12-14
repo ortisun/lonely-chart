@@ -13,7 +13,7 @@
 // canvas looks at the scene is its own, never the document's.
 import type { Plan } from "@lonely-chart/contracts";
 import { MenuList } from "@lonely-chart/design-system";
-import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_HANDLED_PIXELS, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
+import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_HANDLED_PIXELS, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens, wordsAt } from "@lonely-chart/renderer-svg";
 import { type Frame, PlanIndex, frameAt, objectsAt, pathTo } from "@lonely-chart/visual-runtime";
 
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
@@ -21,6 +21,7 @@ import { ASSET_DRAG_TYPE } from "./drawer.ts";
 import { areaBetween, keysInside } from "./marquee.ts";
 import { FIT, panBy, type View, viewedCamera, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
 import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
+import { type Tool, toolOfKey } from "./tools.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** How far, in pixels on screen, a press must travel before it is a drag and not a click. */
@@ -103,8 +104,14 @@ export interface CanvasProps {
   readonly connectList?: { readonly from: string; readonly title: string; readonly targets: readonly { readonly key: string; readonly title: string }[] } | null;
   /** Asked to open the list of A for the one box selected, or to close it with null. */
   readonly onConnectList?: (from: string | null, view: string | null) => void;
-  /** Add a box to the view on screen, from the key R. */
-  readonly onAddBox?: (view: string | null) => void;
+  /** Add a box to the view on screen: its middle at `center`, where the tool Box was clicked, or at a free place for Enter. */
+  readonly onAddBox?: (view: string | null, center?: readonly [number, number] | null) => void;
+  /** Add a text to the view on screen: its middle at `center`, where the tool Text or a double click on the empty canvas was, or at a free place for Enter. */
+  readonly onAddText?: (view: string | null, center?: readonly [number, number] | null) => void;
+  /** The tool in use; Selection when absent. */
+  readonly tool?: Tool;
+  /** Asked to change the tool, by its keys, by Escape, or once a tool is used. */
+  readonly onTool?: (tool: Tool) => void;
   /** The text being edited in place: the box, its words, the name of the field and what an edit changes. */
   readonly textEdit?: { readonly key: string; readonly value: string; readonly label: string; readonly hint: string } | null;
   /** Asked to edit the words of a box in place, by Enter with one box selected or a double click. */
@@ -152,13 +159,13 @@ interface Press {
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox });
-  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox };
+  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool });
+  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
   // readout of the zoom. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
@@ -265,7 +272,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
 
   // The field of text stands over the box on screen, at the size its label is drawn: the scene
   // fits its element as `xMidYMid meet` draws it, so a point of the scene has one place.
-  const [fieldBox, setFieldBox] = useState<{ left: number; top: number; width: number; height: number; fontSize: number; rotate: number } | null>(null);
+  const [fieldBox, setFieldBox] = useState<FieldBox | null>(null);
   useLayoutEffect(() => {
     const host = stage.current;
     const node = textEdit ? shown.current?.frame.nodes.find((each) => each.key === textEdit.key) : undefined;
@@ -287,8 +294,26 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       setFieldBox({ left: (mx - camera.x) / scale + offsetX - fieldWidth / 2, top: (my - camera.y) / scale + offsetY - fontSize, width: fieldWidth, height: fontSize * 2, fontSize, rotate: 0 });
       return;
     }
-    setFieldBox({ left: (node.x - camera.x) / scale + offsetX, top: (node.y - camera.y) / scale + offsetY, width: node.width / scale, height: node.height / scale, fontSize, rotate: node.rotate ?? 0 });
+    // The field stands where the words stand: across the box, on their line when they are at
+    // its top or its bottom, and aligned as they are.
+    const words = wordsAt(node, labelSize(node));
+    const onLine = node.verticalAlign === "top" || node.verticalAlign === "bottom" || node.shape === "asset";
+    const top = onLine ? (node.y + words.y - camera.y) / scale + offsetY - fontSize : (node.y - camera.y) / scale + offsetY;
+    setFieldBox({
+      left: (node.x - camera.x) / scale + offsetX,
+      top,
+      width: node.width / scale,
+      height: onLine ? fontSize * 2 : node.height / scale,
+      fontSize,
+      rotate: node.rotate ?? 0,
+      align: words.anchor === "start" ? "left" : words.anchor === "end" ? "right" : "center",
+    });
   }, [textEdit, viewShown]);
+
+  // A tool other than Selection shows a crosshair, where it puts or starts what it makes.
+  useEffect(() => {
+    if (stage.current && !spacing.current) stage.current.style.cursor = restingCursor(tool);
+  }, [tool]);
 
   // When the list of A closes, the focus goes back to the canvas, so its keys go on answering.
   const listed = useRef(false);
@@ -376,6 +401,28 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         return;
       }
       if (event.button !== 0) return;
+      // Box and Text put what they make with its middle at the press, then give the canvas back
+      // to Selection; Arrow starts a connection on the box pressed, from anywhere inside it.
+      const tool = latest.current.tool;
+      if (tool === "box" || tool === "text") {
+        event.preventDefault();
+        const at = toScene(event.clientX, event.clientY);
+        const center = [Math.round(at[0]), Math.round(at[1])] as const;
+        (tool === "box" ? latest.current.onAddBox : latest.current.onAddText)?.(view(), center);
+        latest.current.onTool?.("select");
+        return;
+      }
+      if (tool === "arrow") {
+        event.preventDefault();
+        const from = boxAt(toScene(event.clientX, event.clientY), null);
+        if (!from) {
+          latest.current.onSay?.("Drag from a box to another box to connect them. A box of a drawing made from a source does not connect.");
+          return;
+        }
+        press = { pointer: event.pointerId, handle: "port", port: null, target: null, resizing: null, rotating: null, center: null, key: from, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [from], moving: null, snapping: null, dragged: false };
+        host.setPointerCapture?.(event.pointerId);
+        return;
+      }
       const port = (event.target as Element).closest("[data-port]")?.getAttribute("data-port");
       const [only] = latest.current.selected;
       const from = latest.current.connectList?.from ?? hovered.current ?? (latest.current.selected.length === 1 && only !== undefined && latest.current.connectables.has(only) ? only : null);
@@ -501,7 +548,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     const up = (event: PointerEvent) => {
       if (panning && event.pointerId === panning.pointer) {
         panning = null;
-        host.style.cursor = spacing.current ? "grab" : "";
+        host.style.cursor = spacing.current ? "grab" : restingCursor(latest.current.tool);
         return;
       }
       if (!press || event.pointerId !== press.pointer) return;
@@ -513,6 +560,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         connecting(null);
         if (shown.current) paint(shown.current.frame);
         if (done.dragged && done.target && done.key) latest.current.onConnect?.(done.key, done.target, view());
+        // The tool Arrow is used once a drag ends, joined or not, as in Excalidraw.
+        if (done.dragged && latest.current.tool === "arrow") latest.current.onTool?.("select");
         return;
       }
       if (done.dragged && done.key === null) {
@@ -590,7 +639,14 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       // the box is the one under the point.
       const under = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;
       const key = ((event.target as Element).closest("[data-key]") ?? under?.closest("[data-key]"))?.getAttribute("data-key");
-      if (key) latest.current.onTextStart?.(key, view());
+      if (key) {
+        latest.current.onTextStart?.(key, view());
+        return;
+      }
+      // On the empty canvas, a double click puts a text there, as in Excalidraw.
+      if (!latest.current.onAddText || latest.current.tool !== "select") return;
+      const at = toScene(event.clientX, event.clientY);
+      latest.current.onAddText(view(), [Math.round(at[0]), Math.round(at[1])]);
     };
     host.addEventListener("dblclick", twice);
     // An asset dragged from the drawer: the canvas takes only the drawer's own drag, as a copy.
@@ -708,6 +764,21 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
       const { selected: now, onPick: pick, onMoveStart: start, onDelete: remove } = latest.current;
       const [only] = now;
+      // Enter, with Box or Text chosen, puts what the tool makes at the free place nearest the
+      // middle: the tools without a pointer.
+      const tool = latest.current.tool;
+      if (event.key === "Enter" && !event.shiftKey && (tool === "box" || tool === "text")) {
+        event.preventDefault();
+        (tool === "box" ? latest.current.onAddBox : latest.current.onAddText)?.(view(), null);
+        latest.current.onTool?.("select");
+        return;
+      }
+      // Escape, with a tool chosen, gives the canvas back to Selection and keeps what is selected.
+      if (event.key === "Escape" && tool !== "select" && latest.current.onTool) {
+        event.preventDefault();
+        latest.current.onTool("select");
+        return;
+      }
       // Enter, with one thing selected, edits its words in place.
       if (event.key === "Enter" && !event.shiftKey && now.length === 1 && only !== undefined) {
         event.preventDefault();
@@ -720,10 +791,17 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         latest.current.onConnectList?.(only, view());
         return;
       }
-      // R adds a box, as the rectangle tool of most drawing tools.
-      if (event.key.toLowerCase() === "r" && !event.shiftKey && latest.current.onAddBox) {
+      // V, R, A and T, or 1 to 4, choose a tool, as in Excalidraw; A with one box selected has
+      // opened its list above. Without tools, R adds a box at once.
+      const chosen = event.shiftKey ? null : toolOfKey(event.key);
+      if (chosen && latest.current.onTool) {
         event.preventDefault();
-        latest.current.onAddBox(view());
+        latest.current.onTool(chosen);
+        return;
+      }
+      if (chosen === "box" && latest.current.onAddBox) {
+        event.preventDefault();
+        latest.current.onAddBox(view(), null);
         return;
       }
       if ((event.key === "Delete" || event.key === "Backspace") && now.length > 0) {
@@ -762,7 +840,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     const keyup = (event: KeyboardEvent) => {
       if (event.code !== "Space" || !spacing.current) return;
       spacing.current = false;
-      if (stage.current) stage.current.style.cursor = "";
+      if (stage.current) stage.current.style.cursor = restingCursor(latest.current.tool);
     };
     // Leaving the canvas lets go of Space, whose key up may land elsewhere.
     const blur = () => keyup(new KeyboardEvent("keyup", { code: "Space" }));
@@ -815,6 +893,11 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
   );
 }
 
+/** The cursor over the canvas when nothing is pressed: a crosshair while a tool other than Selection is chosen. */
+function restingCursor(tool: Tool): string {
+  return tool === "select" ? "" : "crosshair";
+}
+
 const NONE: readonly string[] = [];
 const NO_KEYS: ReadonlySet<string> = new Set();
 const BOTH: HandleKinds = { resize: true, rotate: true };
@@ -825,13 +908,24 @@ const BOTH: HandleKinds = { resize: true, rotate: true };
  * when Enter takes its candidate; leaving the field ends it too; Escape leaves the words as
  * they were. Its keys stay its own: Ctrl Z undoes typing in the field, not the document.
  */
+/** Where the field of text stands on screen, in pixels, and how its words align. */
+interface FieldBox {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly fontSize: number;
+  readonly rotate: number;
+  readonly align?: "left" | "center" | "right";
+}
+
 function TextField({
   edit,
   box,
   onEnd,
 }: {
   readonly edit: NonNullable<CanvasProps["textEdit"]>;
-  readonly box: { left: number; top: number; width: number; height: number; fontSize: number; rotate: number };
+  readonly box: FieldBox;
   readonly onEnd: (value: string | null) => void;
 }) {
   const field = useRef<HTMLInputElement>(null);
@@ -862,6 +956,7 @@ function TextField({
           width: `${box.width}px`,
           height: `${box.height}px`,
           fontSize: `${box.fontSize}px`,
+          ...(box.align && box.align !== "center" ? { textAlign: box.align } : {}),
           ...(box.rotate ? { transform: `rotate(${box.rotate}deg)` } : {}),
         }}
         onCompositionStart={() => {

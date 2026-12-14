@@ -76,7 +76,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
     if (compiler.source() !== source) compiler.open(source);
     return compiler.describe(path);
   };
-  // The first steps under way: the blank template with the box Add a box puts in it.
+  // The first steps under way: the blank template with the box the tool Box puts in it.
   const boxed = module.boxedBlank(text("libraries/templates/blank/document.lcl.xml"));
   const blankPlan = compiler.compile(boxed).plan;
   if (!blankPlan) throw new Error("The blank template with a box did not compile.");

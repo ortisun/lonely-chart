@@ -85,6 +85,8 @@ synonyms for them. The entries are in alphabetical order.
 | Sandbox | The confinement of the operating system in which a repository's code runs, Seatbelt on macOS or bubblewrap on Linux: it reads the system, the runtime and a copy of the repository, writes only the copy, and reaches no network but `localhost`. Without one, nothing runs ([decision record 36](../architecture/decisions/0036-a-repositorys-code-runs-only-inside-the-sandbox-of-the-operating-system.md)). |
 | Storyboard | The region under the studio's canvas that shows the scenes of a story as cards, in order, each with its view, steps, length and problems; a card chosen is the scene the canvas shows, and Space, the arrows and Space move a scene ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)). |
 | Template | A document a story starts from on the home page, from the library `lonely-chart/templates` in `libraries/templates/`; the studio writes it under the author's title into a new file ([the templates](studio.md#the-templates)). |
+| Text align and text position | The keys `text-align` (`left`, `center`, `right`) and `vertical-align` (`top`, `middle`, `bottom`) of a box of a canvas, which stand its words against a side, half their size from it, or in its middle, as draw.io offers them; **Text align** and **Text position** in the inspector ([Build a plan](../guide/language/build-a-plan.md#place-the-words-of-a-box)). |
+| Tool of the canvas | One of Selection, Box, Arrow and Text, in the row that floats over the top of the studio's canvas, as in Excalidraw: Box and Text put what they make where the canvas is clicked, Arrow joins the box a drag starts on to the box it ends on, and each is used once before the canvas is back to Selection ([the studio](studio.md#the-tools)). |
 | Zoom of the canvas | How near the studio's canvas shows the scene, 100% being the whole camera of the scene as the player shows it; it and the pan are the studio's own, never written to the document ([the studio](studio.md#the-zoom-and-the-pan)). |
 | Ghost | A box of the studio's canvas that the moment on screen does not show yet, drawn at 30% of its opacity so it can still be selected and changed; the player never draws it ([the studio](studio.md#the-selection)). |
 | Generated layer | A document a generator writes, such as `lonely-chart discover`, at `generated/<repository>.lcl.xml`, in XML, beside an author's document that names it under `generated`. The compiler composes the two into one document; the author never edits the layer ([Correct a generated story](../guide/repository/correct-a-generated-story.md)). |
@@ -200,6 +202,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | Text align and text position; tool of the canvas. |
 | 2026-12-13 | Elbow, ghost, line and ends of a connector, selection by area; a port shows on the box selected and connects any box. |
 | 2026-12-13 | Dispatcher. Entry point, flow, gap and tracer describe the tracer built and `discover --flows`. |
 | 2026-12-13 | Sample repository names the lending library. |

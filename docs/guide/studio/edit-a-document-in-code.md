@@ -119,7 +119,7 @@ rounded ring, so the three never look alike, even to someone who does not see th
 | The cursor in an entity or a relation of `model` | That entity or relation: each box that shows it is outlined |
 | The cursor anywhere else, such as `document` or a scene | Nothing |
 | A click on a box or a connector of the canvas | The appearance that draws it, in the view on screen; its text is selected in the code |
-| A click with **Shift** on a box, or **Tab** while the canvas has the focus | More boxes, or the next one: [Select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md) |
+| A click with **Shift** on a box, or **Tab** while the canvas has the focus | More boxes, or the next one: [Add, select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md) |
 | A click on the empty canvas, or **Escape** while the canvas has the focus | Nothing |
 
 After a click, a screen reader says what was selected, such as "Transport is selected.", or
@@ -176,7 +176,7 @@ top bar, the code and the canvas, skipping the code while it is folded.
 
 The canvas writes ordinary code, in the canonical form, so a story can be started on the
 canvas and finished in code, or the other way. How tea is made, made on the canvas from the
-blank template with **Add a box**, **Add a scene**, A and the inspector, is this file, but
+blank template with the tool **Box**, **Add a scene**, A and the inspector, is this file, but
 for the template's comment:
 
 ```xml
@@ -259,7 +259,7 @@ A box keeps the words of its thing when its **Text** is empty, so the code above
 ## Limits
 
 *   **The cursor of the code selects one thing.** The canvas selects several, with Shift,
-    and moves them ([Select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md)).
+    and moves them ([Add, select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md)).
 *   **A change of a file the document reads opens the document again.** When a Mermaid file
     of a view changes on disk, the studio waits until its own text is saved, then opens the
     document again with the new file, and the history of undo starts over.
@@ -285,7 +285,7 @@ and a click on the canvas outlined it within 28 milliseconds, as Playwright meas
 
 *   [Open a document in the studio](open-a-document-in-the-studio.md): `serve`, the top bar,
     and the states of the canvas.
-*   [Select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md): the canvas as a tool,
+*   [Add, select, move, resize, turn, delete, copy, connect and type on the canvas](select-and-move-on-the-canvas.md): the canvas as a tool,
     and the code that follows it.
 *   [The studio](../../reference/studio.md): the code region, the save states, the keys and
     the key of the browser's storage.
@@ -297,6 +297,7 @@ and a click on the canvas outlined it within 28 milliseconds, as Playwright meas
 
 | Date | What changed |
 |---|---|
+| 2026-12-13 | How tea is made is drawn with the tool **Box**. |
 | 2026-12-13 | The code is hidden when a document opens, and **Code** shows it; a connector the canvas makes is an elbow. |
 | 2026-12-13 | Write what the canvas makes: How tea is made in XML, the spelling the canvas writes from the blank template. |
 | 2026-12-12 | The code is highlighted as XML or as YAML, by the spelling of the document ([decision record 39](../../architecture/decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

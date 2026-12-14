@@ -5,6 +5,8 @@
 // relation; for a box with neither, such as a drawing of the asset drawer, a text of its own.
 // A box whose words come from the states of a component is changed in the code.
 import type { Operation, Plan } from "@lonely-chart/contracts";
+import { textWidth } from "@lonely-chart/renderer-svg";
+import { appearanceAt, appearanceSize } from "@lonely-chart/visual-runtime";
 
 import type { Unmovable } from "./move.ts";
 import { pathOfKey, titleOf } from "./selection.ts";
@@ -75,6 +77,35 @@ export function textOperations(text: EditableText, value: string): Operation[] |
     return { refused: text.scope === "everywhere" ? "A thing of the model keeps a title. Type one, or press Escape." : "This box shows only its text. Type some, or press Escape." };
   }
   return [{ op: "set", path: text.path, value: { text: words } }];
+}
+
+/**
+ * The operations that widen a box of shape `text` to hold `value` at its full size, as a text of
+ * Excalidraw grows while it is typed: its width becomes {@link textWidth}, and its place moves
+ * left by half of what it gains, so it keeps its middle. None for any other box, for words that
+ * fit, or for a text whose place or size is not written as two numbers.
+ *
+ * @example
+ * grownText(plan, { path: "views/canvas/appearances/text/text", ... }, "A browser asks a server");
+ * // [set …/text/size [687, 80], set …/text/at [617, 142]]
+ */
+export function grownText(plan: Plan, text: EditableText, value: string): Operation[] {
+  const words = value.trim();
+  if (text.scope !== "view" || words === "" || !text.path.endsWith("/text")) return [];
+  const path = text.path.slice(0, -"/text".length);
+  const [, viewId, , name] = path.split("/");
+  const appearance = plan.views.find((each) => each.id === viewId)?.appearances.find((each) => each.name === name);
+  if (!appearance || appearance.properties["shape"] !== "text") return [];
+  const at = appearanceAt(appearance);
+  const size = appearanceSize(appearance);
+  if (!at || !size) return [];
+  const width = textWidth(words, size[1]);
+  if (width <= size[0]) return [];
+  const x = Math.round(at[0] - (width - size[0]) / 2);
+  return [
+    { op: "set", path: `${path}/size`, value: { source: `[${width}, ${size[1]}]` } },
+    { op: "set", path: `${path}/at`, value: { source: `[${x}, ${at[1]}]` } },
+  ];
 }
 
 /**
