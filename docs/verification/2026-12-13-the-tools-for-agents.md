@@ -48,7 +48,7 @@ What the session checked:
 |---|---|
 | `initialize` with `2025-11-25`, `2025-06-18`, `2024-11-05` | The same version answered |
 | `initialize` with `1999-01-01` | `2025-11-25` answered |
-| `tools/list` | `sweep`, `discover`, `flows`, `facts`, `validate`, `propose`, `build`; the last three not read-only |
+| `tools/list` | `sweep`, `discover`, `flows`, `facts`, `validate`, `propose`, `build`; `discover`, `propose` and `build` not read-only |
 | A line that is not JSON | Error `-32700`, `id` null |
 | `resources/list`, a tool `explore` | Errors `-32601` and `-32602` |
 | A path by `..`, an absolute path, a link out of the root, for every tool | Refused, nothing read or written |
