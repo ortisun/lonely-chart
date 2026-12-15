@@ -317,14 +317,23 @@ of JSON-RPC.
 | `` `generated/payment-platform.lcl.xml` is a generated layer, which `discover` rewrites. ... `` | `propose` on a generated layer | Propose the change in the author's document, under `overrides` |
 | `` The operations leave 1 error where the document has 0, so nothing was proposed. ... `` | The change breaks the document | Read the diagnostics that follow, and change the operations |
 | `` Operation 1 is refused: The document has no key `nowhere`. `` | An operation names nothing | Name an existing path; `validate` gives the document's identifiers |
+| `` Operation 1 holds text that looks like the canary of lonely-chart's sample repository, so nothing was proposed. ... `` | The summary or an operation holds a secret, such as one the agent read in the repository | Leave the secret out; no file was written |
 | `` `validate` takes no argument `strict`. It takes `document`. `` | An argument the tool does not know | Use the arguments the tool lists |
 | `` Name one `file`, one `symbol` or one `flow`, and only one. `` | `facts` with no subject or two | Name one |
 | `` The answer holds, at `/facts/1/name`, text that looks like a GitHub token. ... `` | A string of the answer looks like a secret | Remove the secret from the project |
 | `` There is no tool `explore`. `` (code `-32602`) | A tool the server does not offer | `explore` and `apply` are commands you run |
 
-`apply` refuses with status `1` a proposal whose document changed, or whose operations give
-another document with this version of lonely-chart, and with status `2` a proposal it cannot
-read:
+`apply` refuses with status `1` a proposal whose document changed, whose operations give
+another document with this version of lonely-chart, or whose summary or operations hold text
+that looks like a secret, a proposal written by some other means than `propose`. It then
+shows neither the summary nor the difference, and **Accept** in the studio refuses the same
+proposal with the same sentence:
+
+```text
+error: The proposal holds, in operation 1, text that looks like the canary of lonely-chart's sample repository. Nothing was written: applied, the secret would reach every plan, offline file and bundle built from `story.lcl.xml`. Ask the agent for a proposal without it.
+```
+
+It refuses with status `2` a proposal it cannot read:
 
 ```text
 error: `other/document-6c9b98a08948.json` is not in a folder `proposals`: `apply` reads its document from the folder that holds `proposals/`. Leave the proposal where the agent wrote it.
@@ -374,5 +383,6 @@ error: `other/document-6c9b98a08948.json` is not in a folder `proposals`: `apply
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | A proposal that holds a secret is refused by `propose`, `apply` and **Accept** ([the note](../../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)). |
 | 2026-12-14 | Accept a proposal in the studio. |
 | 2026-12-13 | First written, with `lonely-chart mcp` and `lonely-chart apply`. |

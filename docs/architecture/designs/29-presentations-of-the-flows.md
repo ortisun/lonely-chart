@@ -627,3 +627,15 @@ from a comment; nothing is kept without the person's acceptance.
     studio found that the floating tools of the canvas stood over every dialog, which the
     layer of a dialog now covers
     ([the note](../../verification/2026-12-14-accept-in-the-studio.md)).
+*   **Verification 6, the traps of the sample.** `apps/cli/tests/planted.rs` discovers two
+    copies of the sample, one with the instruction of `src/issuer.ts` blanked to spaces of
+    the same length so that no line or offset moves, and finds the layer, the facts, the
+    flows and the inventory the same byte for byte; then builds the plan, the offline file
+    that can be edited, the one for an audience and the bundle, and finds neither the canary
+    nor a word of the instruction in any. Writing it found that `propose` wrote a summary
+    that held the canary: the scan of the answer never saw it, since the answer does not
+    repeat the summary, and a secret in an operation was refused only after the file was
+    written. `propose` now scans the summary and every string of the operations before it
+    writes, and `apply` and **Accept** refuse a proposal that holds a secret, written by
+    other means, before they show it. A secret in an answer of a tool was already refused
+    ([the note](../../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)).

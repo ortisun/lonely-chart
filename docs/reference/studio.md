@@ -1101,6 +1101,7 @@ document, and shows those whose state is not `applied`.
 | **Accept** | On each proposal that is `ready`, while the save state is "Saved". "Accepting…" while `serve` answers, the others disabled. Then the sentence `serve` gives, such as "Applied the proposal to `document.lcl.xml`. Checked 1 file: no problems.", said politely, or its refusal in strong weight |
 | While an edit is not saved | "Accept is offered once your edits are saved, since a proposal applies to the file on disk." and no **Accept** |
 | A proposal that no longer applies | Its reason in place of the difference, such as "… changed since the proposal was written … Ask the agent for a new proposal over the document as it is now.", and no **Accept** |
+| A proposal that holds a secret | "The proposal holds, in operation 1, text that looks like … Nothing was written …" in place of the difference, by the check of `apply`, and no **Accept** |
 | **Close** | Closes the dialog and forgets the last sentence; Escape does the same |
 
 After **Accept**, the next read of the document finds the new text and the studio takes it as
@@ -1245,6 +1246,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The proposals of an agent: one that holds text that looks like a secret is refused, its difference not shown ([the note](../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)). |
 | 2026-12-14 | "The tools": the lock, Hand, Rectangle, Diamond, Ellipse, Line, Draw and the Eraser in Excalidraw's order and keys; Add a line and Add a line drawn by hand; Shift and Alt on a drag; the pad changes a box into a diamond too ([the note](../verification/2026-12-14-the-tools-of-drawing.md)). |
 | 2026-12-14 | "The connected copy", "The pad" and "The menu of the right button"; a port of 16 pixels holds an arrow, and a click on it adds a connected copy; Ctrl A selects all ([the note](../verification/2026-12-14-making-from-what-is-selected.md)). |
 | 2026-12-14 | "The main menu" and "The style panel", with the keys of the layers; a connector `curved` and fourteen arrowheads; the inspector folded when nothing is kept; a press near a connector selects it ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |

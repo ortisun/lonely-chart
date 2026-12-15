@@ -177,7 +177,16 @@ never written.
 | `dry_run` | boolean | No | Write nothing. Default false |
 
 It refuses a generated layer, operations that do not apply, and operations that leave more
-errors than the document has, with their diagnostics.
+errors than the document has, with their diagnostics. It refuses, before it writes anything,
+a summary or an operation that holds text that looks like a secret, by the scan that
+discovery runs, naming where and never the text:
+
+```text
+Operation 1 holds text that looks like the canary of lonely-chart's sample repository, so nothing was proposed. A proposal is read by people and applied into a story that others play: leave the secret out.
+```
+
+An agent steered by an instruction planted in a repository could otherwise carry a secret it
+read into a file that a person applies, and from there into every offline file of the story.
 
 | Key | Meaning |
 |---|---|
@@ -274,5 +283,6 @@ showed.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `propose` refuses a summary or an operation that holds a secret, before it writes ([the note](../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)). |
 | 2026-12-14 | **Accept** in the studio accepts a proposal by the same checks as `apply`. |
 | 2026-12-13 | First written, with `lonely-chart mcp` and the form of a proposal. |
