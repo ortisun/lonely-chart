@@ -27,6 +27,7 @@ const DOCUMENTS: Record<string, string> = {
   "cloud-icons": "tests/fixtures/valid/116-cloud-icons/document.lcl.xml",
   "diamond-and-a-line-drawn-by-hand": "tests/fixtures/valid/121-diamond-and-a-line-drawn-by-hand/document.lcl.xml",
   "connectors-bent-fixed-and-routed-around": "tests/fixtures/valid/123-connectors-bent-fixed-and-routed-around/document.lcl.xml",
+  "containers-lanes-and-a-lock": "tests/fixtures/valid/125-containers-lanes-and-a-lock/document.lcl.xml",
 };
 
 declare module "vitest" {
