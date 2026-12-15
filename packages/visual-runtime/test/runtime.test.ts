@@ -280,6 +280,25 @@ describe("where the words of a box stand", () => {
     const plain = frame.nodes.find((each) => each.key === second.entity);
     expect([plain?.line, plain?.fontSize]).toEqual([undefined, undefined]);
   });
+  test("an appearance takes its opacity as a fraction apart from how far it is shown, and a box its sharp edges", () => {
+    const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
+    const position = { story: "main", path: ["seven-layers"], timeMs: 1e9 };
+    const view = plan.views.find((each) => each.id === "stack") as Plan["views"][number];
+    const [first, second, third] = view.appearances.filter((each) => each.entity);
+    if (!first || !second || !third) throw new Error("The stack has no three boxes.");
+    Object.assign(first.properties, { opacity: 40, edges: "sharp" });
+    Object.assign(second.properties, { opacity: 0, shape: "diamond" });
+    Object.assign(third.properties, { opacity: 100, shape: "diamond", edges: "sharp" });
+    const frame = frameAt(new PlanIndex(plan), position);
+    const node = (key: string | null | undefined) => frame.nodes.find((each) => each.key === key);
+    // Drawn at 0, a box is still in the frame, revealed, for an editor to select.
+    expect(node(first.entity)).toMatchObject({ opacity: 1, alpha: 0.4, edges: "sharp" });
+    expect(node(second.entity)).toMatchObject({ opacity: 1, alpha: 0, edges: "round" });
+    expect(node(third.entity)).toMatchObject({ opacity: 1, edges: "sharp" });
+    expect(node(third.entity)?.alpha).toBeUndefined();
+    const plain = frame.nodes.find((each) => each.shape === "rectangle" && each.key !== first.entity);
+    expect([plain?.alpha, plain?.edges]).toEqual([undefined, undefined]);
+  });
 });
 
 describe("a frame for an editor", () => {

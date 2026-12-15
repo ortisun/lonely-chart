@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, DASH, DOTS, HANDLES, INSERT_HANDLE_OPACITY, ROUTE_HANDLE_PIXELS, routeHandles, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, portArrow, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
+import { CURSOR_GAP, DASH, DOTS, HANDLES, INSERT_HANDLE_OPACITY, ROUTE_HANDLE_PIXELS, routeHandles, roundDiamond, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, portArrow, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -318,6 +318,28 @@ describe("the SVG renderer", () => {
     expect(look("bare")[0]).not.toBe("");
     expect(look("line")).toEqual(["", "", ""]);
     expect(look("two-way")).toEqual(["", "url(#lc-arrow)", "url(#lc-arrow)"]);
+  });
+
+  test("draws a sharp box with square corners, a diamond of a canvas round, and multiplies the opacity a canvas writes", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(
+      frame([
+        { ...box("round", 0, []), x: 0, y: 0, width: 400, height: 200 },
+        { ...box("sharp", 0, []), x: 0, y: 300, width: 400, height: 200, edges: "sharp" },
+        { ...box("decision", 0, []), shape: "diamond", x: 600, y: 0, width: 400, height: 280, edges: "round", alpha: 0.4 },
+        { ...box("mermaid", 0, []), shape: "diamond", x: 600, y: 400, width: 400, height: 280 },
+      ]),
+    );
+    const at = (key: string) => element.querySelector(`[data-key="${key}"]`);
+    expect(at("round")?.querySelector("rect")?.getAttribute("rx")).toBe(String(theme.radius));
+    expect(at("sharp")?.querySelector("rect")?.hasAttribute("rx")).toBe(false);
+    expect(at("decision")?.querySelector("path")?.getAttribute("d")).toBe(roundDiamond(400, 280, theme.radius));
+    expect(at("decision")?.querySelector("path")?.getAttribute("d")).toContain(" Q 200 0 ");
+    expect(at("decision")?.getAttribute("opacity")).toBe("0.4");
+    // A diamond of a Mermaid file writes no edges, and keeps its sharp corners.
+    expect(at("mermaid")?.querySelector("path")?.getAttribute("d")).toBe("M 200 0 L 400 140 L 200 280 L 0 140 Z");
+    expect(at("mermaid")?.getAttribute("opacity")).toBe("1");
   });
 
   test("draws every tip of TIPS in the color of its line, hollow ones filled with the canvas and lines stroked only", () => {

@@ -83,6 +83,18 @@ export interface NodeFrame {
   /** From 0 to 1: how far it is revealed and faded. A node at 0 is not drawn. */
   readonly opacity: number;
   /**
+   * From 0 to 1: the `opacity` its canvas writes, in percent there, which the renderer
+   * multiplies with {@link NodeFrame.opacity}. Kept apart, so a thing drawn at 0 is still on
+   * the canvas and can be selected, as in Excalidraw. Absent at 100.
+   */
+  readonly alpha?: number;
+  /**
+   * The corners of a rectangle or a diamond of a canvas: a diamond of a canvas is `round`
+   * unless it writes `edges: sharp`, and a rectangle is round when this is absent. Absent for
+   * a box of a Mermaid file, which keeps its own corners, a diamond's sharp.
+   */
+  readonly edges?: "sharp" | "round";
+  /**
    * From 0 to 1: how far a spotlight that does not name it dims it. The renderer takes
    * `SPOTLIGHT_DIM` of the shape's opacity at 1, and draws the label in the muted color of
    * the theme, so that a dimmed label stays readable.
@@ -268,6 +280,7 @@ function between(from: NodeFrame, to: NodeFrame, p: number): NodeFrame {
       ? { lifeline: lerp(from.lifeline ?? 0, to.lifeline ?? 0, p) }
       : {}),
     opacity: lerp(from.opacity, to.opacity, p),
+    ...(from.alpha !== undefined || to.alpha !== undefined ? { alpha: lerp(from.alpha ?? 1, to.alpha ?? 1, p) } : {}),
     dimmed: lerp(from.dimmed, to.dimmed, p),
     focus: p < 0.5 ? from.focus : to.focus,
     labels,
@@ -365,6 +378,7 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
       stroke: text(appearance.properties["stroke"]) ?? null,
       strokeWidth: number(appearance.properties["stroke-width"]) ?? null,
       ...ends(appearance),
+      ...alphaOf(appearance),
     });
   }
   return nodes;
@@ -435,6 +449,30 @@ function aligned(appearance: Appearance): Pick<NodeFrame, "textAlign" | "vertica
     ...(across === "left" || across === "center" || across === "right" ? { textAlign: across } : {}),
     ...(down === "top" || down === "middle" || down === "bottom" ? { verticalAlign: down } : {}),
   };
+}
+
+/**
+ * The `opacity` a canvas writes, from 0 to 100 percent, as the fraction the renderer draws
+ * with; nothing when it is absent, 100 or not a number.
+ *
+ * @example
+ * alphaOf({ properties: { opacity: 40 } } as Appearance); // { alpha: 0.4 }
+ */
+function alphaOf(appearance: Appearance): Pick<NodeFrame, "alpha"> {
+  const percent = number(appearance.properties["opacity"]);
+  if (percent === undefined || percent === null || !Number.isFinite(percent) || percent >= 100) return {};
+  return { alpha: Math.max(0, percent) / 100 };
+}
+
+/**
+ * The corners of a rectangle or a diamond of a canvas, as Excalidraw draws them: a diamond is
+ * round unless it writes `edges: sharp`, and a rectangle, round already, says only that it is
+ * sharp. Nothing for another shape.
+ */
+function edgesOf(shape: string | null | undefined, edges: string | null | undefined): Pick<NodeFrame, "edges"> {
+  if (shape === "diamond") return { edges: edges === "sharp" ? "sharp" : "round" };
+  if ((shape === undefined || shape === null || shape === "rectangle") && edges === "sharp") return { edges: "sharp" };
+  return {};
 }
 
 /** The `line` and `font-size` a canvas writes on a box, each only when written and usable. */
@@ -522,6 +560,8 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
     ...(shape === "line" ? ends(appearance) : { ...aligned(appearance), ...boxStyle(appearance) }),
+    ...alphaOf(appearance),
+    ...edgesOf(asset ? "asset" : shape, text(properties["edges"])),
     ...(asset ? { asset: asset.id, drawing: asset.drawing, ...(asset.mark ? { productMark: asset.mark } : {}), ...(asset.badge ? { badge: asset.badge } : {}) } : {}),
   };
 }
