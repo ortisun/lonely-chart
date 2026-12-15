@@ -223,3 +223,4 @@ enters it when the tool is run.
 *   **Measured.** [The route of a connector: bends, fixed sides, an end moved, and a route around](../verification/2026-12-14-the-route-of-a-connector.md)
 *   **Measured.** [The style panel and the main menu](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)
 *   **Measured.** [The tools of drawing: Hand, Diamond, Ellipse, Line, Draw, the Eraser and the lock](../verification/2026-12-14-the-tools-of-drawing.md)
+*   **Measured.** [The traps of the sample reach no file, and a proposal holds no secret](../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)

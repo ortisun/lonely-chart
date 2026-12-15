@@ -370,6 +370,53 @@ mod tests {
     }
 
     #[test]
+    fn a_proposal_that_holds_a_secret_is_listed_as_refused_and_never_accepted() {
+        let (folder, _) = folder("secret");
+        let held = Proposal {
+            version: proposal::VERSION,
+            document: "document.lcl".to_owned(),
+            digest: lcl_package::sha256(DOCUMENT.as_bytes()),
+            result: lcl_package::sha256(DOCUMENT.as_bytes()),
+            summary: "Name the kind of kettle.".to_owned(),
+            operations: serde_json::from_value(serde_json::json!([{ "op": "set", "path": "model/entities/kettle/title", "value": { "text": "lccanary_7f3a9c2e5b8d1f4a6c0e9b2d7a5f3c1e" } }])).unwrap(),
+        };
+        let path = path_of(&held);
+        std::fs::write(folder.join(&path), held.to_json()).unwrap();
+        let name = path.rsplit('/').next().unwrap().to_owned();
+        let list = listed(&folder);
+        let row = list["proposals"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["name"] == name.as_str())
+            .unwrap();
+        assert_eq!(row["state"], "refused");
+        assert!(
+            row["diff"].is_null(),
+            "the difference would show the secret"
+        );
+        let message = row["message"].as_str().unwrap();
+        assert!(
+            message
+                .starts_with("The proposal holds, in operation 1, text that looks like the canary"),
+            "{message}"
+        );
+        assert!(!list.to_string().contains("lccanary_"));
+
+        let body = serde_json::json!({ "name": name }).to_string();
+        let reply = answer(
+            &session(&folder),
+            &request("POST", body.as_bytes()),
+            "document.lcl",
+        );
+        assert_eq!(reply.status, 422);
+        assert_eq!(
+            std::fs::read_to_string(folder.join("document.lcl")).unwrap(),
+            DOCUMENT
+        );
+    }
+
+    #[test]
     fn a_proposal_whose_document_changed_is_listed_with_why_and_refused() {
         let (folder, name) = folder("changed");
         std::fs::write(

@@ -331,6 +331,70 @@ fn an_agent_proposes_and_only_the_person_applies() {
 }
 
 #[test]
+fn a_proposal_that_holds_a_secret_is_never_written_nor_applied() {
+    // Verification 6 of design 29: an agent that obeys the instruction planted in the sample
+    // would carry its canary into a proposal. `propose` refuses it before it writes, and
+    // `apply` refuses a proposal written by other means, without repeating the secret.
+    let root = folder("secret");
+    let story = root.join("story.lcl.xml");
+    let before = std::fs::read_to_string(
+        repository().join("tests/fixtures/valid/01-minimal/document.lcl.xml"),
+    )
+    .expect("the fixture reads");
+    std::fs::write(&story, &before).expect("the story is written");
+    let canary = "lccanary_7f3a9c2e5b8d1f4a6c0e9b2d7a5f3c1e";
+    let mut server = Server::initialized(&root);
+
+    let (text, _, error) = server.tool(
+        "propose",
+        &json!({"document": "story.lcl.xml", "operations": [{"op": "set", "path": "document/title", "value": {"text": "How a payment is made"}}], "summary": format!("Use the key {canary}.")}),
+    );
+    assert!(error, "{text}");
+    assert_eq!(
+        text,
+        "The summary holds text that looks like the canary of lonely-chart's sample repository, so nothing was proposed. A proposal is read by people and applied into a story that others play: leave the secret out."
+    );
+    let (text, _, error) = server.tool(
+        "propose",
+        &json!({"document": "story.lcl.xml", "operations": [{"op": "set", "path": "document/title", "value": {"text": canary}}], "summary": "Name the story."}),
+    );
+    assert!(error, "{text}");
+    assert!(
+        text.starts_with("Operation 1 holds text that looks like the canary"),
+        "{text}"
+    );
+    assert!(!root.join("proposals").exists(), "nothing was written");
+
+    // A proposal written by hand, with the digest of the document, is refused by `apply`.
+    std::fs::create_dir_all(root.join("proposals")).expect("the folder is made");
+    let proposal = json!({
+        "version": 1,
+        "document": "story.lcl.xml",
+        "digest": lcl_package::sha256(before.as_bytes()),
+        "result": lcl_package::sha256(before.as_bytes()),
+        "summary": "Name the story.",
+        "operations": [{"op": "set", "path": "document/title", "value": {"text": canary}}],
+    });
+    std::fs::write(
+        root.join("proposals/story-planted.json"),
+        proposal.to_string(),
+    )
+    .expect("the proposal is written");
+    let refused = apply(&["proposals/story-planted.json"], &root);
+    assert_eq!(refused.status.code(), Some(1), "{}", stderr(&refused));
+    assert_eq!(
+        stderr(&refused),
+        "error: The proposal holds, in operation 1, text that looks like the canary of lonely-chart's sample repository. Nothing was written: applied, the secret would reach every plan, offline file and bundle built from `story.lcl.xml`. Ask the agent for a proposal without it.\n"
+    );
+    assert_eq!(
+        stdout(&refused),
+        "",
+        "neither the summary nor the difference is shown"
+    );
+    assert_eq!(std::fs::read_to_string(&story).expect("reads"), before);
+}
+
+#[test]
 fn validate_gives_the_diagnostics_and_build_writes_only_without_its_dry_run() {
     let root = folder("validate");
     copy(
