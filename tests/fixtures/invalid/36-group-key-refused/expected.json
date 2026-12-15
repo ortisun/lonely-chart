@@ -1,5 +1,5 @@
 {
-  "summary": "A group takes its place and its size from its members, and its frame is a rectangle, so a key of a shown appearance such as `at`, and a shape other than `rectangle`, are errors.",
+  "summary": "A group takes its place and its size from its members, and its frame is a rectangle, so a key of a shown appearance such as `rotate`, and a shape other than `rectangle`, are errors.",
   "xsd": "accepts",
   "diagnostics": [
     {
@@ -24,7 +24,7 @@
     {
       "code": "LCL-S013",
       "severity": "error",
-      "message": "A group takes its place and its size from its members, so it has no `at`. Remove the key, or give it to the members.",
+      "message": "A group takes its place and its size from its members, so it has no `rotate`. Remove the key, or give it to the members.",
       "span": {
         "start": {
           "line": 21,
@@ -32,9 +32,9 @@
         },
         "end": {
           "line": 21,
-          "column": 79
+          "column": 83
         },
-        "text": "at"
+        "text": "rotate"
       }
     }
   ]

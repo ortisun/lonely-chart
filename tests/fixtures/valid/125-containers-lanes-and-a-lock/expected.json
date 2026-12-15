@@ -1,0 +1,4 @@
+{
+  "summary": "A group with its own `at` and `size` is a container, drawn where it is written with its `text` as its title, and a container may hold containers, as lanes; `locked` on an appearance keeps the studio from selecting it on the canvas.",
+  "diagnostics": []
+}
