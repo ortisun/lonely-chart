@@ -560,6 +560,9 @@
     <xs:attribute name="line" type="lcl:LineChoice" use="optional"/>
     <xs:attribute name="head" type="lcl:HeadChoice" use="optional"/>
     <xs:attribute name="tail" type="lcl:TailChoice" use="optional"/>
+    <xs:attribute name="via" type="lcl:Bends" use="optional"/>
+    <xs:attribute name="from-side" type="lcl:FromSideChoice" use="optional"/>
+    <xs:attribute name="to-side" type="lcl:ToSideChoice" use="optional"/>
   </xs:complexType>
 
   <xs:complexType name="MermaidView">
@@ -847,6 +850,15 @@
     </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:pattern value="-?[0-9]+(\.[0-9]+)?deg"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Bends">
+    <xs:annotation>
+      <xs:documentation>The bends of a connector, each `x,y` of two numbers, separated by white space, as SVG writes them: `600,200 600,420`. One point or more.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\s*-?[0-9]+(\.[0-9]+)?\s*,\s*-?[0-9]+(\.[0-9]+)?(\s+-?[0-9]+(\.[0-9]+)?\s*,\s*-?[0-9]+(\.[0-9]+)?)*\s*"/>
     </xs:restriction>
   </xs:simpleType>
 
@@ -1240,6 +1252,30 @@
       <xs:enumeration value="crowfoot-one-or-many"/>
       <xs:enumeration value="cross"/>
       <xs:enumeration value="none"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="FromSideChoice">
+    <xs:annotation>
+      <xs:documentation>One of `top`, `right`, `bottom`, `left`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="top"/>
+      <xs:enumeration value="right"/>
+      <xs:enumeration value="bottom"/>
+      <xs:enumeration value="left"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ToSideChoice">
+    <xs:annotation>
+      <xs:documentation>One of `top`, `right`, `bottom`, `left`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="top"/>
+      <xs:enumeration value="right"/>
+      <xs:enumeration value="bottom"/>
+      <xs:enumeration value="left"/>
     </xs:restriction>
   </xs:simpleType>
 

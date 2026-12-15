@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, DASH, DOTS, HANDLES, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, portArrow, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
+import { CURSOR_GAP, DASH, DOTS, HANDLES, INSERT_HANDLE_OPACITY, ROUTE_HANDLE_PIXELS, routeHandles, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, portArrow, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, fitted, labelSize, textWidth, themeFromTokens, wordsAt } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -235,6 +235,32 @@ describe("the SVG renderer", () => {
     renderer.setHandles(null);
     renderer.render(frame([box("a", 100), box("b", 600)]));
     expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(0);
+  });
+
+  test("draws the handles of the route of a connector: its ends, its bends, and one halfway between each two that adds a bend", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.setViewport(960, 540);
+    const wire: NodeFrame = { ...box("w", 0), shape: "connector", x: 0, y: 0, width: 0, height: 0, points: [[100, 300], [500, 300], [500, 700], [900, 700]], bends: [[500, 300]] };
+    expect(routeHandles(wire)).toEqual({ ends: [[100, 300], [900, 700]], bends: [[500, 300]], inserts: [[300, 300], [500, 700]] });
+    // Without bends, one handle in the middle of the line drawn.
+    expect(routeHandles({ points: [[0, 0], [100, 0], [100, 100]] }).inserts).toEqual([[100, 0]]);
+    renderer.setSelection(["w"]);
+    renderer.setHandles("w", { route: true });
+    renderer.render(frame([box("a", 100), wire]));
+    const dots = (mark: string) => [...element.querySelectorAll<SVGCircleElement>(`[data-handles] circle[data-${mark}]`)].filter((_, at) => at % 2 === 1);
+    expect(dots("end").map((each) => [each.dataset["end"], each.getAttribute("cx"), each.getAttribute("cy")])).toEqual([["from", "100", "300"], ["to", "900", "700"]]);
+    expect(dots("bend").map((each) => [each.dataset["bend"], each.getAttribute("cx"), each.getAttribute("fill")])).toEqual([["0", "500", theme.selection]]);
+    expect(dots("insert").map((each) => [each.dataset["insert"], each.getAttribute("cx"), each.getAttribute("cy"), each.getAttribute("opacity")])).toEqual([["0", "300", "300", String(INSERT_HANDLE_OPACITY)], ["1", "500", "700", String(INSERT_HANDLE_OPACITY)]]);
+    // A dot of 10 pixels is 20 units across; its target, 24 pixels, 48.
+    expect(dots("end")[0]?.getAttribute("r")).toBe(String(ROUTE_HANDLE_PIXELS));
+    expect(element.querySelector("[data-handles] circle[data-end]")?.getAttribute("r")).toBe("24");
+    expect(dots("end")[0]?.getAttribute("fill")).toBe(theme.canvas);
+    expect(element.querySelector("[data-handles] circle[data-end] title")?.textContent).toBe("Start");
+    // Without the route asked for, a connector shows none.
+    renderer.setHandles("w", { resize: true, rotate: true });
+    renderer.render(frame([box("a", 100), wire]));
+    expect(element.querySelectorAll("[data-handles] circle")).toHaveLength(0);
   });
 
   test("draws a ghost faint and marked, and gives a drawing of lines a target over its whole box", () => {

@@ -523,6 +523,66 @@ error[LCL-S006]: `points` takes points `x,y x,y ...`, two numbers each and two p
 In the studio, the tools Diamond and Draw write these keys
 ([Draw with the tools](../studio/select-and-move-on-the-canvas.md#draw-with-the-tools)).
 
+## Bend a connector, fix its sides, and route it around
+
+A connector leaves and enters its two boxes where its route chooses: a straight one on their
+outlines, an elbow on the sides that face each other. Three keys of its appearance change
+that, as an edge of draw.io takes waypoints and fixed points:
+
+| Key | Values | What it does |
+|---|---|---|
+| `via` | Bends, each `x,y` in units of the scene, separated by spaces; in YAML `[[x, y], ...]`. One or more | The connector passes through each bend in turn. A straight one runs from bend to bend; an elbow joins each two points with one turn |
+| `from-side` | `top`, `right`, `bottom`, `left` | The connector leaves the middle of that side of the box it starts from |
+| `to-side` | `top`, `right`, `bottom`, `left` | The connector enters the middle of that side of the box it ends on |
+
+An elbow with no bends that would cross another box of its view goes around it instead. It
+keeps 24 units from every box, runs 24 units straight out of the side it leaves, and takes the
+way of least length, each turn counting as 60 units of length. A box that overlaps one of its two ends,
+such as a frame drawn around them, is not gone around. An elbow with bends leaves and enters
+the sides whose route is shortest with the fewest turns, never one that turns back on itself
+or crosses a box.
+
+Fixture 123 puts a firewall between a client and a server, and a monitor above them:
+
+```xml
+<appearance relation="request" connector="elbow"/>
+<appearance relation="reply" connector="elbow" line="dashed" from-side="bottom" to-side="bottom"/>
+<appearance relation="watches" line="dotted" via="1600,180"/>
+```
+
+```bash
+lonely-chart build network
+```
+
+```text
+Wrote `network/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+From that run on 2026-12-14, the plan keeps each key as written:
+`{"connector": "elbow", "line": "dashed", "from-side": "bottom", "to-side": "bottom"}` for the
+reply, and `{"line": "dotted", "via": [[1600, 180]]}` for the watch. The player draws the
+request over the firewall, from the right side of the client to the left side of the server,
+24 units above the firewall; the reply under it, from the bottom of the server to the bottom of
+the client; and the watch from the monitor across to its bend above the server, then down:
+
+![The player at the end of the scene in the light theme: Client, a pale vermilion Firewall and Server in a row, Monitor above; the request leaves Client to the right, rises over Firewall and drops into Server; the dashed reply leaves the bottom of Server, runs under Firewall and enters the bottom of Client; the dotted watch runs from Monitor across to above Server and down into it](../../assets/language/connectors-bent-fixed-and-routed-around-light.jpg)
+
+A bend of one number has no place, so the compiler refuses it, with the form it expects, and
+so does the XSD:
+
+```text
+error[LCL-S006]: `via` takes bends `x,y ...`, two numbers each and one point or more, and `1600,180 40` is not one.
+  --> bend/document.lcl.xml:29:59
+   |
+29 |         <appearance relation="watches" line="dotted" via="1600,180 40"/>
+   |                                                           ^^^^^^^^^^^
+```
+
+The three keys belong to a connector: the inspector of a box does not offer them. In the
+studio, the handles of a connector selected write them
+([Change the route of a connector](../studio/select-and-move-on-the-canvas.md#change-the-route-of-a-connector)).
+
 ## Place the words of a box
 
 A box of a canvas view takes two keys that say where its words stand, as the text
@@ -633,6 +693,14 @@ kept.
 *   **Automatic layout does not lay out a group as one box**, and a box with `at` does not
     steer the others, so a laid-out box may meet it, and a connector to it may cross a box
     ([design 8, build step 3](../../architecture/designs/08-automatic-layout.md#4-build-steps)).
+*   **Only an elbow goes around.** A straight connector runs through what stands in its way,
+    as a straight arrow of Excalidraw does, and a connector with bends goes where its bends
+    put it, its sides chosen to keep it out of the boxes it can.
+*   **A fixed side is fixed at its middle.** An end fixed to a side leaves or enters the
+    middle of that side, not another point of it.
+*   **The route of automatic layout comes first.** A connector of a laid-out view keeps the
+    route the layout gave it while both its boxes stand where the layout put them, and that
+    route may cross a box; `via`, `from-side` or `to-side` replace it.
 *   **`LCL-L002` is given only after a transition.** At the start of a scene the camera may
     come from the scene before, on one path and not another, so the compiler does not warn
     there.
@@ -642,6 +710,11 @@ kept.
 Laying out and routing 50 boxes and 80 relations adds a median of 0.45 milliseconds to a
 compile in WebAssembly, and 200 boxes add 2.9 milliseconds, measured on 2026-12-12
 ([connector routing](../../verification/2026-12-12-connector-routing.md)).
+
+On 2026-12-14, a route around the boxes of a view, searched again and not remembered, took a
+median of 0.30 milliseconds among 10 boxes, 1.16 among 40 and 3.71 among 100, in Node.js on an
+Apple M3 Max; a route already found is remembered, so a frame that moves nothing searches
+none ([the route of a connector](../../verification/2026-12-14-the-route-of-a-connector.md)).
 
 Writing the plan of a document of 1,000 entities takes a median of 0.32 milliseconds, and
 the plan is 364,113 bytes, 10,652 with gzip. The plans of the 12 valid fixtures and of the
@@ -660,6 +733,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "Bend a connector, fix its sides, and route it around": the keys `via`, `from-side` and `to-side`, and an elbow that goes around the boxes in its way, with fixtures 123 and 124 ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |
 | 2026-12-14 | "Draw a decision and a line by hand": the shape `diamond` and the `points` of a line, with fixtures 121 and 122. |
 | 2026-12-14 | The pale fills of the theme; the stroke of a text colors its words; a connector `curved`; fourteen arrowheads in the color of the line; a box dashed or dotted, with a `font-size`, with fixture 120 ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-13 | "Place the words of a box": `text-align` and `vertical-align`, with fixture 119. |

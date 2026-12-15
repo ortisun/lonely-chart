@@ -250,8 +250,9 @@ sets the basic keys first ([design 2](../architecture/designs/02-the-studio-and-
     `id`, `members`, `shape`, `fill`, `stroke` and `stroke-width`. Its `part` is `group`.
 *   **An appearance of a relation is a connector** and takes only the keys of its style and
     its relation, in the order a style bar shows them: `relation`, `connector`, `line`,
-    `head`, `tail`, `stroke` and `stroke-width`, the first five after `relation` basic. Its
-    `part` is `connector`.
+    `head`, `tail`, `stroke`, `stroke-width`, `via`, `from-side` and `to-side`, the first
+    five after `relation` basic. Its `part` is `connector`. A box is not offered the last
+    three, which only a connector takes.
 *   **An action is described under its name**: `stories/main/scenes/down-the-sender/actions/#3/move`
     gives the keys of `move`, each basic. An action written short, `<reveal target="message"/>`
     or `reveal: message`, gives its target as the value and no value for its other keys.
@@ -620,7 +621,7 @@ an editable offline file carries under `sets`.
 | Key | Type | Meaning |
 |---|---|---|
 | `name` | string | The key, as it is written, such as `stroke-width` |
-| `kind` | string | The type of its value in one word: `text`, `identifier`, `name`, `reference`, `qualified`, `version`, `number`, `length`, `duration`, `angle`, `color`, `boolean`, `path`, `expression`, `number-or-expression`, `point`, `size`, `region`, `range`, `choice`, `targets`, `list`, `object`, `action`, `extensions`, `repository-path`, `revision`, `lines`, `operation`, `url`, `symbol` or `test-names` |
+| `kind` | string | The type of its value in one word: `text`, `identifier`, `name`, `reference`, `qualified`, `version`, `number`, `length`, `duration`, `angle`, `color`, `boolean`, `path`, `expression`, `number-or-expression`, `point`, `points`, `bends`, `size`, `region`, `range`, `choice`, `targets`, `list`, `object`, `action`, `extensions`, `repository-path`, `revision`, `lines`, `operation`, `url`, `symbol` or `test-names` |
 | `choices` | list of strings | The words a `choice` takes, such as `rectangle`, `ellipse`, `diamond`, `text` and `line` for `shape`; empty for any other kind |
 | `required` | boolean | Whether the part needs it |
 | `basic` | boolean | Whether it is one of the few keys that matter first; every key of an action is |
@@ -767,6 +768,7 @@ After a change to the answers, write the schema again with
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | A connector is offered `via`, `from-side` and `to-side`, the type `bends`, and a box is not. |
 | 2026-12-14 | The shapes `describe` offers include `diamond`, and the others of an appearance `points`. |
 | 2026-12-14 | `assetCatalog`, `assetDrawings` and `assetImports`, with the export `lcl_asset_imports`; the sets with their drawings are read from the module once until a set is given ([the note](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)). |
 | 2026-12-13 | The basic keys of a box add `text-align` and `vertical-align`, after `text`. |

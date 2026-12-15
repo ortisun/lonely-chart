@@ -279,7 +279,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     with Alt and a move on one axis with Shift, built on 2026-12-14 with the shape `diamond`
     and the `points` of a line in the language
     ([the note](../verification/2026-12-14-the-tools-of-drawing.md)); (4) arrows bound to their boxes, with labels,
-    bends and fixed points; (5) zoom and undo in a corner, a minimap, find, the keys and the
+    bends and fixed points, built on 2026-12-14 with the keys `via`, `from-side` and
+    `to-side`, ends dragged to another box, and an elbow that goes around the boxes in its
+    way ([the note](../verification/2026-12-14-the-route-of-a-connector.md)); (5) zoom and undo in a corner, a minimap, find, the keys and the
     command palette; (6) containers, lanes, locks, layers and a space tool; (7) a library and
     a shape replaced in place; (8) export of a selection, a mode to view and a mode without
     panels.
@@ -573,6 +575,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The fourth wave, the route of a connector, is built: bends, fixed sides, an end moved to another box, and an elbow that goes around. |
 | 2026-12-14 | The planted instruction and the canary of the sample are tested end to end, and a proposal that holds a secret is refused ([the note](../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)). |
 | 2026-12-14 | The third wave, the tools of drawing, is built: Hand, Diamond, Ellipse, Line, Draw, the Eraser, the lock, Alt and Shift on a drag. |
 | 2026-12-14 | The second wave, making from what is selected, is built: the connected copy, the pad and the menu of the right button. |

@@ -76,7 +76,7 @@ pub(crate) fn spelling(name: &str, ty: &Type) -> Spelling {
         Type::Point | Type::Size | Type::Region | Type::Range | Type::Lines => {
             Spelling::Attribute(Split::Commas)
         }
-        Type::Points => Spelling::Attribute(Split::Pairs),
+        Type::Points | Type::Bends => Spelling::Attribute(Split::Pairs),
         Type::Extensions => Spelling::Extensions,
         _ => Spelling::Attribute(Split::One),
     }

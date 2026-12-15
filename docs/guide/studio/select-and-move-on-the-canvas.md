@@ -1,12 +1,12 @@
 ---
-title: "Add, select, move, resize, turn, delete, copy, connect and type on the canvas"
+title: "Add, select, move, resize, turn, delete, copy, connect, route and type on the canvas"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Add boxes with the tools or from a box, select, drag, resize, turn, delete, copy, group, connect and style them, use the menus, type and place their words, and undo."
+summary: "Add boxes with the tools or from a box, select, drag, resize, turn, delete, copy, group, connect and style them, bend and reconnect connectors, use the menus, type and place their words, and undo."
 ---
 
-# Add, select, move, resize, turn, delete, copy, connect and type on the canvas
+# Add, select, move, resize, turn, delete, copy, connect, route and type on the canvas
 
 The studio's canvas is a tool, not only a picture: you add boxes, arrows and texts with the
 tools over it, select boxes on it, move them,
@@ -428,6 +428,63 @@ The reveal that named `rectangle` names its entity now, by the same word, so the
 unchanged. A box whose name a thing of the model already has is refused, with "The model
 already has a thing named ... Give this box another name in the code to connect it."
 
+## Change the route of a connector
+
+Click a connector to select it: a round handle stands on each of its ends, a filled one on
+each of its bends, and a fainter, smaller one halfway along the line between each two of
+those, as Excalidraw shows the points of an arrow selected. Each handle answers the pointer
+in a circle of 24 pixels.
+
+| Drag or click | What it does | What the document gains |
+|---|---|---|
+| The handle between two points | Adds a bend where it is let go, snapped level with the point before or after it within 8 pixels | `via="x,y"` on the connector, the bends in order |
+| A bend | Moves it, snapped the same way | The bend's new `x,y` in `via` |
+| A bend, twice | Removes it | `via` without it; no `via` when none is left |
+| An end, onto another box | Joins the connector to that box; the relation of the model joins its thing | The relation's `from` or `to` |
+| An end, within 20 pixels of the middle of a side of a box | Fixes the end to that side, as a fixed point of draw.io. While an end is dragged, the box under it shows its four ports, which stand at those points | `from-side` or `to-side` |
+| An end, further inside a box | Frees the end: the route chooses the side | No `from-side` or `to-side` |
+
+The route redraws under the pointer during the drag, and stays drawn after the release while
+the edit is written. **Ctrl Z** undoes the drag in one step. An elbow that would cross
+another box of the view goes around it, without a bend
+([how a route goes around](../language/build-a-plan.md#bend-a-connector-fix-its-sides-and-route-it-around)).
+The inspector shows the same three keys under **Advanced**, where the keyboard reaches them.
+
+On 2026-12-14, a session in Google Chrome opened fixture 123, a firewall between a client and
+a server. The request, an elbow from the client to the server, went over the firewall by
+itself; selected, it showed its two ends and one handle in the middle:
+
+![The request selected: it leaves Client to the right, rises over the pale vermilion Firewall, runs along its top and drops into Server; a round handle on each end and a faint one in the middle of the top run; the dashed reply runs under Firewall](../../assets/studio/route-handles-light.jpg)
+
+The middle handle, dragged down under the firewall to 960, 860 and let go, wrote
+`<appearance relation="request" connector="elbow" via="960,860"/>`, and the status line said
+"Added a bend to request.". The elbow now leaves the bottom of the client, runs under the
+firewall through the bend, and enters the bottom of the server:
+
+![The request with one bend under Firewall: it leaves the bottom of Client, runs down and across under Firewall through a filled handle, and rises into the bottom of Server; faint handles halfway on each side of the bend](../../assets/studio/route-bend-light.jpg)
+
+A double click on the bend wrote the connector back without `via`. Then the start of the
+reply, dragged from the bottom of the server onto the middle of the right side of the
+monitor, showed the monitor's ports and the route from there while the pointer moved:
+
+![The start of the reply dragged onto Monitor: Monitor is outlined thickly with its four ports, and the dashed reply already runs from the middle of its right side down beside Firewall and under it into the bottom of Client](../../assets/studio/route-end-light.jpg)
+
+The release changed two lines, and said "Connected the start of reply to Monitor at the middle
+of its right side.":
+
+```xml
+<relation id="reply" from="monitor" to="client" label="reply"/>
+<appearance relation="reply" connector="elbow" line="dashed" from-side="right" to-side="bottom"/>
+```
+
+**Ctrl Z** put both back as they were. The end of a connector moves only onto a box:
+
+| What you tried | What is said |
+|---|---|
+| Drop an end on the empty canvas | "An end of a connector stays on a box. Drop it on a box to connect it there." |
+| Drop an end on the box at its other end | "A connector does not join a box to itself. Drop the end on another box." |
+| Select a connector of a Mermaid view | It shows no handles: its route comes from its file |
+
 ## Make from what is selected
 
 Three ways make the next box from the one you have, as draw.io and the BPMN modelers do:
@@ -639,7 +696,7 @@ nothing moves, and the status line read by screen readers says why:
 
 | What you tried | What is said | What to do |
 |---|---|---|
-| Drag a connector | "A connector follows the boxes it joins. Move one of them." | Move a box it joins |
+| Drag a connector | "A connector follows the boxes it joins. Move one of them." | Move a box it joins, or select the connector and drag a handle of its route |
 | Drag a part of a view drawn from a Mermaid file | "A view of kind mermaid places its parts from its source. Change the source to move them." | Edit the `.mmd` file; its layout places the parts |
 | Drag a box at a moment while a `move` of it goes on | "It is moving at this moment. Choose the moment after its move to change where it goes." | Choose the moment after that move in **In this scene**, or the end of the scene |
 | Drag a box that a `move` places with other things, or through its group | "A move of this scene takes it with other things. Change the `to` of that move in the code." | Change that `to` in the code, or split the move |
@@ -668,9 +725,13 @@ compiler's reason, and the code is unchanged.
 *   **Whole scene units.** A move is rounded to whole units of the scene, a turn to whole
     degrees.
 *   **A turned box is resized in the code.** Its square handles come back at 0 degrees.
-*   **A connector takes its route from its boxes.** An elbow leaves and reaches the sides
-    that face each other, and turns halfway between them; its bends are not dragged by
-    hand.
+*   **A connector turns once between two of its points.** An elbow joins each two of its
+    ends and bends with one turn, so a bend sets where the line turns; a segment of an
+    elbow is not dragged alone, as in Excalidraw, but by the handle beside it, which adds a
+    bend.
+*   **An end moved joins the relation.** The relation of the model takes the box an end is
+    dropped on, in every view that draws it; a view that does not show that box no longer
+    draws the connector.
 *   **A selection by area takes what is wholly inside.** A box the rectangle only crosses
     stays out, as in draw.io.
 *   **A link of a Mermaid view has the style of its file.** `line`, `head` and `tail` style
@@ -733,7 +794,11 @@ the menu of the right button opened 3.7 milliseconds after the press (median of 
 ([making from what is selected](../../verification/2026-12-14-making-from-what-is-selected.md)).
 A third used every tool of the toolbar, the lock, Alt and Shift on a drag; a line drawn by
 hand reached the canvas 21.6 milliseconds after the release (median of 10)
-([the tools of drawing](../../verification/2026-12-14-the-tools-of-drawing.md)).
+([the tools of drawing](../../verification/2026-12-14-the-tools-of-drawing.md)). A fourth
+added, moved and removed a bend, fixed and moved an end, and undid it; the code showed a bend
+moved 13.4 milliseconds after the release (median of 10), and no frame between the release
+and the edit drew the route back where it was
+([the route of a connector](../../verification/2026-12-14-the-route-of-a-connector.md)).
 
 ## Related pages
 
@@ -748,6 +813,7 @@ hand reached the canvas 21.6 milliseconds after the release (median of 10)
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "Change the route of a connector": the handles of its ends and bends, a bend added, moved and removed, an end fixed to a side or moved to another box; an elbow goes around the boxes in its way ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |
 | 2026-12-14 | "Draw with the tools": Hand, Diamond, Ellipse, Line, Draw and the Eraser, the lock, Excalidraw's keys, Shift for a square and a level line, Alt to copy and Shift to keep one axis on a drag ([the note](../../verification/2026-12-14-the-tools-of-drawing.md)). |
 | 2026-12-14 | "Make from what is selected": a click on a port adds a connected copy, the pad of the box selected, the menu of the right button, and Ctrl A ([the note](../../verification/2026-12-14-making-from-what-is-selected.md)). |
 | 2026-12-14 | "Style what is selected", from the style panel, in place of "Style a connector" from the inspector, with arrow types, fourteen arrowheads and the keys of the layers; "Use the main menu"; the inspector opens folded ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |

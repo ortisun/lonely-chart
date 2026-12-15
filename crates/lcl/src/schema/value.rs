@@ -256,6 +256,7 @@ pub(crate) fn example(ty: &Type, syntax: Syntax) -> Option<&'static str> {
         Type::Range => pick("[0, 100]", "0, 100"),
         Type::Lines => pick("[12, 40]", "12, 40"),
         Type::Points => pick("[[0, 0], [12, 4], [30, 9]]", "0,0 12,4 30,9"),
+        Type::Bends => pick("[[600, 200]]", "600,200"),
         Type::Targets => pick("[application, message]", "application message"),
         Type::List(Type::Reference | Type::Identifier | Type::Name) => {
             pick("[web, database]", "web database")
@@ -317,6 +318,7 @@ mod tests {
             "[[0, 0], [12, 4], [30, 9]]",
             "0,0 12,4 30,9",
         ),
+        ("via", Type::Bends, "[[600, 200]]", "600,200"),
         (
             "target",
             Type::Targets,

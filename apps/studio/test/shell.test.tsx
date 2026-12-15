@@ -1339,6 +1339,41 @@ describe("the move", () => {
     expect(host.querySelector(".studio-stage svg")?.getAttribute("viewBox")).not.toBe(viewBox);
   });
 
+  test("a connector selected shows the handles of its route: the one between its ends adds a bend, and a double click on a bend removes it", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const code = () => codeView().state.doc.toString();
+    const at = { bubbles: true, pointerId: 1, button: 0, clientX: 300, clientY: 200 };
+    await act(async () => {
+      const wire = host.querySelector("[data-key='sends-to']");
+      wire?.dispatchEvent(new PointerEvent("pointerdown", at));
+      wire?.dispatchEvent(new PointerEvent("pointerup", at));
+    });
+    await settle();
+    expect(host.querySelectorAll("[data-handles] circle[data-end]")).toHaveLength(4);
+    expect(host.querySelectorAll("[data-handles] circle[data-insert]")).toHaveLength(2);
+    expect(host.querySelector("[data-handles] circle[data-bend]")).toBeNull();
+    // The handle halfway along the connector, dragged 100 pixels down, is a bend.
+    await act(async () => {
+      const insert = host.querySelector("[data-handles] circle[data-insert='0']");
+      insert?.dispatchEvent(new PointerEvent("pointerdown", at));
+      insert?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientY: 300 }));
+      insert?.dispatchEvent(new PointerEvent("pointerup", { ...at, clientY: 300 }));
+    });
+    await settle();
+    expect(code()).toMatch(/\{relation: sends-to, [^}]*via: \[\[-?\d+, -?\d+\]\]\}/);
+    expect(said()).toBe("Added a bend to sends a message.");
+    expect(host.querySelectorAll("[data-handles] circle[data-bend]")).toHaveLength(2);
+    // A double click on the bend takes it away, and the connector writes no bends.
+    await act(async () => {
+      host.querySelector("[data-handles] circle[data-bend='0']")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 300, clientY: 300 }));
+    });
+    await settle();
+    expect(code()).not.toContain("via:");
+    expect(said()).toBe("Removed bend 1 of sends a message.");
+  });
+
   test("T, Escape and the numbers choose the tools, Q keeps the tool, and Enter puts a text in the middle", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);

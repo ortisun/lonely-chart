@@ -265,8 +265,9 @@ impl<'a> Checker<'a> {
                 "relation" => {
                     "An asset is drawn in a box, and a relation is drawn as a line between two. Draw the asset as an appearance of its own, with its own `id`."
                 }
-                "from" | "to" | "connector" | "line" | "head" | "tail" => {
-                    "An asset is drawn in a box, so it has no `from`, `to`, `connector`, `line`, `head` or `tail`. Give it `at` and `size`."
+                "from" | "to" | "connector" | "line" | "head" | "tail" | "via" | "from-side"
+                | "to-side" => {
+                    "An asset is drawn in a box, so it has no `from`, `to`, `connector`, `line`, `head`, `tail`, `via`, `from-side` or `to-side`. Give it `at` and `size`."
                 }
                 "fill" => {
                     "The drawing of an asset decides what it fills, so it has no `fill`. Use `stroke` for its color."
@@ -472,7 +473,8 @@ impl<'a> Checker<'a> {
                     self.spelled("a range `[lowest, highest]`", "a range `lowest, highest`");
                 self.tuple(node, field, 2, expected, is_number);
             }
-            Type::Points => self.points(node, field),
+            Type::Points => self.points(node, field, 2),
+            Type::Bends => self.points(node, field, 1),
             Type::Choice(words) => self.choice(node, field, words),
             Type::Targets => match &node.kind {
                 NodeKind::Sequence { items, .. } => {
@@ -684,9 +686,11 @@ impl<'a> Checker<'a> {
     }
 
     /// Checks the `points` of a line drawn by hand: two points or more, each two numbers.
-    fn points(&mut self, node: &Node, field: Field<'_>) {
+    /// Checks a list of points `[x, y]` of two numbers each, at least `least` of them: the
+    /// points of a line drawn by hand, or the bends of a connector.
+    fn points(&mut self, node: &Node, field: Field<'_>, least: usize) {
         let fits = node.items().is_some_and(|points| {
-            points.len() >= 2
+            points.len() >= least
                 && points.iter().all(|point| {
                     point.items().is_some_and(|numbers| {
                         numbers.len() == 2
@@ -699,10 +703,17 @@ impl<'a> Checker<'a> {
                 })
         });
         if !fits {
-            let expected = self.spelled(
-                "points `[[x, y], [x, y], ...]`, two numbers each and two points or more",
-                "points `x,y x,y ...`, two numbers each and two points or more",
-            );
+            let expected = if least >= 2 {
+                self.spelled(
+                    "points `[[x, y], [x, y], ...]`, two numbers each and two points or more",
+                    "points `x,y x,y ...`, two numbers each and two points or more",
+                )
+            } else {
+                self.spelled(
+                    "bends `[[x, y], ...]`, two numbers each and one point or more",
+                    "bends `x,y ...`, two numbers each and one point or more",
+                )
+            };
             self.wrong_type(node, field, expected);
         }
     }

@@ -132,6 +132,17 @@ describe("the fields of a part", () => {
     expect([...basic, ...advanced].some((each) => each.key === "shape" || each.key === "fill")).toBe(false);
   });
 
+  test("a connector offers its bends and its sides under Advanced, which a box does not", () => {
+    const routed = readFileSync(resolve(repository, "tests/fixtures/valid/123-connectors-bent-fixed-and-routed-around/document.lcl.xml"), "utf8");
+    const { basic, advanced } = fields(routed, "views/network/appearances/watches");
+    expect(basic.map((each) => each.key)).toEqual(["connector", "line", "head", "tail", "stroke"]);
+    expect(advanced.map((each) => [each.key, each.label])).toEqual([["relation", "Relation"], ["stroke-width", "Stroke width"], ["via", "Bends"], ["from-side", "Start side"], ["to-side", "End side"]]);
+    expect(field(advanced, "via")).toMatchObject({ kind: "source", value: "1600,180", help: "The points it passes through, each x,y, separated by spaces, such as 600,200 600,420." });
+    expect(field(advanced, "from-side").choices).toEqual(["top", "right", "bottom", "left"]);
+    const reply = fields(routed, "views/network/appearances/reply");
+    expect(field(reply.advanced, "to-side")).toMatchObject({ kind: "choice", value: "bottom" });
+  });
+
   test("quoted words are shown without their quotes", () => {
     expect(wordsOf('"4 Transport: end to end"')).toBe("4 Transport: end to end");
     expect(wordsOf("'It''s'")).toBe("It's");

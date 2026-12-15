@@ -168,6 +168,10 @@ export interface SelectionRegion {
   readonly onResizeStart?: ((key: string, handle: Handle, view: string | null) => ResizeSession | null) | undefined;
   /** Which handles of that box are drawn. */
   readonly handleKinds?: HandleKinds | undefined;
+  /** Start changing the route of a connector from one of its handles, or say why it cannot change and give null. */
+  readonly onRouteStart?: CanvasProps["onRouteStart"] | undefined;
+  /** Remove a bend of a connector, given a double click on it. */
+  readonly onBendRemove?: CanvasProps["onBendRemove"] | undefined;
   /** Start turning a box from its round handle, or say why it cannot be turned and give null. */
   readonly onRotateStart?: ((key: string, view: string | null) => RotateSession | null) | undefined;
   /** Delete these nodes, or say why they cannot be deleted. */
@@ -333,6 +337,8 @@ function CanvasSurface({
           {...(selection?.onMoveStart ? { onMoveStart: selection.onMoveStart } : {})}
           {...(selection?.handles ? { handles: selection.handles } : {})}
           {...(selection?.onResizeStart ? { onResizeStart: selection.onResizeStart } : {})}
+          {...(selection?.onRouteStart ? { onRouteStart: selection.onRouteStart } : {})}
+          {...(selection?.onBendRemove ? { onBendRemove: selection.onBendRemove } : {})}
           {...(selection?.handleKinds ? { handleKinds: selection.handleKinds } : {})}
           {...(selection?.onRotateStart ? { onRotateStart: selection.onRotateStart } : {})}
           {...(selection?.onDelete ? { onDelete: selection.onDelete } : {})}
