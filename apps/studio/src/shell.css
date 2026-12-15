@@ -1348,15 +1348,14 @@ button.studio-menu-link .ds-keys {
   color: var(--lc-color-text-muted);
 }
 
-/* The dialog of the keys: its groups in columns, each key beside what it does. */
+/* The dialog of the keys: a column for each of its four groups where they fit, each key beside
+   what it does. */
 .ds-dialog:has(.studio-shortcuts) {
-  width: min(calc(var(--lc-size-dialog) * 2.5), calc(100vw - var(--lc-space-6)));
-  max-height: calc(100vh - var(--lc-space-6));
-  overflow-y: auto;
+  width: min(calc(var(--lc-size-dialog) * 3), calc(100vw - var(--lc-space-6) - 2 * var(--lc-space-5)));
 }
 
 .studio-shortcuts {
-  columns: 3 calc(var(--lc-size-drawer) - var(--lc-space-6));
+  columns: 4 calc(var(--lc-size-drawer) - var(--lc-space-6));
   column-gap: var(--lc-space-5);
   font-size: var(--lc-font-size-sm);
 }

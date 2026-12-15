@@ -431,7 +431,10 @@
 .ds-dialog {
   display: grid;
   gap: var(--lc-space-4);
-  width: min(var(--lc-size-dialog), calc(100vw - var(--lc-space-6)));
+  /* The padding counts, so a narrow or short window holds the whole dialog, which scrolls. */
+  width: min(var(--lc-size-dialog), calc(100vw - var(--lc-space-6) - 2 * var(--lc-space-5)));
+  max-height: calc(100vh - var(--lc-space-6) - 2 * var(--lc-space-5));
+  overflow-y: auto;
   padding: var(--lc-space-5);
   border-radius: var(--lc-radius-floating);
   outline: none;
