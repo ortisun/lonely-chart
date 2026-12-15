@@ -32,6 +32,7 @@ pub mod facts;
 pub mod flows;
 pub mod git;
 pub mod names;
+pub mod recipes;
 pub mod regenerate;
 pub mod sandbox;
 pub mod secrets;
@@ -121,6 +122,10 @@ pub struct Discovery {
     pub facts: facts::Facts,
     /// The flows the tracer followed through the facts.
     pub flows: flows::Flows,
+    /// The Mermaid files the recipes drew, each by its path from the story's folder,
+    /// `generated/<repository>/<view>.mmd`, with its text: the paths of a layer are read from
+    /// the folder of the author's document that reads it, as the pictures of its captures.
+    pub diagrams: Vec<(String, String)>,
     /// The entities written.
     pub entities: usize,
     /// The relations written.
@@ -360,10 +365,13 @@ fn run(
         return Err(Refusal::Empty(inventory.summary()));
     }
     let model = Model::build(&files);
+    let flows = flows::trace(&facts);
+    let drawn = recipes::draw(&facts, &flows);
     let written = write(
         &model,
         &files,
         &operations,
+        &drawn,
         &Written {
             repository: &repository,
             revision: &revision,
@@ -379,7 +387,9 @@ fn run(
     // refuses a text whose plan or diagnostics it would change.
     let document = lcl::convert::convert(&yaml, lcl::Syntax::Yaml, lcl::Syntax::Xml)
         .map_err(|diagnostics| Refusal::Invalid(diagnostics, yaml.clone()))?;
-    let diagnostics = lcl::check(&document);
+    let diagrams = written.diagrams.clone();
+    let package = Diagrams(&diagrams);
+    let diagnostics = lcl::check_in(&document, &package);
     if !diagnostics.is_empty() {
         return Err(Refusal::Invalid(diagnostics, document));
     }
@@ -409,8 +419,9 @@ fn run(
         files: files.len(),
         broken,
         inventory,
-        flows: flows::trace(&facts),
+        flows,
         facts,
+        diagrams,
         entities: written.entities,
         relations: written.relations,
         records: written.records,
@@ -638,6 +649,8 @@ struct Written<'a> {
 
 /// The document's text and its counts.
 struct Generated {
+    /// The Mermaid files the recipes drew, by their path from the story's folder.
+    diagrams: Vec<(String, String)>,
     text: String,
     entities: usize,
     relations: usize,
@@ -683,6 +696,36 @@ fn sticky(found: Option<&str>, reused: &mut HashSet<String>) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The path of the Mermaid file of the view `view` of `repository`, from the story's folder,
+/// where a layer's views name it (design 29, Contract 4).
+///
+/// ```text
+/// diagram_path("payment-platform", "map") == "generated/payment-platform/map.mmd"
+/// ```
+fn diagram_path(repository: &str, view: &str) -> String {
+    format!("{}/{repository}/{view}.mmd", lcl::layers::FOLDER)
+}
+
+/// The Mermaid files the recipes drew, as the package the compiler checks the layer in.
+struct Diagrams<'a>(&'a [(String, String)]);
+
+impl lcl::resolution::Package for Diagrams<'_> {
+    fn contains(&self, path: &str) -> bool {
+        self.0.iter().any(|(p, _)| p == path)
+    }
+
+    fn text(&self, path: &str, limit: usize) -> lcl::resolution::Text {
+        match self.0.iter().find(|(p, _)| p == path) {
+            Some((_, text)) if text.len() <= limit => lcl::resolution::Text::Read(text.clone()),
+            Some((_, text)) => lcl::resolution::Text::Refused(format!(
+                "it has {} bytes, more than the {limit} it may have",
+                text.len()
+            )),
+            None => lcl::resolution::Text::NotGiven,
+        }
+    }
+}
+
 /// A record of evidence to write, with the place its texts came from, for the scan.
 struct Record {
     id: String,
@@ -696,6 +739,7 @@ fn write(
     model: &Model,
     files: &BTreeMap<String, File>,
     operations: &[Operation],
+    drawn: &[recipes::Drawn],
     about: &Written<'_>,
     previous: Option<&Previous>,
     limits: &Limits,
@@ -706,6 +750,10 @@ fn write(
     let mut ids = Unique::default();
     for id in previous.map(Previous::ids).into_iter().flatten() {
         ids.reserve(id);
+    }
+    // The views the recipes draw keep the identifiers their subjects give them.
+    for view in drawn {
+        ids.reserve(&view.id);
     }
     let mut reused: HashSet<String> = HashSet::new();
     let mut records: Vec<Record> = Vec::new();
@@ -913,6 +961,116 @@ fn write(
                 .push(id);
         }
     }
+    // The entities and relations the recipes draw: a module, a record, a state. Each keeps
+    // its identifier by its name, which its subject gives, and cites the declarations it
+    // rests on, through the records the entities above wrote or new ones.
+    let mut by_symbol: BTreeMap<(String, String), String> = records
+        .iter()
+        .filter(|record| record.lines.first().is_some_and(|l| l == "kind: source"))
+        .filter_map(|record| {
+            Some((
+                (record.texts.first()?.clone(), record.texts.get(1)?.clone()),
+                record.id.clone(),
+            ))
+        })
+        .collect();
+    let mut cite = |cite: &recipes::Cite,
+                    records: &mut Vec<Record>,
+                    ids: &mut Unique,
+                    reused: &mut HashSet<String>|
+     -> String {
+        let key = (cite.path.clone(), cite.symbol.clone());
+        if let Some(id) = by_symbol.get(&key) {
+            return id.clone();
+        }
+        let pointer = Pointer::Source(cite.path.clone(), cite.symbol.clone());
+        let path_id = identifier(
+            cite.path
+                .rsplit_once('.')
+                .map_or(cite.path.as_str(), |(stem, _)| stem),
+        )
+        .unwrap_or_else(|| "file".to_owned());
+        let id = sticky(previous.and_then(|p| p.record(&pointer)), reused).unwrap_or_else(|| {
+            ids.take(&format!(
+                "{path_id}-{}",
+                identifier(&cite.symbol).unwrap_or_default()
+            ))
+        });
+        records.push(source(&id, &cite.path, &cite.symbol, cite.lines));
+        by_symbol.insert(key, id.clone());
+        id
+    };
+    let mut drawn_ids: BTreeMap<String, String> = BTreeMap::new();
+    let mut drawn_entities: Vec<(String, String, Vec<String>)> = Vec::new();
+    let mut drawn_relations: Vec<(String, String, String, String, Vec<String>)> = Vec::new();
+    for view in drawn {
+        for entity in &view.entities {
+            if drawn_ids.contains_key(&entity.id) {
+                continue;
+            }
+            let id = if previous.is_some_and(|p| p.has_entity(&entity.id))
+                && reused.insert(entity.id.clone())
+            {
+                entity.id.clone()
+            } else {
+                ids.take(&entity.id)
+            };
+            let evidence: Vec<String> = entity
+                .cites
+                .iter()
+                .map(|c| cite(c, &mut records, &mut ids, &mut reused))
+                .collect();
+            drawn_ids.insert(entity.id.clone(), id.clone());
+            drawn_entities.push((id, entity.title.clone(), evidence));
+        }
+    }
+    for view in drawn {
+        for relation in &view.relations {
+            if drawn_ids.contains_key(&relation.id) {
+                continue;
+            }
+            let (Some(from), Some(to)) =
+                (drawn_ids.get(&relation.from), drawn_ids.get(&relation.to))
+            else {
+                continue;
+            };
+            let (from, to) = (from.clone(), to.clone());
+            let id = if previous.is_some_and(|p| p.has_relation(&relation.id))
+                && reused.insert(relation.id.clone())
+            {
+                relation.id.clone()
+            } else {
+                ids.take(&relation.id)
+            };
+            let evidence: Vec<String> = relation
+                .cites
+                .iter()
+                .map(|c| cite(c, &mut records, &mut ids, &mut reused))
+                .collect();
+            drawn_ids.insert(relation.id.clone(), id.clone());
+            drawn_relations.push((id, from, to, relation.label.clone(), evidence));
+        }
+    }
+    let mut diagrams: Vec<(String, String)> = Vec::new();
+    for view in drawn {
+        let mut texts: Vec<&str> = Vec::new();
+        if let recipes::View::Mermaid { text } = &view.view {
+            texts.extend(text.lines());
+            diagrams.push((diagram_path(about.repository, &view.id), text.clone()));
+        }
+        texts.extend(view.entities.iter().map(|e| e.title.as_str()));
+        texts.extend(view.relations.iter().map(|r| r.label.as_str()));
+        texts.extend(view.appearances.iter().filter_map(|a| a.text.as_deref()));
+        for text in texts {
+            if let Some(kind) = secrets::found(text) {
+                return Err(Refusal::Secret {
+                    place: format!("the view {} that discovery drew", view.id),
+                    kind,
+                });
+            }
+        }
+    }
+
     if records.len() > limits.records {
         return Err(Refusal::Limit(format!(
             "Discovery found more than {} records of evidence, the most a document holds. Give a smaller folder of the repository.",
@@ -952,8 +1110,16 @@ fn write(
     let kept = previous.map_or_else(Kept::default, |previous| {
         previous.kept(
             &records.iter().map(|record| record.id.clone()).collect(),
-            &entity_order.iter().cloned().collect(),
-            &relations.iter().map(|(id, _, _)| id.clone()).collect(),
+            &entity_order
+                .iter()
+                .cloned()
+                .chain(drawn_entities.iter().map(|(id, _, _)| id.clone()))
+                .collect(),
+            &relations
+                .iter()
+                .map(|(id, _, _)| id.clone())
+                .chain(drawn_relations.iter().map(|(id, ..)| id.clone()))
+                .collect(),
         )
     });
     let mut kept = kept;
@@ -1025,18 +1191,41 @@ fn write(
         let _ = writeln!(text, "      title: {}", quoted(&plain(&titles[id], 120)));
         let _ = writeln!(text, "      evidence: [{}]", cited[id].join(", "));
     }
+    for (id, title, evidence) in &drawn_entities {
+        let _ = writeln!(text, "    - id: {id}");
+        let _ = writeln!(text, "      title: {}", quoted(&plain(title, 120)));
+        if !evidence.is_empty() {
+            let _ = writeln!(text, "      evidence: [{}]", evidence.join(", "));
+        }
+    }
     for entity in &kept.entities {
         let _ = writeln!(text, "    - id: {}", entity.id);
         let _ = writeln!(text, "      title: {}", quoted(&entity.title));
         let _ = writeln!(text, "      evidence: [{}]", entity.evidence.join(", "));
     }
-    if !relations.is_empty() || !kept.relations.is_empty() {
+    if !relations.is_empty() || !kept.relations.is_empty() || !drawn_relations.is_empty() {
         let _ = writeln!(text, "  relations:");
         for ((id, from, to), evidence) in relations.iter().zip(&relation_evidence) {
             let _ = writeln!(
                 text,
                 "    - {{id: {id}, from: {from}, to: {to}, label: calls, evidence: [{evidence}]}}"
             );
+        }
+        for (id, from, to, label, evidence) in &drawn_relations {
+            if evidence.is_empty() {
+                let _ = writeln!(
+                    text,
+                    "    - {{id: {id}, from: {from}, to: {to}, label: {}}}",
+                    quoted(label)
+                );
+            } else {
+                let _ = writeln!(
+                    text,
+                    "    - {{id: {id}, from: {from}, to: {to}, label: {}, evidence: [{}]}}",
+                    quoted(label),
+                    evidence.join(", ")
+                );
+            }
         }
         for relation in &kept.relations {
             let _ = writeln!(
@@ -1077,6 +1266,56 @@ fn write(
     for relation in &kept.relations {
         let _ = writeln!(text, "      - {{relation: {}}}", relation.id);
     }
+    for view in drawn {
+        let named = |want: &str| drawn_ids.get(want).cloned();
+        let _ = writeln!(text, "  - id: {}", view.id);
+        match &view.view {
+            recipes::View::Canvas => {
+                let _ = writeln!(text, "    kind: canvas");
+                let _ = writeln!(text, "    size: [1920, 1080]");
+                let _ = writeln!(text, "    layout: right");
+            }
+            recipes::View::Mermaid { .. } => {
+                let _ = writeln!(text, "    kind: mermaid");
+                let _ = writeln!(
+                    text,
+                    "    source: {}",
+                    quoted(&diagram_path(about.repository, &view.id))
+                );
+            }
+        }
+        if view.appearances.is_empty() {
+            // Every part of the file is the backdrop.
+            continue;
+        }
+        let _ = writeln!(text, "    appearances:");
+        for appearance in &view.appearances {
+            let mut keys: Vec<String> = Vec::new();
+            match &appearance.part {
+                recipes::Part::Entity(want) => {
+                    let Some(id) = named(want) else { continue };
+                    keys.push(format!("entity: {id}"));
+                }
+                recipes::Part::Relation(want) => {
+                    let Some(id) = named(want) else { continue };
+                    keys.push(format!("relation: {id}"));
+                }
+            }
+            if let Some(node) = &appearance.node {
+                keys.push(format!("node: {node}"));
+            }
+            if let Some(edge) = &appearance.edge {
+                keys.push(format!("edge: {}", quoted(edge)));
+            }
+            if let (Some(shown), recipes::Part::Entity(_), recipes::View::Canvas) =
+                (&appearance.text, &appearance.part, &view.view)
+            {
+                keys.push("shape: rectangle".to_owned());
+                keys.push(format!("text: {}", quoted(shown)));
+            }
+            let _ = writeln!(text, "      - {{{}}}", keys.join(", "));
+        }
+    }
     // The story reveals the entities in order, each relation as soon as both its ends are
     // shown, at most seven new things a scene: what a viewer takes in at once (LCL-D004).
     let mut shown: BTreeSet<&str> = BTreeSet::new();
@@ -1110,9 +1349,10 @@ fn write(
         .map(|(_, file)| file.tests.len())
         .sum();
     Ok(Generated {
+        diagrams,
         text,
-        entities: entity_order.len() + kept.entities.len(),
-        relations: relations.len() + kept.relations.len(),
+        entities: entity_order.len() + drawn_entities.len() + kept.entities.len(),
+        relations: relations.len() + drawn_relations.len() + kept.relations.len(),
         records: records.len() + kept.records.len(),
         uncited_tests: total_tests - tested.len(),
         kept,

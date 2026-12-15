@@ -2003,7 +2003,8 @@ fn discover_writes_the_document_of_the_sample_and_never_overwrites_it() {
     assert_eq!(
         stdout(&output),
         format!(
-            "Read 14 of 15 files and 620 of 620 lines of source; not read: 1 with no analyzer.\nRead 11 files of `payment-platform` at 076d833. Wrote `{out_text}`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.\nWrote the inventory of every file to `{}`.\nWrote the facts the analyzers read to `{}`.\nWrote the flows the tracer followed to `{}`.\n",
+            "Read 14 of 15 files and 620 of 620 lines of source; not read: 1 with no analyzer.\nRead 11 files of `payment-platform` at 076d833. Wrote `{out_text}`: 29 entities, 28 relations and 37 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.\nWrote 8 files of Mermaid the views draw to `{}`.\nWrote the inventory of every file to `{}`.\nWrote the facts the analyzers read to `{}`.\nWrote the flows the tracer followed to `{}`.\n",
+            out.with_file_name("generated/payment-platform").display(),
             inventory.display(),
             facts.display(),
             flows.display()

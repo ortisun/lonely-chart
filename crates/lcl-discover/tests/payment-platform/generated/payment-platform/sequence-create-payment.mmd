@@ -1,0 +1,13 @@
+sequenceDiagram
+  actor request as POST /payments
+  participant m_src_server_ts as src/server.ts
+  participant m_src_store_ts as src/store.ts
+  participant m_src_payments_ts as src/payments.ts
+  participant m_src_money_ts as src/money.ts
+  request->>m_src_server_ts: POST /payments
+  m_src_server_ts->>m_src_server_ts: route
+  m_src_server_ts->>m_src_store_ts: PaymentStore.nextId
+  m_src_server_ts->>m_src_payments_ts: createPayment
+  m_src_payments_ts->>m_src_money_ts: money, only if amount at most MAX_AMOUNT
+  m_src_server_ts->>m_src_store_ts: PaymentStore.save
+  m_src_server_ts-->>request: 422 when refused

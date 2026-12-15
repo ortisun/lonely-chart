@@ -1,0 +1,14 @@
+sequenceDiagram
+  actor request as any request
+  participant m_src_server_ts as src/server.ts
+  request->>m_src_server_ts: any request
+  m_src_server_ts->>m_src_server_ts: readBody, only if size at most MAX_BODY
+  m_src_server_ts->>m_src_server_ts: route
+  m_src_server_ts->>m_src_server_ts: answerError
+  m_src_server_ts->>m_src_server_ts: send
+  m_src_server_ts-->>request: 422 for a MoneyError
+  m_src_server_ts-->>request: 409 or 422 for a PaymentError
+  m_src_server_ts-->>request: 500 any other error
+  m_src_server_ts-->>request: 413 from readBody
+  m_src_server_ts-->>request: 400 from readBody
+  m_src_server_ts-->>request: 404 from route

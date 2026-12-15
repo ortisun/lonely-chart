@@ -142,7 +142,8 @@ text, for clients that read only text. Nothing exists yet, and nothing was writt
 
 ```text
 Read 14 of 15 files and 620 of 620 lines of source; not read: 1 with no analyzer.
-Read 11 files of `payment-platform` at ba1c58f. Wrote `generated/payment-platform.lcl.xml`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Read 11 files of `payment-platform` at ba1c58f. Wrote `generated/payment-platform.lcl.xml`: 29 entities, 28 relations and 37 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Wrote 8 files of Mermaid the views draw to `generated/payment-platform`.
 Wrote the inventory of every file to `generated/payment-platform.inventory.json`.
 ```
 

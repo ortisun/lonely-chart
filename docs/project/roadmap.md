@@ -473,7 +473,11 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     ([the facts](../reference/facts.md)). A second sample, the lending library, registers 40
     routes over three records, for the grouping and the budget of a presentation. The
     tracer is built the same day: `discover --flows` writes each flow from its entry point,
-    with its steps, answers and gaps ([the flows](../reference/flows.md)). The recipes, the
+    with its steps, answers and gaps ([the flows](../reference/flows.md)). The recipes are
+    built on 2026-12-15: a map of the modules, the record the flows change, its states,
+    every request, and a sequence and a decision of each flow, the last three as Mermaid
+    files in `generated/<repository>/`
+    ([discovery](../architecture/discovery.md#recipes)). The
     pattern of slides, the server of tools for agents and the analyzer of Python come next.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
     Design 29 gives it as skills for agents in `apps/agent-kit/`, which write the words of
