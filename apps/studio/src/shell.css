@@ -927,6 +927,31 @@
   border-color: var(--lc-color-text-default);
 }
 
+/* The library's tiles draw their boxes in outline, in the text color, and carry a cross that
+   removes the entry, shown when the pointer or the focus is on the tile (design 12). */
+.studio-drawer-sketch {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.studio-drawer-entry {
+  position: relative;
+}
+
+.studio-drawer-entry-remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  opacity: 0;
+}
+
+.studio-drawer-entry:hover .studio-drawer-entry-remove,
+.studio-drawer-entry:focus-within .studio-drawer-entry-remove {
+  opacity: 1;
+}
+
 .studio-drawer-tile-title {
   max-width: 100%;
   text-align: center;

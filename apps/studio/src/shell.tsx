@@ -231,6 +231,12 @@ export interface SelectionRegion {
   readonly onLockKeys?: CanvasProps["onLockKeys"] | undefined;
   /** What the panel of the layers hides on the canvas. */
   readonly hidden?: CanvasProps["hidden"] | undefined;
+  /** Place an entry of the library dragged from the drawer at a point of the scene. */
+  readonly onDropEntry?: CanvasProps["onDropEntry"] | undefined;
+  /** Keep boxes in the library, from the menu. */
+  readonly onKeep?: CanvasProps["onKeep"] | undefined;
+  /** Open the drawer to replace the drawing of a box, from its pad and its menu. */
+  readonly onReplaceStart?: CanvasProps["onReplaceStart"] | undefined;
 }
 
 /** The panel of the layers: whether it is open, how to open or close it, and the panel itself. */
@@ -414,6 +420,9 @@ function CanvasSurface({
           {...(selection?.onSpace ? { onSpace: selection.onSpace } : {})}
           {...(selection?.onLockKeys ? { onLockKeys: selection.onLockKeys } : {})}
           {...(selection?.hidden ? { hidden: selection.hidden } : {})}
+          {...(selection?.onDropEntry ? { onDropEntry: selection.onDropEntry } : {})}
+          {...(selection?.onKeep ? { onKeep: selection.onKeep } : {})}
+          {...(selection?.onReplaceStart ? { onReplaceStart: selection.onReplaceStart } : {})}
         />
       );
     }

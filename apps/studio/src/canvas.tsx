@@ -22,6 +22,8 @@ import { type Frame, type NodeFrame, PlanIndex, frameAt, objectsAt, pathTo } fro
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
 import type { Layering } from "./style.ts";
 import { ASSET_DRAG_TYPE } from "./drawer.ts";
+import { LIBRARY_DRAG_TYPE } from "./library.ts";
+import { canReplace, padShape } from "./replace.ts";
 import { canvasMenu, ContextPad, LOCKED_MENU, nodeMenu, PAD_REACH_PIXELS } from "./context-pad.tsx";
 import { type Area, type Axis, containerKeys, lockedKeys } from "./structure.ts";
 import { areaBetween, keysInside } from "./marquee.ts";
@@ -196,6 +198,12 @@ export interface CanvasProps {
   readonly onBendRemove?: (key: string, index: number, view: string | null) => void;
   /** Given an asset dragged from the drawer and let go on the canvas: the text the drag carries and the point, in scene units. */
   readonly onDropAsset?: (text: string, at: readonly [number, number], view: string | null) => void;
+  /** Given an entry of the library dragged from the drawer and let go on the canvas: its identifier and the point, in scene units (design 12). */
+  readonly onDropEntry?: (id: string, at: readonly [number, number], view: string | null) => void;
+  /** Keep the boxes `keys` in the author's library: Add to library of the menu (design 12, decision 2). */
+  readonly onKeep?: (keys: readonly string[], view: string | null) => void;
+  /** Open the drawer to replace the drawing of the box `key`: Replace with an asset… of the pad and the menu (design 12, decision 5). */
+  readonly onReplaceStart?: (key: string, view: string | null) => void;
   /** Undo and redo, as the buttons at the lower left offer them; absent, the buttons are not shown. */
   readonly history?: HistoryControls | undefined;
   /** Filled with what the canvas does for the command palette: the zoom, find and select all. */
@@ -283,13 +291,13 @@ function framing(plan: Plan, story: string, scene: string, timeMs: number | null
 }
 
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked = false, onLock, onRouteStart, onBendRemove, history, control, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden = NO_KEYS }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked = false, onLock, onRouteStart, onBendRemove, history, control, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden = NO_KEYS, onDropEntry, onKeep, onReplaceStart }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden });
-  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden };
+  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden, onDropEntry, onKeep, onReplaceStart });
+  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden, onDropEntry, onKeep, onReplaceStart };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
   // corner and the minimap. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
@@ -1156,8 +1164,10 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       setMenuAt({ at: [event.clientX - origin.left, event.clientY - origin.top], key, point: toScene(event.clientX, event.clientY) });
     };
     host.addEventListener("contextmenu", contextMenu);
-    // An asset dragged from the drawer: the canvas takes only the drawer's own drag, as a copy.
-    const carriesAsset = (event: DragEvent) => Boolean(latest.current.onDropAsset && event.dataTransfer?.types.includes(ASSET_DRAG_TYPE));
+    // An asset or an entry of the library dragged from the drawer: the canvas takes only the
+    // drawer's own drags, as a copy.
+    const carriesEntry = (event: DragEvent) => Boolean(latest.current.onDropEntry && event.dataTransfer?.types.includes(LIBRARY_DRAG_TYPE));
+    const carriesAsset = (event: DragEvent) => carriesEntry(event) || Boolean(latest.current.onDropAsset && event.dataTransfer?.types.includes(ASSET_DRAG_TYPE));
     const over = (event: DragEvent) => {
       if (!carriesAsset(event) || !event.dataTransfer) return;
       event.preventDefault();
@@ -1166,7 +1176,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     const dropped = (event: DragEvent) => {
       if (!carriesAsset(event) || !event.dataTransfer) return;
       event.preventDefault();
-      latest.current.onDropAsset?.(event.dataTransfer.getData(ASSET_DRAG_TYPE), toScene(event.clientX, event.clientY), view());
+      if (carriesEntry(event)) latest.current.onDropEntry?.(event.dataTransfer.getData(LIBRARY_DRAG_TYPE), toScene(event.clientX, event.clientY), view());
+      else latest.current.onDropAsset?.(event.dataTransfer.getData(ASSET_DRAG_TYPE), toScene(event.clientX, event.clientY), view());
     };
     host.addEventListener("dragover", over);
     host.addEventListener("drop", dropped);
@@ -1437,7 +1448,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     menuAt?.key && lockedNow.has(menuAt.key)
       ? LOCKED_MENU
       : menuAt?.key
-        ? nodeMenu({ count: menuKeys.length, connector: menuNode?.points.length !== 0, connectable: oneBox, group: menuNode?.shape === "frame", container: menuKeys.length === 1 && containersNow.has(menuAt.key) })
+        ? nodeMenu({ count: menuKeys.length, connector: menuNode?.points.length !== 0, connectable: oneBox, group: menuNode?.shape === "frame", container: menuKeys.length === 1 && containersNow.has(menuAt.key), replaceable: menuKeys.length === 1 && canReplace(plan, viewNow(), menuAt.key) })
         : canvasMenu(lockedNow.size > 0);
   const runMenu = (id: string) => {
     const point = menuAt?.point ?? null;
@@ -1494,6 +1505,12 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       case "unlock-all":
         onLockKeys?.([...lockedNow], viewNow(), false);
         return;
+      case "keep":
+        onKeep?.(menuKeys, viewNow());
+        return;
+      case "replace":
+        if (first) onReplaceStart?.(first, viewNow());
+        return;
     }
   };
 
@@ -1504,13 +1521,14 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         <ContextPad
           title={padBox.title}
           canConnect={connectables.has(padBox.key)}
-          shape={padBox.shape}
+          shape={padShape(padBox.shape)}
           place={{ left: padBox.left, top: padBox.top }}
           onAddConnected={() => onAddConnected?.(padBox.key, "e", viewNow())}
           onConnect={() => onConnectList?.(padBox.key, viewNow())}
           onShape={(shape) => onShape?.(padBox.key, shape, viewNow())}
           onDelete={() => onDelete?.([padBox.key], viewNow())}
           onAddLane={padBox.shape === "frame" ? () => onAddLane?.(padBox.key, viewNow()) : undefined}
+          onReplace={onReplaceStart && canReplace(plan, viewNow(), padBox.key) ? () => onReplaceStart(padBox.key, viewNow()) : undefined}
         />
       ) : null}
       {menuAt ? <ContextMenu label={menuAt.key ? `Menu of ${menuNode?.labels[0]?.text ?? menuAt.key}` : "Menu of the canvas"} at={menuAt.at} items={menuItems} onAction={runMenu} onClose={() => setMenuAt(null)} /> : null}

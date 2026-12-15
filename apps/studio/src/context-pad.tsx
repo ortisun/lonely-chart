@@ -6,7 +6,7 @@
 // attributes.
 import { ChoiceGroup, IconButton, type MenuEntry, PopoverButton } from "@lonely-chart/design-system";
 import { PORT_OFFSET_HANDLED_PIXELS, PORT_PIXELS, SELECTION_GAP_PIXELS } from "@lonely-chart/renderer-svg";
-import { BetweenHorizontalEnd, Circle, Diamond, Shapes, Spline, Square, SquarePlus, Trash2 } from "lucide-react";
+import { BetweenHorizontalEnd, Circle, Diamond, Replace, Shapes, Spline, Square, SquarePlus, Trash2 } from "lucide-react";
 
 /** The space, in pixels, between the port on the right of a box and the pad. */
 export const PAD_GAP_PIXELS = 12;
@@ -30,7 +30,10 @@ export interface ContextPadProps {
   readonly title: string;
   /** Whether the box can be connected, so Add a connected box and Connect to… are offered. */
   readonly canConnect: boolean;
-  /** The shape of the box, rectangle or ellipse, so Change the shape is offered; null for another. */
+  /**
+   * The shape of the box, rectangle, diamond or ellipse, so Change the shape is offered with it
+   * chosen; empty for a drawing of an asset, which it turns back into a shape; null for another.
+   */
   readonly shape: string | null;
   /** Where it stands: in pixels of the canvas region, or, in the showroom, at a point of the scene. */
   readonly place: { readonly left: number; readonly top: number } | { readonly sceneAt: readonly [number, number] };
@@ -40,6 +43,8 @@ export interface ContextPadProps {
   readonly onDelete: () => void;
   /** For a container: adds a lane under it (design 11, decision 4); absent for another box. */
   readonly onAddLane?: (() => void) | undefined;
+  /** Opens the drawer to draw the box with an asset (design 12, decision 5); absent for what cannot be replaced. */
+  readonly onReplace?: (() => void) | undefined;
 }
 
 /**
@@ -50,14 +55,14 @@ export interface ContextPadProps {
  * @example
  * <ContextPad title="Sender" canConnect shape="rectangle" place={{ left: 420, top: 160 }} onAddConnected={add} onConnect={list} onShape={reshape} onDelete={remove} />
  */
-export function ContextPad({ title, canConnect, shape, place, onAddConnected, onConnect, onShape, onDelete, onAddLane }: ContextPadProps) {
+export function ContextPad({ title, canConnect, shape, place, onAddConnected, onConnect, onShape, onDelete, onAddLane, onReplace }: ContextPadProps) {
   const placed = "sceneAt" in place ? { "data-scene-at": place.sceneAt.join(","), "data-pixels-right": String(PAD_REACH_PIXELS) } : { style: { left: `${place.left}px`, top: `${place.top}px` } };
   return (
     <div className="studio-pad" role="toolbar" aria-label={`Make from ${title}`} aria-orientation="vertical" {...placed}>
       {onAddLane ? <IconButton label="Add a lane" icon={BetweenHorizontalEnd} onPress={onAddLane} /> : null}
       {canConnect ? <IconButton label="Add a connected box" icon={SquarePlus} onPress={onAddConnected} /> : null}
       {canConnect ? <IconButton label="Connect to…" icon={Spline} keys={["A"]} onPress={onConnect} /> : null}
-      {shape === "rectangle" || shape === "ellipse" ? (
+      {shape !== null ? (
         <PopoverButton label="Change the shape" icon={Shapes} placement="right top">
           {(close) => (
             <ChoiceGroup
@@ -72,6 +77,7 @@ export function ContextPad({ title, canConnect, shape, place, onAddConnected, on
           )}
         </PopoverButton>
       ) : null}
+      {onReplace ? <IconButton label="Replace with an asset…" icon={Replace} onPress={onReplace} /> : null}
       <IconButton label="Delete" icon={Trash2} keys={["Delete"]} onPress={onDelete} />
     </div>
   );
@@ -89,6 +95,8 @@ export interface NodeMenuOf {
   readonly group: boolean;
   /** Whether it is a container, under which Add a lane adds one (design 11). */
   readonly container?: boolean;
+  /** Whether it is one box whose drawing Replace with an asset… changes (design 12). */
+  readonly replaceable?: boolean;
 }
 
 /**
@@ -98,18 +106,20 @@ export interface NodeMenuOf {
  *
  * @example
  * nodeMenu({ count: 1, connector: false, connectable: true, group: false }).map((each) => each.id);
- * // ["cut", "copy", "duplicate", "delete", "edit", "connect", "add-connected", "front", "back", "group", "ungroup"]
+ * // ["cut", "copy", "duplicate", "delete", "keep", "edit", "connect", "add-connected", "replace", "front", "back", "group", "ungroup", "lock"]
  */
-export function nodeMenu({ count, connector, connectable, group, container = false }: NodeMenuOf): MenuEntry[] {
+export function nodeMenu({ count, connector, connectable, group, container = false, replaceable = false }: NodeMenuOf): MenuEntry[] {
   return [
     { id: "cut", label: "Cut", keys: ["Mod", "X"], isDisabled: connector },
     { id: "copy", label: "Copy", keys: ["Mod", "C"], isDisabled: connector },
     { id: "duplicate", label: "Duplicate", keys: ["Mod", "D"], isDisabled: connector },
     { id: "delete", label: "Delete", keys: ["Delete"] },
+    { id: "keep", label: "Add to library", isDisabled: connector },
     { id: "edit", label: "Edit the words", keys: ["Enter"], isDisabled: count !== 1, divider: true },
     { id: "connect", label: "Connect to…", keys: ["A"], isDisabled: !connectable },
     { id: "add-connected", label: "Add a connected box", isDisabled: !connectable },
     ...(container ? [{ id: "add-lane", label: "Add a lane" }] : []),
+    { id: "replace", label: "Replace with an asset…", isDisabled: !replaceable },
     { id: "front", label: "Bring to front", keys: ["Mod", "Shift", "]"], divider: true },
     { id: "back", label: "Send to back", keys: ["Mod", "Shift", "["] },
     { id: "group", label: "Group", keys: ["Mod", "G"], isDisabled: count < 2, divider: true },

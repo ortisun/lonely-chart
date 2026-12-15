@@ -27,6 +27,7 @@ import { MainMenu } from "./main-menu.tsx";
 import { StylePanel } from "./style-panel.tsx";
 import { styledOf } from "./style.ts";
 import { AssetDrawer } from "./asset-drawer.tsx";
+import { type LibraryEntry, libraryEntry } from "./library.ts";
 import { Button, DialogBody, MenuList, PaletteBody } from "@lonely-chart/design-system";
 import { findCommands, studioCommands } from "./commands.ts";
 import { FindPanel } from "./find-panel.tsx";
@@ -239,6 +240,21 @@ export const STRUCTURED = { file: "a-company/document.lcl.xml", view: "process",
 function layersPanelOf(plan: Plan, selected: readonly string[]) {
   const noop = () => {};
   return <LayersPanel rows={layersOf(plan, STRUCTURED.view)} selected={new Set(selected)} hidden={new Set()} onPick={noop} onHide={noop} onLock={noop} onClose={noop} />;
+}
+
+/**
+ * The library of the state "Your library" (design 12): Transport and Session kept together, and
+ * the seven layers, taken from the view of the seven layers of the OSI Model as Add to library
+ * keeps them. Only the names, titles and places of the boxes are shown, so their text is left out.
+ */
+export function libraryShown(plan: Plan): readonly LibraryEntry[] {
+  const stack = plan.views.find((view) => view.id === "stack");
+  const item = (name: string) => ({ name, title: plan.model.entities.find((entity) => entity.id === name)?.title ?? name, text: "", at: null });
+  const layers = (stack?.appearances ?? []).flatMap((each) => (each.entity && each.properties["at"] !== undefined ? [each.entity] : [])).slice(0, 7);
+  return [
+    libraryEntry(plan, "stack", { items: ["transport", "session"].map(item) }, [], "entry-1", "2026-12-15T10:00:00.000Z"),
+    libraryEntry(plan, "stack", { items: layers.map(item) }, [], "entry-2", "2026-12-15T09:00:00.000Z"),
+  ];
 }
 
 /** The appearance the state "A selection" selects in the OSI Model: Transport, in the view of the seven layers. */
@@ -759,6 +775,10 @@ export function renderShellStates(options: {
     overlay?: Overlay;
     /** Whether the panel of the layers is open over the canvas. */
     layers?: boolean;
+    /** Whether the drawer shows the author's library (design 12). */
+    library?: boolean;
+    /** The words of the box the drawer is opened to replace (design 12, decision 5). */
+    replacing?: string;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -1102,6 +1122,32 @@ export function renderShellStates(options: {
           },
         ]
       : []),
+    ...(options.assetSets
+      ? [
+          {
+            name: "Your library",
+            path,
+            surface: { kind: "document", plan, parses: true } as const,
+            code: { text: source, diagnostics: [] },
+            save: saved,
+            drawer: true,
+            library: true,
+            spoken: "Kept Transport and Session in your library. Open Assets to place it in any document.",
+          },
+          {
+            name: "Replace with an asset",
+            path,
+            surface: { kind: "document", plan, parses: true } as const,
+            code: { text: source, diagnostics: [] },
+            save: saved,
+            selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
+            drawer: true,
+            drawerQuery: "cylinder",
+            replacing: "Transport",
+            spoken: "Choose a drawing for Transport in the drawer. Escape keeps it as it is.",
+          },
+        ]
+      : []),
     { name: "Proposals of an agent", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: false } },
     { name: "Proposals, reviewed", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: true } },
   ];
@@ -1156,7 +1202,7 @@ export function renderShellStates(options: {
         overlay={state.overlay ? overlayOf(plan, state.overlay) : undefined}
         layers={state.code ? { open: state.layers ?? false, onOpenChange: () => {}, panel: state.layers && shownPlan ? layersPanelOf(shownPlan, state.selection?.keys ?? []) : null } : undefined}
         firstSteps={state.steps && state.surface.kind === "document" && state.surface.plan ? <FirstSteps steps={firstSteps(state.surface.plan)} folded={false} onFold={() => {}} onOpen={() => {}} onClose={() => {}} /> : undefined}
-        drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={absentSets(options.assetSets, state.drawerAbsent)} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} /> } : undefined}
+        drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={absentSets(options.assetSets, state.drawerAbsent)} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} library={state.library ? libraryShown(plan) : undefined} onPlaceEntry={() => {}} onRemoveEntry={() => {}} replacing={state.replacing ?? null} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}
         selection={
           state.code
