@@ -24,7 +24,7 @@ export const SHELL_DOCUMENT = "examples/golden/osi-model/document.lcl.xml";
 export const SHELL_CHOICES_DOCUMENT = "examples/golden/kubernetes-internals/document.lcl.xml";
 
 /** The fixture of containers, lanes and a lock, for the state "Containers, lanes and layers". */
-export const SHELL_STRUCTURED_DOCUMENT = "tests/fixtures/valid/127-containers-lanes-and-a-lock/document.lcl.xml";
+export const SHELL_STRUCTURED_DOCUMENT = "tests/fixtures/valid/147-containers-lanes-and-a-lock/document.lcl.xml";
 
 /** The document whose view the studio draws from a Mermaid file, in the last state. */
 export const SHELL_MERMAID_DOCUMENT = "tests/fixtures/valid/82-mermaid-flowchart-and-canvas/document.lcl.xml";

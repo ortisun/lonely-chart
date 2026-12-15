@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import { findThings, foundWords, nextFound } from "../src/find.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const NETWORK = readFileSync(resolve(repository, "tests/fixtures/valid/123-connectors-bent-fixed-and-routed-around/document.lcl.xml"), "utf8");
+const NETWORK = readFileSync(resolve(repository, "tests/fixtures/valid/143-connectors-bent-fixed-and-routed-around/document.lcl.xml"), "utf8");
 
 let nodes: readonly NodeFrame[];
 beforeAll(async () => {

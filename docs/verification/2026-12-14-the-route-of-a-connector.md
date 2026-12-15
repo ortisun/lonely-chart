@@ -11,7 +11,7 @@ The fourth wave of [the brief of 2026-12-13](../project/briefs/2026-12-13-the-ow
 gives a connector what the arrows of Excalidraw and the edges of draw.io have: points it
 passes through, ends held to a side of a box, ends dragged onto another box, and an elbow that
 goes around what stands in its way. The language gains `via`, `from-side` and `to-side`
-(fixtures 123 and 124). This note records the time the search of a route takes, and a
+(fixtures 143 and 144). This note records the time the search of a route takes, and a
 session that changed routes in a browser.
 
 ## What was run
@@ -26,7 +26,7 @@ remembers never answered. Node.js 26.13.1 on an Apple M3 Max, macOS 26.7, on 202
 **The session.** The studio built from the branch `feature/bound-arrows`, served by
 `lonely-chart serve` on the same computer, in Google Chrome without a window at 1440 by 900
 pixels, driven by real pointer and keyboard events of the Chrome DevTools Protocol, on
-2026-12-14. The document was fixture 123: a client, a firewall and a server in a row, a
+2026-12-14. The document was fixture 143: a client, a firewall and a server in a row, a
 monitor above, the request an elbow from the client to the server, the reply a dashed elbow
 from the bottom of the server to the bottom of the client, and the watch a dotted line from
 the monitor through one bend.

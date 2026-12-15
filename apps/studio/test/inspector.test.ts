@@ -133,7 +133,7 @@ describe("the fields of a part", () => {
   });
 
   test("a connector offers its bends and its sides under Advanced, which a box does not", () => {
-    const routed = readFileSync(resolve(repository, "tests/fixtures/valid/123-connectors-bent-fixed-and-routed-around/document.lcl.xml"), "utf8");
+    const routed = readFileSync(resolve(repository, "tests/fixtures/valid/143-connectors-bent-fixed-and-routed-around/document.lcl.xml"), "utf8");
     const { basic, advanced } = fields(routed, "views/network/appearances/watches");
     expect(basic.map((each) => each.key)).toEqual(["connector", "line", "head", "tail", "stroke"]);
     expect(advanced.map((each) => [each.key, each.label])).toEqual([["relation", "Relation"], ["stroke-width", "Stroke width"], ["via", "Bends"], ["from-side", "Start side"], ["to-side", "End side"], ["locked", "Locked"]]);

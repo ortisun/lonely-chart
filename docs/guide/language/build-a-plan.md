@@ -261,7 +261,7 @@ members, and the lock as the word `true`, since a property of the plan holds no 
 
 ![The studio at the start of the scene in the light theme: the company, a large frame titled The company, holds two lanes, The shop with Take the order and Take the payment, and The warehouse with Pick the items and Ship the parcel, joined by arrows; under the company, a pale yellow legend says Each lane is one team.](../../assets/studio/structure-containers.jpg)
 
-A container with `at` and no `size` is refused, with what to do, from fixture 128; the XSD
+A container with `at` and no `size` is refused, with what to do, from fixture 148; the XSD
 accepts it, since the two keys are each optional:
 
 ```text
@@ -708,7 +708,7 @@ them:
 
 The player multiplies `opacity` with how far an action has revealed the thing, so a draft at
 40 fades in to 40 and not further, and a thing at 0 is still on the canvas, where the studio
-selects it. A box of a Mermaid file keeps its own corners. This document, fixture 125, draws
+selects it. A box of a Mermaid file keeps its own corners. This document, fixture 145, draws
 a draft half seen beside a plan with sharp corners, each in a shade of blue:
 
 ```xml
@@ -728,7 +728,7 @@ Checked 1 file: no problems. Built 1 plan.
 
 The plan keeps the keys as written: `draft` holds `"opacity": 40` and `plan` holds
 `"edges": "sharp"`. An opacity outside 0 to 100 is refused, and so is it by the XSD, as
-fixture 126 shows:
+fixture 146 shows:
 
 ```text
 error[LCL-S006]: `opacity` takes a number from 0 to 100, and `140` is not one.
@@ -850,12 +850,12 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
-| 2026-12-15 | "Hold boxes in a container": a group with `at`, `size` and `text` is a container, `locked` on an appearance, and `LCL-S013` for `at` without `size`, with fixtures 127 and 128 ([design 11](../../architecture/designs/11-structure-on-the-canvas.md)). |
-| 2026-12-14 | "Fade a thing and square its corners": `opacity` and `edges`, with fixtures 125 and 126. |
+| 2026-12-15 | "Hold boxes in a container": a group with `at`, `size` and `text` is a container, `locked` on an appearance, and `LCL-S013` for `at` without `size`, with fixtures 147 and 148 ([design 11](../../architecture/designs/11-structure-on-the-canvas.md)). |
+| 2026-12-14 | "Fade a thing and square its corners": `opacity` and `edges`, with fixtures 145 and 146. |
 | 2026-12-14 | "Color an appearance": the five shades of each color of the palette, `faint-`, `pale-`, `soft-`, the hue and `deep-`, as the color picker offers them. |
-| 2026-12-14 | "Bend a connector, fix its sides, and route it around": the keys `via`, `from-side` and `to-side`, and an elbow that goes around the boxes in its way, with fixtures 123 and 124 ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |
-| 2026-12-14 | "Draw a decision and a line by hand": the shape `diamond` and the `points` of a line, with fixtures 121 and 122. |
-| 2026-12-14 | The pale fills of the theme; the stroke of a text colors its words; a connector `curved`; fourteen arrowheads in the color of the line; a box dashed or dotted, with a `font-size`, with fixture 120 ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
+| 2026-12-14 | "Bend a connector, fix its sides, and route it around": the keys `via`, `from-side` and `to-side`, and an elbow that goes around the boxes in its way, with fixtures 143 and 144 ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |
+| 2026-12-14 | "Draw a decision and a line by hand": the shape `diamond` and the `points` of a line, with fixtures 141 and 142. |
+| 2026-12-14 | The pale fills of the theme; the stroke of a text colors its words; a connector `curved`; fourteen arrowheads in the color of the line; a box dashed or dotted, with a `font-size`, with fixture 140 ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-13 | "Place the words of a box": `text-align` and `vertical-align`, with fixture 119. |
 | 2026-12-13 | "Draw the line and the ends of a connector": `line`, `head` and `tail`, with fixture 117. |
 | 2026-12-12 | Each step names its `source`. The first example reveals the validation before its spotlight, and the layout example records the payment in a second scene, since the didactic pass warned about both (`LCL-D005`, `LCL-D004`); both now build with no problem. |

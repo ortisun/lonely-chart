@@ -1092,7 +1092,7 @@ error LCL-S006 at 10:28: `shape` takes one of `rectangle`, `ellipse`, `diamond`,
 ```
 
 A list of points names the form it expects. The `via` of a connector takes one bend or more,
-and fixture 124 writes a bend of one number:
+and fixture 144 writes a bend of one number:
 
 ```text
 error[LCL-S006]: `via` takes bends `x,y ...`, two numbers each and one point or more, and `1600,180 40` is not one.
@@ -1300,7 +1300,7 @@ An appearance with `members` is a group, and it has a key that only an appearanc
 |---|---|
 | **Severity** | error |
 | **Pass** | schema |
-| **Fixture** | [fixture 36](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/36-group-key-refused), [fixture 128](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/128-a-container-without-its-size) |
+| **Fixture** | [fixture 36](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/36-group-key-refused), [fixture 148](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/148-a-container-without-its-size) |
 | **Since** | 2026-12-11; the container on 2026-12-14 |
 
 **Why.** A group takes its place and its size from its members, so `entity`, `rotate`, `from`, `to` and the other keys of a drawn appearance would say something its members already say, and could contradict them. A group keeps `id`, `members`, `locked`, and the keys of its frame: `shape`, which is `rectangle`, `stroke`, `stroke-width` and `fill`. A container is a group with a frame of its own: it writes `at` and `size` together, the place and the size of its frame, and `text`, its title ([design 11](../architecture/designs/11-structure-on-the-canvas.md)). A place alone would leave the frame without a size, and a size alone without a place.
@@ -5164,8 +5164,8 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 | Date | What changed |
 |---|---|
 | 2026-12-14 | `LCL-S014` names the twelve colors and the four prefixes of a shade, rather than every word. |
-| 2026-12-14 | A `via` with a bend that is not two numbers is `LCL-S006` (fixture 124); `LCL-S017` names `via`, `from-side` and `to-side` too, which an asset does not take (fixture 62). |
-| 2026-12-14 | The example of `LCL-S006` lists the shape `diamond`; a `points` of one point is `LCL-S006` too (fixture 122). |
+| 2026-12-14 | A `via` with a bend that is not two numbers is `LCL-S006` (fixture 144); `LCL-S017` names `via`, `from-side` and `to-side` too, which an asset does not take (fixture 62). |
+| 2026-12-14 | The example of `LCL-S006` lists the shape `diamond`; a `points` of one point is `LCL-S006` too (fixture 142). |
 | 2026-12-14 | `LCL-V023` names the drill-downs of a BPMN view and is given in a document with no hook; `LCL-R085` and `LCL-V026` cover drill-downs ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 12). |
 | 2026-12-13 | `LCL-S017` names `line`, `head` and `tail` too, the keys of the style of a line. |
 | 2026-12-13 | `LCL-V016` takes the kind `capture` and the class `observed`; `LCL-R003` and `LCL-R004` check the picture of a capture; `LCL-S006` says when a list is empty ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |

@@ -438,9 +438,9 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
-| 2026-12-15 | A container, a group with `at`, `size` and `text` in its `properties`, and `locked` kept as the string `"true"`, with fixture 127. |
-| 2026-12-14 | The `via` of a connector, an array of bends in units of the scene, and its `from-side` and `to-side`, which replace the `route` of the layout, with fixture 123. |
-| 2026-12-14 | The `points` of a line drawn by hand, an array of pairs from its `at`, with fixture 121. |
+| 2026-12-15 | A container, a group with `at`, `size` and `text` in its `properties`, and `locked` kept as the string `"true"`, with fixture 147. |
+| 2026-12-14 | The `via` of a connector, an array of bends in units of the scene, and its `from-side` and `to-side`, which replace the `route` of the layout, with fixture 143. |
+| 2026-12-14 | The `points` of a line drawn by hand, an array of pairs from its `at`, with fixture 141. |
 | 2026-12-14 | The views and hooks of the drill-downs of a BPMN view ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 12). |
 | 2026-12-13 | A record of evidence of kind `capture`, with `image`, `route`, `selector`, `region` and `requests`, and the class `observed` ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | `images` of the file, and a hook of kind `image` whose `target` is a picture's path (design 30, build step 4b). |

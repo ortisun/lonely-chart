@@ -166,7 +166,13 @@ pub fn pictures(plan: &lcl::lowering::Plan, read: impl Fn(&str) -> Option<Vec<u8
 /// becomes `\u003c`, which JSON reads as the same character, so that no text of the document
 /// can end the element that holds it, or open a comment in it, and run as part of the page.
 /// The compiler is base 64, which holds no `<`.
-pub fn page(title: &str, plan_json: &str, images_json: &str, pictures_json: &str, mode: Mode) -> String {
+pub fn page(
+    title: &str,
+    plan_json: &str,
+    images_json: &str,
+    pictures_json: &str,
+    mode: Mode,
+) -> String {
     let edit = mode.edit_json();
     let compiler = match mode {
         Mode::File(_) => base64(crate::studio::COMPILER),
@@ -430,7 +436,7 @@ mod tests {
             "flowchart TD\n  a --> b\n"
         );
         // The page has exactly the script elements of the template: none came from the text.
-        assert_eq!(page.matches("<script").count(), 5);
+        assert_eq!(page.matches("<script").count(), 6);
         assert_eq!(
             element(&page, "lc-compiler"),
             base64(crate::studio::COMPILER)
