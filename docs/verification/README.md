@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-14 | [The route of a connector](2026-12-14-the-route-of-a-connector.md) | A route around 40 boxes is found in 1.16 ms (median); a session in Chrome added, moved and removed a bend, fixed and moved an end, and undid it; the code shows a bend moved 13.4 ms after the release (median of 10) |
 | 2026-12-14 | [The tools of drawing](2026-12-14-the-tools-of-drawing.md) | Sessions in Chrome used Hand, Diamond, Ellipse, Line, Draw, the Eraser, the lock, Alt and Shift, each change in the file; a line drawn by hand reaches the canvas in 21.6 ms (median of 10) |
 | 2026-12-14 | [Making from what is selected](2026-12-14-making-from-what-is-selected.md) | A session in Chrome made connected copies by the ports and the pad, changed a shape and used both menus of the right button, each change in the file; a copy reaches the canvas in 22.2 ms (median of 10); a copy outside the view or on another box was corrected |
 | 2026-12-14 | [Explore asks before it runs a repository's code](2026-12-14-explore-asks-first.md) | Only `yes` ran the sample's tests; an empty line, `n` and `N` ran nothing and left the layer as it was, and with no terminal it ran only with `--yes` |

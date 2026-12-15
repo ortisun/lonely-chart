@@ -277,6 +277,7 @@ pub fn describe(tree: &SyntaxTree, path: &str) -> Option<Description> {
         .iter()
         .filter(|field| !group || definition::GROUP_KEYS.contains(&field.name))
         .filter(|field| !connector || definition::CONNECTOR_KEYS.contains(&field.name))
+        .filter(|field| connector || !definition::CONNECTOR_ONLY.contains(&field.name))
         .map(|field| {
             let basic = if connector {
                 definition::CONNECTOR_BASIC.contains(&field.name)
@@ -462,6 +463,7 @@ const fn kind_of(ty: Type) -> &'static str {
         Type::Region => "region",
         Type::Range => "range",
         Type::Points => "points",
+        Type::Bends => "bends",
         Type::Choice(_) => "choice",
         Type::Targets => "targets",
         Type::List(_) => "list",

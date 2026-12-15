@@ -48,6 +48,9 @@ pub enum Type {
     /// The points of a line drawn by hand, each `[x, y]` of two numbers, two points or more:
     /// `[[0, 0], [12, 4]]`; in XML `0,0 12,4`, as SVG writes them.
     Points,
+    /// The bends of a connector, each `[x, y]` of two numbers, one point or more:
+    /// `[[600, 200]]`; in XML `600,200`, as [`Type::Points`] writes them.
+    Bends,
     /// One of a fixed list of words.
     Choice(&'static [&'static str]),
     /// A reference, or a list of references.
@@ -140,6 +143,9 @@ pub const SHAPES: &[&str] = &["rectangle", "ellipse", "diamond", "text", "line"]
 /// How a connector runs between its boxes: in a straight line, at right angles, or in a curve
 /// that leaves and enters as an elbow does.
 pub const CONNECTORS: &[&str] = &["straight", "elbow", "curved"];
+/// A side of a box where an end of a connector leaves or arrives, fixed rather than chosen by
+/// the route, as draw.io fixes an edge to a point of its shape.
+pub const SIDES: &[&str] = &["top", "right", "bottom", "left"];
 /// How the line of a connector or of a `line` shape is drawn: solid when absent.
 pub const LINE_STYLES: &[&str] = &["solid", "dashed", "dotted"];
 /// What an end of a connector or of a `line` shape is drawn with: the end of a connector has
@@ -468,6 +474,9 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("line", Type::Choice(LINE_STYLES)),
         optional("head", Type::Choice(HEADS)),
         optional("tail", Type::Choice(HEADS)),
+        optional("via", Type::Bends),
+        optional("from-side", Type::Choice(SIDES)),
+        optional("to-side", Type::Choice(SIDES)),
     ],
 };
 
@@ -481,7 +490,14 @@ pub const CONNECTOR_KEYS: &[&str] = &[
     "tail",
     "stroke",
     "stroke-width",
+    "via",
+    "from-side",
+    "to-side",
 ];
+
+/// The keys of [`CONNECTOR_KEYS`] that only a connector takes, so that the inspector of a box
+/// leaves them out: its bends and the sides it leaves and enters.
+pub const CONNECTOR_ONLY: &[&str] = &["via", "from-side", "to-side"];
 
 /// The keys of [`CONNECTOR_KEYS`] shown first, as the style bar of draw.io or Excalidraw shows
 /// the route, the dashes and the arrowheads of an arrow.

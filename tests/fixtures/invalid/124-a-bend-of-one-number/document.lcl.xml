@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="a-bend-of-one-number" title="A bend of one number" language="en"/>
+  <model>
+    <entities>
+      <entity id="client" title="Client"/>
+      <entity id="firewall" title="Firewall"/>
+      <entity id="server" title="Server"/>
+      <entity id="monitor" title="Monitor"/>
+    </entities>
+    <relations>
+      <relation id="request" from="client" to="server" label="request"/>
+      <relation id="reply" from="server" to="client" label="reply"/>
+      <relation id="watches" from="monitor" to="server" label="watches"/>
+    </relations>
+  </model>
+  <views>
+    <canvas id="network" size="1920, 1080">
+      <appearances>
+        <appearance entity="client" shape="rectangle" at="160, 440" size="320, 200"/>
+        <appearance entity="firewall" shape="rectangle" at="800, 400" size="320, 280" fill="pale-vermilion"/>
+        <appearance entity="server" shape="rectangle" at="1440, 440" size="320, 200"/>
+        <appearance entity="monitor" shape="ellipse" at="800, 100" size="320, 160"/>
+        <appearance relation="request" connector="elbow"/>
+        <appearance relation="reply" connector="elbow" line="dashed" from-side="bottom" to-side="bottom"/>
+        <appearance relation="watches" line="dotted" via="1600,180 40"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main" title="A request goes around the firewall" audience="Anyone who draws a network.">
+      <objectives>
+        <objective id="follow">
+          <statement>Follow a request around the firewall, its reply under it, and the watch of the monitor.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-network" title="Around the firewall" view="network" covers="follow">
+          <actions>
+            <reveal target="client firewall server monitor request reply watches"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
