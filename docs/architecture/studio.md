@@ -190,6 +190,13 @@ accepts it, and the core takes the new text in as any change on disk.
     asset… changes the drawing of a box and keeps its name, so every connector and action that
     names it still holds (`apps/studio/src/library.ts`, `apps/studio/src/replace.ts`,
     [design 12](designs/12-a-library-and-a-replaced-shape.md)).
+*   **A picture is drawn by the renderer, and a mode takes the means away.** Export image
+    gives the frame on the canvas, cut to the things it shows, to the same export the player
+    uses, so a part saved from the studio looks as it plays. While only viewing, the shell
+    passes the canvas a selection without any of its edits, so a gesture has nothing to call,
+    and undo waits; a check in each gesture would miss the next one added
+    (`apps/studio/src/exporting.ts`, `apps/studio/src/modes.ts`,
+    [design 13](designs/13-out-of-the-studio.md)).
 
     ```mermaid
     flowchart LR
@@ -262,7 +269,8 @@ accepts it, and the core takes the new text in as any change on disk.
     dropped in a container joins it, a container adds a lane under it, the tool Space makes
     room, Ctrl Shift L locks what the canvas should pass by, and **Layers** lists the parts of
     the view; Add to library keeps boxes for any document, and Replace with an asset… draws a
-    box with a drawing while its connections stay; the inspector, folded at first, changes every
+    box with a drawing while its connections stay; **Export image** saves what is selected as a
+    PNG or an SVG, Alt Z hides the panels and Alt R only views; the inspector, folded at first, changes every
     property of one thing;
     the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
     scene" adds actions and choices; the asset drawer, over the left of the canvas, places the
@@ -289,6 +297,7 @@ accepts it, and the core takes the new text in as any change on disk.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | Export image, the mode without panels and the mode to only view ([design 13](designs/13-out-of-the-studio.md)). |
 | 2026-12-15 | The author's library in the browser and a box replaced by a drawing in place, as transactions built from the copy ([design 12](designs/12-a-library-and-a-replaced-shape.md)). |
 | 2026-12-15 | Containers and lanes, the tools Frame and Space, the lock and the panel of the layers; the structure is computed from the plan by `apps/studio/src/structure.ts` and written as transactions ([design 11](designs/11-structure-on-the-canvas.md)). |
 | 2026-12-14 | The corner of the zoom and the history, the minimap, Find on the canvas, the command palette, built on the palette of the design system, and the dialog of the keys, read from the same tables as the canvas. |

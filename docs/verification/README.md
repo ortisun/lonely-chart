@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-15 | [Out of the studio](2026-12-15-out-of-the-studio.md) | Sessions in Chrome saved two layers, a container and a drawing as PNG and SVG, edited with the panels hidden, and changed nothing while only viewing; the dialog Export image is drawn 8.2 ms after its key (median of 5); seven defects it found were corrected |
 | 2026-12-15 | [A library and a replaced shape](2026-12-15-a-library-and-a-replaced-shape.md) | A session in Chrome kept two boxes in the library, placed them in another document by a press and a drop, removed the entry, and replaced a connected box by a drawing and back, each checked in the file; an entry reached the canvas 12.5 ms after its press (median of 5) |
 | 2026-12-15 | [Structure on the canvas](2026-12-15-structure-on-the-canvas.md) | A session in Chrome drew a frame, moved a box between lanes, added a lane, made room with Space, locked a box and hid the legend, each checked in the file; the panel Layers is drawn 5.4 ms after its button (median of 10) |
 | 2026-12-14 | [Finding the way](2026-12-14-finding-the-way.md) | A session in Chrome used the corner of the zoom and the history, the minimap, Find on the canvas, the keys and the command palette; the palette is drawn 12.4 ms after Ctrl K and Find 2.9 ms after Ctrl F (medians of 20) |

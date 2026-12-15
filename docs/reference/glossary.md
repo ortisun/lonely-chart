@@ -70,6 +70,7 @@ synonyms for them. The entries are in alphabetical order.
 | Excalidraw library | A `.excalidrawlib` file of drawings made in Excalidraw. `tools/import_excalidrawlib.py` turns one into a new asset set, each item drawn clean in the theme's color ([Import an Excalidraw library](../guide/libraries/import-an-excalidraw-library.md)). |
 | Execution plan | What the compiler produces for the runtime: the timeline, the transitions, the bindings and the checkpoints of each story. |
 | Exploration | `lonely-chart explore`: a repository's own tests run inside the sandbox of the operating system, after the person answers yes to what it would run, and each record of the generated layer whose test passed becomes `test-backed`; with `--capture`, the running application's pages become records of kind `capture` ([Explore a repository](../guide/repository/explore-a-repository.md)). |
+| Export image | The dialog of the studio that shows a picture of what is selected, or of the scene, and saves it as a PNG or an SVG, or copies the PNG ([Export a picture](../guide/studio/select-and-move-on-the-canvas.md#export-a-picture)). **Export frame** is the player's, for a whole frame. |
 | Export frame | The menu of the player that saves the frame on screen as an SVG, a PNG or a PDF, which the browser downloads ([Export a frame](../guide/player/export-a-frame.md)). |
 | Exploring | The state of a viewer who left the story to look at one entity, its relations, its views and the evidence it cites. The story waits at the position left, and returning shows the same frame ([the player](player.md#exploring)). |
 | Expression | A value written after `=` that reads numbers and signals with operators and the functions of a fixed list, typed, bounded in cost, and checked by the compiler ([the expressions](expressions.md)). |
@@ -223,7 +224,9 @@ synonyms for them. The entries are in alphabetical order.
 | Updater | A function that sets an object of the animation engine at every frame from other objects or from the time. It sets and never adds, so a frame can be asked for at any time ([the animation engine](../architecture/animation-engine.md)). A document writes it as a binding. |
 | Usability session | A person who has not seen the product does set tasks with it while thinking aloud, and a facilitator notes where they hesitate, err or give up, without helping ([Run the usability sessions](../operations/run-the-usability-sessions.md)). |
 | Version of a read | What `serve` gives with a document for the studio's next read: the document's digest when it reads no file, and otherwise the digest, `+`, and the digest of the texts it reads, such as a Mermaid file, so a change of that file alone is seen ([commands, `serve`](commands.md#serve)). |
+| View only | The mode of the studio, Alt R, in which the canvas moves and zooms and nothing edits ([the modes](studio.md#the-modes)). |
 | View | One way of showing part of the model: a canvas, a diagram, an image with regions, an equation, a chart. |
+| Without panels | The mode of the studio, Alt Z, that leaves the canvas and its tools on screen and hides the panels around them ([the modes](studio.md#the-modes)). |
 | WebAssembly module | `lcl_wasm.wasm`, the compiler of LCL built for the browser by `crates/lcl-wasm` and loaded by `@lonely-chart/compiler`. It is the same code as the command line, so it gives the same answer ([the compiler in the browser](compiler.md)). |
 | Worktree | A folder with a checkout of one branch, made by `git worktree add` and sharing the history of the repository. Every change is made in one of its own, `../lc-<subject>`, removed with its branch after the merge ([the development guide](../contributing/development.md#work-on-a-change)). |
 | Written plan | A plan as JSON in the form of [decision record 10](../architecture/decisions/0010-the-compiled-plan-is-versioned-json-generated-from-the-rust-types.md), in a file `<name>.plan.json` that `lonely-chart build` writes, with a field `plan` for the version of its form ([the plan](plan.md)). |
@@ -234,6 +237,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | Export image, View only and Without panels. |
 | 2026-12-15 | Library of the studio and Replace with an asset. |
 | 2026-12-15 | Container, Lane of a container, Layers panel, Locked and Space tool. |
 | 2026-12-14 | Shade of a color, Opacity of an appearance and Edges of a box. |

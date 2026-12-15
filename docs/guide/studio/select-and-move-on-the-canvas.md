@@ -3,7 +3,7 @@ title: "Add, select, move, resize, turn, delete, copy, connect, route and type o
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Add, select, drag, resize, turn, delete, copy, keep in a library, replace, group, contain, lock, connect, route and style what the canvas shows, type its words, zoom, find, run a command, and undo."
+summary: "Add, select, drag, resize, turn, delete, copy, keep in a library, replace, group, contain, lock, connect, route and style what the canvas shows, type its words, zoom, find, export a picture, and undo."
 ---
 
 # Add, select, move, resize, turn, delete, copy, connect, route and type on the canvas
@@ -113,6 +113,9 @@ what concerns the whole document and the studio, and nothing that does not work 
 | **All documents** | Goes to the home page, with every document of the folder. |
 | **Play** | Plays the document, as **Play** in the top bar; absent while the document has an error. |
 | **Keys** | Shows every key of the studio, as **?** does. |
+| **Export image…** | Opens [the dialog that makes a picture](#export-a-picture) of what is selected or of the scene. |
+| **Hide the panels** | Leaves [the canvas and its tools](#hide-the-panels) on screen; **Show the panels** while they are hidden. |
+| **View only** | Keeps the document [as it is while you look](#look-without-editing); **Edit again** while viewing. |
 | **Theme** | **As the system**, **Light** or **Dark**: the theme of the studio and of its canvas, kept for the next visit. |
 | **Canvas background** | The background of the view on screen, written into the document as `background`; **Default background** removes it. More colors offers every pale color of the theme and a hexadecimal color. |
 
@@ -837,7 +840,7 @@ closes it with nothing run.
 
 The palette holds every command of the studio: undo and redo, save, copy, cut, paste,
 duplicate, delete, select all, group and ungroup, the four layers, each tool, the zoom, Find,
-the panels, the theme, each scene of the story, Play, all documents and the keys. A command
+the panels, Export image and the two modes, the theme, each scene of the story, Play, all documents and the keys. A command
 that cannot apply now is hidden, and when its whole name is typed it shows greyed, with why.
 
 In this run, with Transport selected at 400%, Ctrl K and "zoom" listed four commands, each in
@@ -856,7 +859,60 @@ palette: a dialog lists every key of the studio in four groups, Tools, Edit, Arr
 View, each with what it does. The keys show as the computer writes them: Ctrl on Windows and
 Linux, the command sign on a Mac.
 
-![The dialog Keys over the studio in three columns: Tools from Hand H to Back to Selection Escape, Edit from Undo to Move along one axis, Arrange from Group to Space evenly down, and View from Zoom in to Go to the next region](../../assets/studio/keys-light.jpg)
+![The dialog Keys over the studio in four columns: Tools from Hand H to Back to Selection Escape, Edit from Undo to Move along one axis, Arrange from Group to Space evenly down, and View from Zoom in to Go to the next region, with Export image, Hide the panels and View only](../../assets/studio/keys-light.jpg)
+
+## Export a picture
+
+Press **Ctrl Shift E**, or **Cmd Shift E** on a Mac, or choose **Export image…** in the main
+menu, in the menu of the right button or in the palette. A dialog shows the picture before it
+is made:
+
+| Choice | What it does |
+|---|---|
+| **Shows** | **Selection**: what is selected, with what its containers and groups hold and the connectors between its boxes. **Scene**: everything on screen at this moment. With nothing selected, the picture is the scene. |
+| **Background** | **Canvas**: the color behind the boxes. **None**: transparent, to lay the picture over another; the dialog shows a checkerboard behind it. |
+| **Scale of the PNG** | **1×**, **2×** or **3×**: the pixels for one unit of the scene. The size in pixels is written below. |
+
+**Save PNG** and **Save SVG** give the file to your browser, which saves it where it saves
+every download. **Copy PNG** puts the picture on the clipboard, in a browser that allows it.
+The picture is cropped to what it shows, with a little room around it, takes the theme on
+screen, and never holds handles, guides or the zoom.
+
+In this run, in the golden presentation of the OSI model, a click on 4 Transport and a Shift
+click on 5 Session selected two layers. Ctrl Shift E showed both, "PNG of 864 by 524 pixels.",
+and **Save PNG** said "Made
+the-osi-model-and-what-tcp-ip-implements-seven-layers-selection.png. Your browser saves it."
+([the note](../../verification/2026-12-15-out-of-the-studio.md)):
+
+![The dialog Export image over the studio: the picture of 5 Session and 4 Transport, Shows with Selection chosen, Background with Canvas chosen, Scale of the PNG with 2 times chosen, the size 864 by 524 pixels, what was saved, and the buttons Close, Copy PNG, Save SVG and Save PNG](../../assets/studio/export-image.jpg)
+
+The player exports the whole frame of a moment, as PDF too, from its menu **Export frame**;
+the studio exports a part of it.
+
+## Hide the panels
+
+Press **Alt Z**, **Option Z** on a Mac, to draw with the whole window: the top bar, the code,
+the inspector, the storyboard, Layers and the style panel step aside. The tools, the pad
+beside a box, the main menu and the corner stay, and every key and gesture of this page
+works. **Alt Z** again, or **Show the panels** at the bottom of the canvas, brings the panels
+back as they were.
+
+![The studio without its panels: the tools at the top, the main menu, 4 Transport selected with its handles, ports and pad, the corner of the zoom, and the button Show the panels at the bottom](../../assets/studio/without-panels.jpg)
+
+## Look without editing
+
+Press **Alt R**, **Option R** on a Mac, before you show a drawing to someone, or to read one
+without touching it. A drag moves the view instead of a box, the arrows move it too, and the
+zoom, Find, Play and Export image work. Nothing can be selected, moved, typed or undone, and
+the tools and the panels are gone. **Alt R** again, or **Edit again** at the bottom of the
+canvas, goes back to editing.
+
+In this run, a drag over 4 Transport moved the view, and Delete, Ctrl Z, an arrow, a double
+click and the letters of the tools left the file as it was, byte for byte:
+
+![The studio while only viewing: the seven layers with nothing selected, the top bar without the buttons of the panels, no tools, the corner of the zoom, and the button Edit again at the bottom](../../assets/studio/view-only.jpg)
+
+Both modes end when the page is loaded again, so the studio always opens ready to edit.
 
 ## Type the words of a box
 
@@ -981,6 +1037,12 @@ compiler's reason, and the code is unchanged.
     and a line keep their shape; a box takes a drawing with **Replace with an asset…**.
 *   **The library is your browser's.** Another browser, or a private window, has its own; an
     entry keeps no connector between its boxes, and is not renamed or exported to a file.
+*   **A picture shows one moment.** It holds what the canvas shows at the end of the scene, or
+    at the action chosen, in the theme on screen, and it is not opened again as a document. A
+    PNG of more than 16,777,216 pixels is not made: the dialog says so, and an SVG or a smaller
+    scale is.
+*   **View only protects from your own hand.** The file can still change: an edit made in
+    another program shows on the canvas, as it does while editing.
 *   **A press places in the free middle of the view.** When the view has no room for what is
     placed, it goes in the middle, over what is there; drag it where it goes, or make room
     with **Space** first.
@@ -1049,6 +1111,10 @@ A seventh kept two boxes in the library, placed them in another document by a pr
 drop, removed the entry, and replaced a connected box by a drawing and back; an entry reached
 the canvas 12.5 milliseconds after its press (median of 5)
 ([a library and a replaced shape](../../verification/2026-12-15-a-library-and-a-replaced-shape.md)).
+An eighth saved and copied pictures of two layers, of a container and of a drawing, edited
+with the panels hidden and tried to edit while only viewing; the dialog Export image was drawn
+8.2 milliseconds after its key (median of 5)
+([out of the studio](../../verification/2026-12-15-out-of-the-studio.md)).
 
 ## Related pages
 
@@ -1063,6 +1129,7 @@ the canvas 12.5 milliseconds after its press (median of 5)
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Export a picture", "Hide the panels" and "Look without editing": the dialog Export image, the mode without panels and the mode to only view ([the note](../../verification/2026-12-15-out-of-the-studio.md)). |
 | 2026-12-15 | "Keep boxes in your library" and "Replace a box by a drawing": Add to library, Your library in the asset drawer, and Replace with an asset… ([the note](../../verification/2026-12-15-a-library-and-a-replaced-shape.md)). |
 | 2026-12-15 | "Hold boxes in a container": the tools Frame and Space, a box dropped in or out of a container, Add a lane, the lock and the panel Layers ([the note](../../verification/2026-12-15-structure-on-the-canvas.md)). |
 | 2026-12-15 | "Choose a color in the picker", and the rows Edges and Opacity of the style panel ([the note](../../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |

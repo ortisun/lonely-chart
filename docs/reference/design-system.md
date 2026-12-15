@@ -210,7 +210,8 @@ A modal dialog over a veiled page, and the box of a dialog alone.
 | `isOpen`, `onOpenChange` | `boolean`, `(open: boolean) => void` | Whether it is open, and what closes it, for `ModalDialog` |
 
 The focus stays inside while it is open and goes back to where it was when it closes. Escape
-and a press outside close it through `onOpenChange`.
+and a press outside close it through `onOpenChange`. It stays inside the window: in a narrow or
+a short one its buttons wrap and the dialog scrolls.
 Its veil, `.ds-overlay`, stands at layer 10, over every layer of the page it opens on: the
 floating tools of the studio's canvas stand at 2. The popovers and tooltips of React Aria
 stand higher still, so a menu opened in a dialog shows over it
@@ -512,6 +513,7 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | `ModalDialog` stays inside a narrow or a short window and scrolls; its last button stood outside it before ([the note](../verification/2026-12-15-out-of-the-studio.md)). |
 | 2026-12-15 | `ColorChoice` is the color picker of Excalidraw, with `ColorFamily`, `COLOR_KEYS` and `familyHolding`; `ValueSlider` ([the note](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |
 | 2026-12-14 | `CommandPalette` and `PaletteBody`, the command palette of the studio ([the note](../verification/2026-12-14-finding-the-way.md)). |
 | 2026-12-14 | `ContextMenu`, and `divider` on a command of a menu, for the menu of the right button of the studio ([the note](../verification/2026-12-14-making-from-what-is-selected.md)). |
