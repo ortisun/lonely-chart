@@ -574,9 +574,8 @@ function frameNode(
   const properties = appearance.properties;
   const own = appearanceAt(appearance);
   const ownSize = appearanceSize(appearance);
+  // The keys in the order the frame of a group always had, which the golden snapshots keep.
   const style = {
-    points: [],
-    rotate: 0,
     dimmed: dimming(state, key),
     focus: focused(state, key),
     fill: text(properties["fill"]) ?? null,
@@ -593,10 +592,12 @@ function frameNode(
       y,
       width: ownSize[0],
       height: ownSize[1],
+      points: [],
+      rotate: 0,
       labels: title ? [{ text: title, opacity: 1 }] : [],
+      opacity: presence(state, key),
       textAlign: "left",
       verticalAlign: "top",
-      opacity: presence(state, key),
       ...style,
     };
   }
@@ -624,6 +625,8 @@ function frameNode(
     y: top - FRAME_PADDING,
     width: right - left + 2 * FRAME_PADDING,
     height: bottom - top + 2 * FRAME_PADDING,
+    points: [],
+    rotate: 0,
     labels: [],
     opacity: Math.min(presence(state, key), shown),
     ...style,
