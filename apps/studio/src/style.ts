@@ -20,15 +20,15 @@ export interface Styled {
 }
 
 /** A key the panel writes. */
-export type StyleKey = "stroke" | "fill" | "stroke-width" | "line" | "font-size" | "text-align" | "vertical-align" | "connector" | "head" | "tail";
+export type StyleKey = "stroke" | "fill" | "stroke-width" | "line" | "edges" | "font-size" | "text-align" | "vertical-align" | "connector" | "head" | "tail" | "opacity";
 
 /** The keys each kind takes, in the order of the panel, as the panel of Excalidraw orders them. */
 export const STYLE_KEYS: Readonly<Record<StyleKind, readonly StyleKey[]>> = {
-  box: ["stroke", "fill", "stroke-width", "line", "font-size", "text-align", "vertical-align"],
-  text: ["stroke", "font-size", "text-align", "vertical-align"],
-  connector: ["stroke", "stroke-width", "line", "connector", "head", "tail"],
-  line: ["stroke", "stroke-width", "line", "head", "tail"],
-  asset: ["stroke"],
+  box: ["stroke", "fill", "stroke-width", "line", "edges", "font-size", "text-align", "vertical-align", "opacity"],
+  text: ["stroke", "font-size", "text-align", "vertical-align", "opacity"],
+  connector: ["stroke", "stroke-width", "line", "connector", "head", "tail", "opacity"],
+  line: ["stroke", "stroke-width", "line", "head", "tail", "opacity"],
+  asset: ["stroke", "opacity"],
   group: ["stroke", "fill", "stroke-width"],
 };
 
@@ -55,6 +55,8 @@ export type FontWord = "s" | "m" | "l" | "xl";
 const DEFAULTS: Readonly<Partial<Record<StyleKey, Readonly<Partial<Record<StyleKind, string>>>>>> = {
   "stroke-width": { box: "thin", group: "thin", connector: "thin", line: "thin" },
   line: { box: "solid", connector: "solid", line: "solid" },
+  edges: { box: "round" },
+  opacity: { box: "100", text: "100", connector: "100", line: "100", asset: "100" },
   "text-align": { box: "center", text: "center" },
   "vertical-align": { box: "middle", text: "middle" },
   connector: { connector: "straight" },
@@ -97,10 +99,21 @@ export function styledOf(plan: Plan, paths: readonly string[]): Styled[] {
   return found;
 }
 
-/** The keys any of the things selected takes, in the order of the panel. */
+/**
+ * True when `target` takes `key`: the keys of its kind, the edges only for a rectangle or a
+ * diamond, whose corners they are, as Excalidraw offers Edges for those alone.
+ */
+export function takes(target: Styled, key: StyleKey): boolean {
+  if (!STYLE_KEYS[target.kind].includes(key)) return false;
+  if (key !== "edges") return true;
+  const shape = target.properties["shape"];
+  return shape === undefined || shape === null || shape === "rectangle" || shape === "diamond";
+}
+
+/** The keys any of the things selected takes, in the order of the panel, as Excalidraw orders them. */
 export function keysOf(targets: readonly Styled[]): StyleKey[] {
-  const taken = new Set(targets.flatMap((target) => STYLE_KEYS[target.kind]));
-  const order: StyleKey[] = ["stroke", "fill", "stroke-width", "line", "connector", "head", "tail", "font-size", "text-align", "vertical-align"];
+  const taken = new Set(targets.flatMap((target) => STYLE_KEYS[target.kind].filter((key) => takes(target, key))));
+  const order: StyleKey[] = ["stroke", "fill", "stroke-width", "line", "edges", "connector", "head", "tail", "font-size", "text-align", "vertical-align", "opacity"];
   return order.filter((key) => taken.has(key));
 }
 
@@ -117,6 +130,7 @@ function wordOf(target: Styled, key: StyleKey): string | null {
     return (Object.keys(FONT_SIZES) as FontWord[]).find((word) => FONT_SIZES[word] === Number(written)) ?? null;
   }
   if (written === undefined || written === null) return DEFAULTS[key]?.[target.kind] ?? (key === "stroke" || key === "fill" ? DEFAULT_COLOR : null);
+  if (key === "opacity") return String(Number(written));
   return String(written);
 }
 
@@ -128,7 +142,7 @@ function wordOf(target: Styled, key: StyleKey): string | null {
  * sharedWord([transport, network], "line"); // "dashed" when both write it, "solid" when neither does
  */
 export function sharedWord(targets: readonly Styled[], key: StyleKey): string | null {
-  const words = targets.filter((target) => STYLE_KEYS[target.kind].includes(key)).map((target) => wordOf(target, key));
+  const words = targets.filter((target) => takes(target, key)).map((target) => wordOf(target, key));
   const [first] = words;
   return first !== undefined && words.every((word) => word === first) ? first : null;
 }
@@ -154,7 +168,7 @@ export function sharedHex(targets: readonly Styled[], key: "stroke" | "fill"): s
 export function styleOperations(targets: readonly Styled[], key: StyleKey, word: string, spelling: "xml" | "yaml"): Operation[] {
   const operations: Operation[] = [];
   for (const target of targets) {
-    if (!STYLE_KEYS[target.kind].includes(key)) continue;
+    if (!takes(target, key)) continue;
     const path = `${target.path}/${key}`;
     const written = target.properties[key] !== undefined && target.properties[key] !== null;
     const isDefault = word === DEFAULT_COLOR || DEFAULTS[key]?.[target.kind] === word || (key === "stroke-width" && word === "thin");

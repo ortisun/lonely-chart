@@ -125,38 +125,41 @@ button. It holds only what works:
 | **All documents** | Always | A link to [the home page](#the-home-page) |
 | **Play** | With no error | A link to `/<secret>/play/<path>` |
 | **Theme** | Always | **As the system**, **Light**, **Dark**: the class `lc-light` or `lc-dark` on the root of the page, or none, and the tokens the canvas draws with; kept under `lonely-chart.studio.theme` |
-| **Canvas background** | With a canvas view on screen | Writes `background` of the view, as `set`, or removes it for **Default background**; the row offers the canvas, pale gray, pale yellow, pale blue and pale bluish green, and More colors every pale fill and a hexadecimal color. Says "Canvas background: <word>." |
+| **Canvas background** | With a canvas view on screen | Writes `background` of the view, as `set`, or removes it for **Default background**; the row offers the theme's own, pale gray, pale yellow, pale blue and pale bluish green, and [the picker](#the-color-picker) every hue in its five shades and a hex code. Says "Canvas background: <word>." |
 
 ## The style panel
 
 While the selection holds only appearances of a canvas view, the panel named "Style" floats
 over the left of the canvas, under the main menu, as Excalidraw shows the style of a
 selection (`apps/studio/src/style.ts` and `apps/studio/src/style-panel.tsx`, drawn with
-`ChoiceGroup`, `QuickChoice` and `ColorChoice` of [the design system](design-system.md);
-tested by `apps/studio/test/style.test.ts` and `apps/studio/test/shell.test.tsx`). It is
+`ChoiceGroup`, `QuickChoice`, `ColorChoice` and `ValueSlider` of [the design system](design-system.md),
+with the colors of `apps/studio/src/colors.ts`; tested by `apps/studio/test/style.test.ts`,
+`apps/studio/test/colors.test.ts` and `apps/studio/test/shell.test.tsx`). It is
 hidden while the asset drawer is open, which takes its place. It shows a row for each key
 that one of the things selected takes, by its kind:
 
 | Kind | Keys |
 |---|---|
-| A box, an ellipse, a diamond | `stroke`, `fill`, `stroke-width`, `line`, `font-size`, `text-align`, `vertical-align` |
-| A text (`shape: text`) | `stroke`, `font-size`, `text-align`, `vertical-align` |
-| A connector | `stroke`, `stroke-width`, `line`, `connector`, `head`, `tail` |
-| A line (`shape: line`) | `stroke`, `stroke-width`, `line`, `head`, `tail` |
-| A drawing of an asset | `stroke` |
+| A box, an ellipse, a diamond | `stroke`, `fill`, `stroke-width`, `line`, `edges` (a rectangle and a diamond only), `font-size`, `text-align`, `vertical-align`, `opacity` |
+| A text (`shape: text`) | `stroke`, `font-size`, `text-align`, `vertical-align`, `opacity` |
+| A connector | `stroke`, `stroke-width`, `line`, `connector`, `head`, `tail`, `opacity` |
+| A line (`shape: line`) | `stroke`, `stroke-width`, `line`, `head`, `tail`, `opacity` |
+| A drawing of an asset | `stroke`, `opacity` |
 | A group | `stroke`, `fill`, `stroke-width` |
 
 | Row | Options | Written |
 |---|---|---|
-| **Stroke** | **Default stroke**, foreground, vermilion, bluish green, blue; More colors adds reddish purple, sky blue, yellow, gray, muted, accent and a hexadecimal field | The word, or the hexadecimal, quoted in YAML |
-| **Background** | **Default background**, pale vermilion, pale bluish green, pale blue, pale yellow; More colors adds pale orange, pale reddish purple, pale gray, the canvas (`background`) and a hexadecimal field | The word, or the hexadecimal |
+| **Stroke** | **Default stroke**, foreground, vermilion, bluish green, blue; the color chosen opens [the picker](#the-color-picker), whose grid holds the theme's own, foreground, muted, accent and the eight hues | The word, or the hexadecimal, quoted in YAML; the theme's own removes it |
+| **Background** | **Default background**, pale vermilion, pale bluish green, pale blue, pale yellow; the picker's grid holds the theme's own, the canvas (`background`) and the eight hues at their pale shade | The word, or the hexadecimal; the theme's own removes it |
 | **Stroke width** | Thin, bold, extra bold | `STROKE_WIDTHS`: 4 and 6 units on a box or a group, 5 and 8 on a connector or a line; thin removes the key |
 | **Stroke style** | Solid, dashed, dotted | `line`; solid removes it |
+| **Edges** | Sharp, round | `edges`; round removes it |
 | **Arrow type** | Straight, curved, elbow | `connector`; straight removes it |
 | **Start**, **End** | None, arrow, triangle, circle; More arrowheads, all fourteen of `TIPS`, each drawn from the path the canvas draws | `tail`, `head`; the default of the kind, `arrow` at the end of a connector and `none` elsewhere, removes it |
 | **Font size** | S, M, L, XL | `FONT_SIZES`: 24, 32, 48, 64 |
 | **Text align** | Left, center, right | `text-align`; center removes it |
 | **Text position** | Top, middle, bottom | `vertical-align`; middle removes it |
+| **Opacity** | A slider from 0 to 100 by tens, "Mixed" when the things selected differ | `opacity`, at the release of the thumb or at a key; 100 removes it. Says "Opacity: 40." |
 | **Layers** | Send to back, send backward, bring forward, bring to front | `move` of the appearances in their view |
 | **Align** | Two things or more: the six alignments of [the alignment](#the-alignment); three or more: the two distributions | As the keys Alt |
 | **Actions** | Duplicate, Delete; Group with two things or more; Ungroup with one group | As Ctrl D, Delete, Ctrl G and Ctrl Shift G |
@@ -183,6 +186,25 @@ The renderer draws the words of a text in its `stroke`, and takes a press within
 `LINE_HIT_WIDTH` (12) pixels of a connector or a line, a band along it that draws nothing,
 at every zoom.
 
+
+### The color picker
+
+The swatch after the quick swatches of **Stroke**, **Background** and **Canvas background**
+shows the color chosen and opens the picker, as Excalidraw's (`ColorChoice`; the colors in
+`apps/studio/src/colors.ts`):
+
+| Part | What it holds | Keys |
+|---|---|---|
+| **Used in this document** | Up to five colors of its own that the canvas views write for the key, the most used first; absent when there are none | |
+| **Colors** | The grid, five a row: `STROKE_COLORS` (the theme's own, `foreground`, `muted`, `accent`, then `gray`, `vermilion`, `orange`, `yellow`, `teal`, `sky`, `blue`, `purple`) or `FILL_COLORS` (the theme's own, `background`, then the hues at their `pale-` shade) | Q W E R T, A S D F G, Z X C V B |
+| **Shades** | The five words of the hue chosen, `faint-`, `pale-`, `soft-`, the hue and `deep-`; "This color has no shades." for another color | 1 to 5 |
+| **Hex code** | Six digits, with or without `#`, taken with Enter | |
+
+A choice in the picker writes at once and leaves it open; Escape and a press outside close it.
+A shade's tooltip names it, and says "light for a line: under 3:1 on the canvas" for a stroke
+of `faint-`, `pale-` or `soft-`, and "dark for words: under 4.5:1 with the text" for a
+background of the hue or `deep-`, the shades that fall under those ratios in one theme at
+least; the test of the colors measures them against both themes.
 ## The tools
 
 A row of tools floats at the top middle of the canvas once a scene is on screen, as
@@ -1297,6 +1319,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | The style panel: the color picker, with the colors the document uses, the grid and its keys, the five shades and the hex code; the rows **Edges** and **Opacity** ([the note](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |
 | 2026-12-14 | "The route of a connector": the handles of its ends, bends and inserts, their gestures, edits and messages; the style of a connector gains **Bends**, **Start side** and **End side** under Advanced. |
 | 2026-12-14 | The proposals of an agent: one that holds text that looks like a secret is refused, its difference not shown ([the note](../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)). |
 | 2026-12-14 | "The tools": the lock, Hand, Rectangle, Diamond, Ellipse, Line, Draw and the Eraser in Excalidraw's order and keys; Add a line and Add a line drawn by hand; Shift and Alt on a drag; the pad changes a box into a diamond too ([the note](../verification/2026-12-14-the-tools-of-drawing.md)). |

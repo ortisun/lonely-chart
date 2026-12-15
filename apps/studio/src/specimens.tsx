@@ -254,6 +254,9 @@ export const DRAWN = {
     '<appearance id="sketch" shape="line" at="711, 347" points="163,18 261,0 354,26 426,68 491,117 509,183 466,243 409,293 333,336 232,341 143,314 61,280 0,227 1,160 37,102 84,45 170,9 270,13" stroke="vermilion" stroke-width="4"/>',
 } as const;
 
+/** The diamond of {@link DRAWN}, which the state "The style of a diamond" selects: drawn round, with the rows Edges and Opacity in the style panel. */
+export const DRAWN_PATH = "views/hosts/appearances/same-layer";
+
 /**
  * The document of the states with what the tools of the toolbar draw, in the view of the two
  * hosts: a diamond, from the tool Diamond, and a line drawn by hand around it, from the tool
@@ -929,6 +932,18 @@ export function renderShellStates(options: {
             code: { text: options.drawn.source, diagnostics: [] },
             save: saved,
             spoken: "Added a line drawn by hand, of 18 points.",
+          },
+          {
+            name: "The style of a diamond",
+            path,
+            surface: { kind: "document", plan: options.drawn.plan, parses: true } as const,
+            plan: 7 as const,
+            scene: DRAWN.scene,
+            code: { text: options.drawn.source, diagnostics: [] },
+            save: saved,
+            selection: { keys: keysOf(options.drawn.plan, DRAWN_PATH), handles: "hosts/same-layer", ...styledItem(options.drawn.source, '<appearance id="same-layer"') },
+            inspected: [DRAWN_PATH],
+            spoken: "Edges: Round.",
           },
         ]
       : []),

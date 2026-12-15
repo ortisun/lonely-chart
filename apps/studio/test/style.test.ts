@@ -45,8 +45,8 @@ describe("the style panel reads", () => {
       ["queue-to-worker", "connector"],
       ["title", "text"],
     ]);
-    expect(keysOf(targets)).toEqual(["stroke", "fill", "stroke-width", "line", "connector", "head", "tail", "font-size", "text-align", "vertical-align"]);
-    expect(keysOf(styledOf(plan, [path("queue-to-worker")]))).toEqual(["stroke", "stroke-width", "line", "connector", "head", "tail"]);
+    expect(keysOf(targets)).toEqual(["stroke", "fill", "stroke-width", "line", "edges", "connector", "head", "tail", "font-size", "text-align", "vertical-align", "opacity"]);
+    expect(keysOf(styledOf(plan, [path("queue-to-worker")]))).toEqual(["stroke", "stroke-width", "line", "connector", "head", "tail", "opacity"]);
   });
 
   test("the word the things selected share, their default when none writes it, and null when they differ", () => {
@@ -82,6 +82,26 @@ describe("a choice of the style panel", () => {
     expect(text).toMatch(/<appearance relation="queue-to-worker" stroke="#1f6feb" stroke-width="8"/);
     // YAML quotes a color of its own, where `#` would begin a comment.
     expect(styleOperations(targets.slice(0, 1), "stroke", "#1f6feb", "yaml")).toEqual([{ op: "set", path: `${path("queue")}/stroke`, value: { written: '"#1f6feb"' } }]);
+  });
+
+  test("writes the edges of a rectangle or a diamond only, and the opacity of any thing, 100 removing it", () => {
+    const plan = planOf(STYLED);
+    const view = plan.views.find((each) => each.appearances.some((appearance) => appearance.name === "queue"));
+    const worker = view?.appearances.find((appearance) => appearance.name === "worker");
+    if (!worker) throw new Error("No worker.");
+    Object.assign(worker.properties, { shape: "ellipse" });
+    const targets = styledOf(plan, [path("queue"), path("worker"), path("queue-to-worker")]);
+    expect(keysOf(targets.slice(1, 2))).not.toContain("edges");
+    expect(styleOperations(targets, "edges", "sharp", "xml")).toEqual([{ op: "set", path: `${path("queue")}/edges`, value: { written: "sharp" } }]);
+    expect(styleOperations(targets, "edges", "round", "xml")).toEqual([]);
+    expect(sharedWord(targets, "opacity")).toBe("100");
+    const half = styleOperations(targets, "opacity", "50", "yaml");
+    expect(half.map((each) => ("path" in each ? each.path : ""))).toEqual([`${path("queue")}/opacity`, `${path("worker")}/opacity`, `${path("queue-to-worker")}/opacity`]);
+    const { text } = applied(STYLED, styleOperations(styledOf(planOf(STYLED), [path("queue")]), "opacity", "50", "xml"));
+    expect(text).toContain('opacity="50"');
+    const written = styledOf(planOf(text), [path("queue")]);
+    expect(sharedWord(written, "opacity")).toBe("50");
+    expect(styleOperations(written, "opacity", "100", "xml")).toEqual([{ op: "remove", path: `${path("queue")}/opacity` }]);
   });
 
   test("removes the key for a default, and changes nothing that already has the word", () => {
