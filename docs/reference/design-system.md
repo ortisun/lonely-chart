@@ -253,7 +253,7 @@ States: one chosen, none chosen, hovered, focused.
 ### `QuickChoice` and `ColorChoice`
 
 A `ChoiceGroup` of the options used most and a button **More** after them, which opens every
-option in a popover beside it, as the arrowheads and the colors of Excalidraw. When the value
+option in a popover beside it, as the arrowheads of Excalidraw. When the value
 is not one of the row, the button shows it, pressed, and its name says "<moreLabel>:
 <option>". A choice in the popover closes it.
 
@@ -265,13 +265,47 @@ is not one of the row, the button shows it, pressed, and its name says "<moreLab
 | `moreIcon` | a Lucide icon | What the button shows when the value is in the row |
 | `extra` | `(close) => ReactNode`, optional | What the popover holds under the options |
 
-`ColorChoice` is a `QuickChoice` of swatches named "More colors for <label>", whose popover
-adds the field **Hexadecimal color**: a `#` and three or six digits, applied with Enter
-(`isHexColor`). Its `custom` prop is the hexadecimal written, shown on the button and in the
-field.
+`ColorChoice` is the color picker of Excalidraw. Its row holds the quick swatches, then a
+swatch of the color chosen, named "<label> color: <name>", which opens a dialog with the
+colors the document uses (`used`), the grid **Colors**, the row **Shades** of the hue chosen
+and the field **Hex code**. In the dialog a letter of `COLOR_KEYS` (`q` to `t`, `a` to `g`,
+`z` to `b`) takes the color of the grid at its place, and `1` to `5` a shade; a choice leaves
+the dialog open.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label`, `value`, `options` | as `ChoiceGroup` | The quick swatches are `options` |
+| `more` | `readonly (ChoiceOption \| ColorFamily)[]` | The grid; a `ColorFamily` is `{ option, shades }`, its five shades lightest first |
+| `onChange` | `(value: string) => void` | A value of the options, or a hex code such as `#1f6feb` |
+| `custom` | `string \| null`, optional | The hex code written, shown on the button and in the field |
+| `used` | `readonly string[]`, optional | Hex codes the document uses, at most five shown |
+
+`familyHolding(families, value)` finds the family of a swatch or of one of its shades, and
+`isHexColor` checks a `#` and three or six digits.
 
 ```tsx
-<ColorChoice label="Stroke" value="blue" options={quick} more={every} onChange={setStroke} />
+<ColorChoice label="Stroke" value="deep-blue" options={quick} more={[{ option: blue, shades: blues }, gray]} used={["#1f6feb"]} onChange={setStroke} />
+```
+
+### `ValueSlider`
+
+A labeled slider of a number, as the opacity of Excalidraw's style panel: the value follows
+the thumb and is taken once, at the release or at each key, so a drag is one change and one
+step of undo. A `value` of null places the thumb at `max` and says "Mixed". The keys are
+those of a slider of WAI-ARIA: the arrows, Page Up and Page Down, Home and End.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `label` | `string` | Its name, over the track |
+| `value` | `number \| null` | The value, or null when the things it stands for differ |
+| `min`, `max`, `step` | `number`, optional | 0, 100 and 1 when absent |
+| `unit` | `string`, optional | What follows the number |
+| `onChange` | `(value: number) => void` | Takes the value at the end of a change |
+
+States: a value, values that differ, focused.
+
+```tsx
+<ValueSlider label="Opacity" value={40} min={0} max={100} step={10} onChange={setOpacity} />
 ```
 
 ### `PopoverButton`
@@ -450,6 +484,7 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | `ColorChoice` is the color picker of Excalidraw, with `ColorFamily`, `COLOR_KEYS` and `familyHolding`; `ValueSlider` ([the note](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |
 | 2026-12-14 | `ContextMenu`, and `divider` on a command of a menu, for the menu of the right button of the studio ([the note](../verification/2026-12-14-making-from-what-is-selected.md)). |
 | 2026-12-14 | `ChoiceGroup`, `QuickChoice`, `ColorChoice` and `PopoverButton`, for the style panel and the main menu of the studio ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-14 | `ModalDialog`: its veil stands over the floating tools of the canvas, which stood over every dialog before. |

@@ -241,6 +241,87 @@
   outline: none;
 }
 
+/* The picker of a color, as Excalidraw's: a grid of five colors a row, each with its key in
+   its tooltip, the shades of the hue chosen under it, and the field of a hex code. */
+.ds-color-dialog {
+  width: calc(6 * var(--lc-size-control) + 4 * var(--lc-space-1) + 2 * var(--lc-space-3));
+}
+
+.ds-color-grid {
+  display: grid;
+  grid-template-columns: repeat(5, var(--lc-size-control));
+  gap: var(--lc-space-1);
+}
+
+.ds-color-keys-help {
+  margin: 0;
+  color: var(--lc-color-text-muted);
+  font-size: var(--lc-font-size-xs);
+}
+
+.ds-shades-none {
+  color: var(--lc-color-text-muted);
+  font-size: var(--lc-font-size-sm);
+}
+
+/* A slider: the label and its value over a track of the height of a stroke, filled in the
+   accent up to a thumb of the size of an icon, with the ring of focus on the thumb. */
+.ds-slider {
+  display: grid;
+  gap: var(--lc-space-1);
+}
+
+.ds-slider-head {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ds-slider-output {
+  color: var(--lc-color-text-default);
+  font-size: var(--lc-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-slider-track {
+  position: relative;
+  height: var(--lc-size-control);
+}
+
+.ds-slider-track::before,
+.ds-slider-fill {
+  position: absolute;
+  top: 50%;
+  height: var(--lc-stroke-ring);
+  border-radius: var(--lc-stroke-ring);
+  transform: translateY(-50%);
+  content: "";
+}
+
+.ds-slider-track::before {
+  right: 0;
+  left: 0;
+  background: var(--lc-color-border);
+}
+
+.ds-slider-fill {
+  left: 0;
+  background: var(--lc-color-accent);
+}
+
+.ds-slider-thumb {
+  top: 50%;
+  width: var(--lc-size-icon-rail);
+  height: var(--lc-size-icon-rail);
+  border: var(--lc-stroke-ring) solid var(--lc-color-accent);
+  border-radius: 50%;
+  background: var(--lc-color-floating);
+}
+
+.ds-slider-thumb[data-focus-visible] {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: var(--lc-stroke-ring);
+}
+
 .ds-visually-hidden {
   position: absolute;
   width: var(--lc-stroke-divider);
