@@ -463,7 +463,8 @@ button:focus-visible {
   font: var(--lc-font-size-xs) / 1 var(--lc-font-family-sans);
 }
 
-/* A state of the studio's shell: a frame of a window's proportions, the shell filling it.
+/* A state of the studio's shell: a window of 1440 by 900 shown at less than half its size, so
+   that the tools and the panels over the canvas leave it in sight, as they do for an author.
    The table is fixed, so a long title is cut inside its frame instead of widening the row. */
 .sr-shell-table {
   table-layout: fixed;
@@ -480,10 +481,12 @@ button:focus-visible {
 .sr-shell-frame {
   display: flex;
   flex-direction: column;
-  height: 240px;
+  width: 1440px;
+  height: 900px;
   overflow: hidden;
   border: 1px solid var(--lc-color-divider);
   background: var(--lc-color-canvas);
+  zoom: 0.39;
 }
 
 .sr-shell-table tbody th {
@@ -491,19 +494,20 @@ button:focus-visible {
 }
 
 /* A state of the shell with a dialog drawn open over it, such as the proposals of an agent
-   reviewed, is as tall as the home page and holds the dialog the same way. */
+   reviewed, holds the dialog, as the home page does. */
 .sr-shell-frame:has(.ds-overlay) {
   position: relative;
-  height: 420px;
   contain: paint;
 }
 
-/* The home page of the studio is a page, so its frame is taller than the shell's, and holds
-   the dialog drawn open over it. */
-.sr-home-frame {
+/* The home page of the studio is a page of text, so its frame shows it at its own size, and
+   holds the dialog drawn open over it. */
+.sr-shell-frame.sr-home-frame {
   position: relative;
+  width: auto;
   height: 420px;
   contain: paint;
+  zoom: 1;
 }
 
 /* A state of the slide show: a screen of 1280 by 720 shown at less than half its size, so the
