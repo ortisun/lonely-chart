@@ -1119,7 +1119,7 @@ describe("the move", () => {
     // The copy is selected, and its pad stands beside it.
     const pad = () => host.querySelector<HTMLElement>(".studio-pad");
     expect(pad()?.getAttribute("aria-label")).toBe("Make from Sender");
-    expect([...(pad()?.querySelectorAll("button") ?? [])].map((each) => each.getAttribute("aria-label"))).toEqual(["Add a connected box", "Connect to…", "Change the shape", "Delete"]);
+    expect([...(pad()?.querySelectorAll("button") ?? [])].map((each) => each.getAttribute("aria-label"))).toEqual(["Add a connected box", "Connect to…", "Change the shape", "Replace with an asset…", "Delete"]);
     // One step of undo takes the copy, its thing and its connector away.
     await act(async () => {
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
@@ -2343,7 +2343,7 @@ describe("the asset drawer", () => {
     });
     await settle();
     expect(toggle()?.getAttribute("aria-pressed")).toBe("true");
-    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["lonely-chart/annotations", "lonely-chart/aws", "lonely-chart/azure", "lonely-chart/badges", "lonely-chart/brands", "lonely-chart/gcp", "lonely-chart/icons", "lonely-chart/infrastructure", "lonely-chart/logos", "lonely-chart/messaging", "lonely-chart/shapes"]);
+    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["Your library", "lonely-chart/annotations", "lonely-chart/aws", "lonely-chart/azure", "lonely-chart/badges", "lonely-chart/brands", "lonely-chart/gcp", "lonely-chart/icons", "lonely-chart/infrastructure", "lonely-chart/logos", "lonely-chart/messaging", "lonely-chart/shapes"]);
     // A large set shows its first 60 drawings, and says how many more a word finds.
     expect(tiles()).toHaveLength(456);
     expect([...host.querySelectorAll("#studio-drawer .studio-drawer-more")].map((each) => each.textContent)).toEqual(["And 703 more. Type a name to find one.", "And 584 more. Type a name to find one.", "And 3,477 more. Type a name to find one.", "And 2,025 more. Type a name to find one.", "And 156 more. Type a name to find one.", "And 1,370 more. Type a name to find one.", "And 3,417 more. Type a name to find one."]);
@@ -2458,6 +2458,83 @@ describe("the asset drawer", () => {
     await settle();
     expect(codeView().state.doc.toString()).toMatch(/<appearance id="server" asset="infrastructure\.server" at="-?\d+, -?\d+" size="101, 120"\/>/);
     expect(codeView().state.doc.toString()).toContain('            <reveal target="server"/>\n');
+  });
+
+  test("keeps a box in the library, places it in another document, removes it, and replaces a box by a drawing with its connector kept", async () => {
+    vi.useFakeTimers();
+    const PLACED = readFileSync(resolve(repository, "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl.xml"), "utf8");
+    const storage = memoryStorage();
+    const menuOn = async (key: string, title: string) => {
+      await act(async () => {
+        host.querySelector(`[data-key='${key}']`)?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 300, clientY: 300 }));
+      });
+      await settle();
+      return document.querySelector<HTMLElement>(`[role='menu'][aria-label='Menu of ${title}']`);
+    };
+    const choose = async (menu: HTMLElement | null, label: string) => {
+      await act(async () => {
+        [...(menu?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])].find((each) => each.textContent?.startsWith(label))?.click();
+      });
+      await settle();
+    };
+    // Add to library, in the menu of Transport, keeps it in the browser's storage.
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher, storage);
+    await settle();
+    await choose(await menuOn("transport", "4 Transport"), "Add to library");
+    expect(said()).toBe("Kept Transport in your library. Open Assets to place it in any document.");
+    const kept = JSON.parse(storage.getItem("lonely-chart:studio:library") ?? "[]") as { title: string }[];
+    expect(kept.map((entry) => entry.title)).toEqual(["Transport"]);
+    // In another document, the drawer shows it first; a press places it with its entity.
+    await act(async () => root.render(<></>));
+    await render("request/document.lcl", fakeServe({ text: PLACED }).fetcher, storage);
+    await settle();
+    await act(async () => {
+      toggle()?.click();
+    });
+    await settle();
+    const library = () => host.querySelector<HTMLElement>("#studio-drawer [aria-label='Your library']");
+    const entry = () => library()?.querySelector<HTMLButtonElement>(".studio-drawer-tile");
+    expect(entry()?.textContent).toBe("Transport");
+    expect(entry()?.querySelectorAll("rect")).toHaveLength(1);
+    await act(async () => {
+      entry()?.click();
+    });
+    await settle();
+    const text = () => codeView().state.doc.toString();
+    expect(text()).toContain('<entity id="transport" title="Transport">');
+    expect(text()).toMatch(/<appearance entity="transport" shape="rectangle" at="\d+, \d+" size="400, 100" text="4 Transport"\/>/);
+    expect(said()).toBe("Placed Transport as transport.");
+    // The cross on the tile removes the entry.
+    await act(async () => {
+      library()?.querySelector<HTMLButtonElement>("[aria-label='Remove Transport from your library']")?.click();
+    });
+    await settle();
+    expect(said()).toBe("Removed Transport from your library.");
+    expect(storage.getItem("lonely-chart:studio:library")).toBe("[]");
+    expect(library()?.textContent).toContain("Select boxes, then choose Add to library");
+    await act(async () => {
+      toggle()?.click();
+    });
+    await settle();
+    // Replace with an asset…, in the menu of Server, opens the drawer to replace it.
+    await choose(await menuOn("server", "Server"), "Replace with an asset…");
+    expect(drawer()?.querySelector("h2")?.textContent).toBe("Replace Server");
+    expect(library()).toBeNull();
+    const search = document.activeElement as HTMLInputElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(search, "cylind");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      tiles()[0]?.click();
+    });
+    await settle();
+    // Server, 120 by 140 at 680, 110, keeps its middle, 740, 180: the cylinder, 100 by 120, stands at 690, 120.
+    expect(text()).toContain('<appearance entity="server" asset="shapes.cylinder" at="690, 120" size="100, 120" text="Server"/>');
+    expect(text()).toContain('<appearance relation="asks"/>');
+    expect(said()).toBe("Replaced Server with Cylinder and imported lonely-chart/shapes. Its connections stay.");
+    expect(drawer()).toBeNull();
   });
 });
 

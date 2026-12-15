@@ -48,6 +48,8 @@ import { StylePanel } from "./style-panel.tsx";
 import { type Layering, layerOperations, spokenLayering, spokenStyle, type StyleKey, styleOperations, styledOf } from "./style.ts";
 import { AssetDrawer, draggedAsset, drawingKey } from "./asset-drawer.tsx";
 import { placement, viewOfScene } from "./drawer.ts";
+import { LIBRARY_LIMIT, type LibraryEntry, keepable, libraryEntry, libraryPlacement, readLibrary, writeLibrary } from "./library.ts";
+import { canReplace, replacement, shapeChange } from "./replace.ts";
 import { type Addition, boxAddition, sceneAddition, textAddition } from "./adding.ts";
 import { type LineTarget, lineAddition, sketchAddition } from "./drawn.ts";
 import { type Tool, TOOLS, toolHint } from "./tools.ts";
@@ -585,14 +587,19 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
     [editor, run, showPath, clipOf],
   );
 
-  // The pad's Change the shape: one key of the appearance, written as the style panel writes.
+  // The pad's Change the shape: one key of the appearance, written as the style panel writes,
+  // and, for a drawing of an asset, the asset removed (design 12, decision 5).
   const onShape = useCallback(
     (key: string, shape: string, view: string | null) => {
       const plan = editor?.getState().plan;
-      const path = plan ? pathOfKey(plan, view, key) : null;
-      if (!editor || !path) return;
-      void run(() => editor.edit([{ op: "set", path: `${path}/shape`, value: { written: shape } }], { origin: "canvas", keepValid: true })).then((outcome) => {
-        setSpoken(outcome.applied ? `Shape: ${shape}.` : `Not changed: ${outcome.message}`);
+      if (!editor || !plan) return;
+      const made = shapeChange(plan, view, key, shape);
+      if ("refused" in made) {
+        setSpoken(made.refused);
+        return;
+      }
+      void run(() => editor.edit(made.operations, { origin: "canvas", keepValid: true })).then((outcome) => {
+        setSpoken(outcome.applied ? made.done : `Not changed: ${outcome.message}`);
       });
     },
     [editor, run],
@@ -1028,6 +1035,132 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
       if (dragged) placeAsset(dragged.set, dragged.asset, at, view);
     },
     [assetSets, placeAsset],
+  );
+
+  // The author's library (design 12): kept in the browser, the same for every document, newest
+  // first. Add to library keeps the boxes selected as a copy keeps them; a press on an entry in
+  // the drawer places it in the free middle of the view, a drag where it is let go.
+  const [library, setLibrary] = useState<readonly LibraryEntry[]>(() => readLibrary(storage));
+  const keepLibrary = useCallback(
+    (next: readonly LibraryEntry[]): boolean => {
+      setLibrary(next);
+      return writeLibrary(storage, next);
+    },
+    [storage],
+  );
+  const onKeep = useCallback(
+    (keys: readonly string[], view: string | null) => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan || view === null) return;
+      const kept = keepable(plan, view, keys);
+      if (kept.keys.length === 0) {
+        setSpoken("Only boxes are kept in the library: a connector follows its boxes, and a group stands around its members. Select a box.");
+        return;
+      }
+      void Promise.all([clipOf(kept.keys, view), editor.assetImports()]).then(([clip, imported]) => {
+        if (!clip) return;
+        const entry = libraryEntry(plan, view, clip, imported.sets, `entry-${Date.now().toString(36)}-${library.length}`, new Date().toISOString());
+        const written = keepLibrary([entry, ...library].slice(0, LIBRARY_LIMIT));
+        const without = kept.left > 0 ? ", without the connectors and groups selected" : "";
+        setSpoken(written ? `Kept ${entry.title} in your library${without}. Open Assets to place it in any document.` : `Kept ${entry.title} for this visit only: the browser did not keep the library. Remove entries you no longer use.`);
+      });
+    },
+    [editor, clipOf, library, keepLibrary],
+  );
+  const removeEntry = useCallback(
+    (entry: LibraryEntry) => {
+      keepLibrary(library.filter((each) => each.id !== entry.id));
+      setSpoken(`Removed ${entry.title} from your library.`);
+    },
+    [library, keepLibrary],
+  );
+  const placeEntry = useCallback(
+    (entry: LibraryEntry, center: readonly [number, number] | null, viewGiven: string | null) => {
+      const now = editor?.getState().plan;
+      if (!editor || !now) return;
+      const shown = placeOf(now, chosen.current);
+      const view = viewGiven ?? (shown ? viewOfScene(now, shown.story, shown.scene) : null);
+      if (!view) {
+        setSpoken("There is no view on screen to place the entry in. Add a scene that shows a canvas view first.");
+        return;
+      }
+      if (entry.sets.length > 0 && !assetSets) {
+        warmDrawer();
+        setSpoken(`${entry.title} draws assets, and their sets are still being read. Try again in a moment.`);
+        return;
+      }
+      void run(async () => {
+        const importsWritten = (await editor.locate("imports")).start !== null;
+        const entitiesWritten = (await editor.locate("model/entities")).start !== null;
+        const made = libraryPlacement(now, entry, assetSets ?? [], center, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, importsWritten, entitiesWritten });
+        if ("refused" in made) return { made, outcome: null };
+        return { made, outcome: await editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: made.paths }) };
+      }).then(async ({ made, outcome }) => {
+        if ("refused" in made) {
+          setSpoken(made.refused);
+          return;
+        }
+        if (!outcome?.applied) {
+          setSpoken(`Not placed: ${outcome?.message ?? ""}`);
+          return;
+        }
+        setSpoken(made.done);
+        setMomentSource(null);
+        await showPath(made.paths[0]);
+      });
+    },
+    [editor, run, showPath, assetSets, warmDrawer],
+  );
+  const onDropEntry = useCallback(
+    (id: string, at: readonly [number, number], view: string | null) => {
+      const entry = library.find((each) => each.id === id);
+      if (entry) placeEntry(entry, at, view);
+    },
+    [library, placeEntry],
+  );
+
+  // Replace with an asset… (design 12, decision 5): the drawer opens to replace the box, and a
+  // press on a drawing draws the box with it, its name, words and connections kept.
+  const [replacing, setReplacing] = useState<{ readonly key: string; readonly view: string | null; readonly title: string } | null>(null);
+  useEffect(() => {
+    if (!drawerOpen) setReplacing(null);
+  }, [drawerOpen]);
+  const onReplaceStart = useCallback(
+    (key: string, view: string | null) => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan) return;
+      if (!canReplace(plan, view, key)) {
+        setSpoken("Only a box can take a drawing. Select one box.");
+        return;
+      }
+      const path = pathOfKey(plan, view, key);
+      const title = path ? titleOf(plan, path) : key;
+      setReplacing({ key, view, title });
+      setDrawerOpen(true);
+      setSpoken(`Choose a drawing for ${title} in the drawer. Escape keeps it as it is.`);
+    },
+    [editor],
+  );
+  const replaceWith = useCallback(
+    (set: OfferedSet, asset: OfferedAsset) => {
+      const now = editor?.getState().plan;
+      const target = replacing;
+      if (!editor || !now || !target) return;
+      void run(async () => {
+        const importsWritten = (await editor.locate("imports")).start !== null;
+        const made = replacement(now, target.view, target.key, set, asset, { importsWritten });
+        if ("refused" in made) return { made, outcome: null };
+        return { made, outcome: await editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] }) };
+      }).then(({ made, outcome }) => {
+        if ("refused" in made) {
+          setSpoken(made.refused);
+          return;
+        }
+        setSpoken(outcome?.applied ? made.done : `Not replaced: ${outcome?.message ?? ""}`);
+        if (outcome?.applied) setDrawerOpen(false);
+      });
+    },
+    [editor, run, replacing],
   );
 
   // Add a box: an entity and its rectangle at the free place nearest the middle of the view on
@@ -1575,6 +1708,11 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
           addLane: () => {
             if (oneContainer) onAddLane(oneContainer, viewShown);
           },
+          keep: () => onKeep(outlined, viewShown),
+          replaceable: plan !== null && outlined.length === 1 && canReplace(plan, viewShown, outlined[0] ?? ""),
+          replace: () => {
+            if (outlined[0]) onReplaceStart(outlined[0], viewShown);
+          },
           tools: TOOLS,
           chooseTool: (next) => onTool(next as Tool),
           canvas: place ? canvasControl.current : null,
@@ -1681,8 +1819,12 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
                     drawings={drawings}
                     onWant={wantDrawings}
                     tokens={tokens}
-                    onPlace={(set, asset) => placeAsset(set, asset, null, null)}
+                    onPlace={(set, asset) => (replacing ? replaceWith(set, asset) : placeAsset(set, asset, null, null))}
                     onClose={() => setDrawerOpen(false)}
+                    library={library}
+                    onPlaceEntry={(entry) => placeEntry(entry, null, null)}
+                    onRemoveEntry={removeEntry}
+                    replacing={replacing?.title ?? null}
                   />
                 ),
               }
@@ -1720,7 +1862,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
             />
           ) : undefined
         }
-        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRouteStart, onBendRemove, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText, onAddLine: addLine, onAddSketch: addSketch, onDuplicateMove, onAddFrame, onAddLane, onSpace, onLockKeys, hidden, history: { ...undoable, onUndo: keys.undo, onRedo: keys.redo }, control: canvasControl, onKeys: () => setKeysOpen(true) } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRouteStart, onBendRemove, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText, onAddLine: addLine, onAddSketch: addSketch, onDuplicateMove, onAddFrame, onAddLane, onSpace, onLockKeys, hidden, onDropEntry, onKeep, onReplaceStart, history: { ...undoable, onUndo: keys.undo, onRedo: keys.redo }, control: canvasControl, onKeys: () => setKeysOpen(true) } : undefined}
         commands={editor ? { list: commandList, paletteOpen, onPaletteOpenChange: setPaletteOpen, keysOpen, onKeysOpenChange: setKeysOpen } : undefined}
       />
     </>

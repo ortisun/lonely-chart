@@ -643,8 +643,9 @@ connector, a group without a place of its own and a part of a Mermaid view show 
 |---|---|---|
 | **Add a connected box** | A box that can be connected | [The connected copy](#the-connected-copy), to the right |
 | **Connect to…** (A) | A box that can be connected | Opens the list "Connect <title> to", as **A** does |
-| **Change the shape** | A `rectangle`, a `diamond` or an `ellipse` | A popover with Rectangle, Diamond and Ellipse; a choice writes `shape` in one transaction. "Shape: <shape>." |
+| **Change the shape** | A `rectangle`, a `diamond`, an `ellipse`, or a box drawn by an asset | A popover with Rectangle, Diamond and Ellipse; a choice writes `shape` in one transaction, and on a drawing removes `asset` and keeps its size, so the box takes the shape back ([design 12](../architecture/designs/12-a-library-and-a-replaced-shape.md)). "Shape: <shape>." |
 | **Add a lane** | A container | [Adds a lane](#the-containers) under it |
+| **Replace with an asset…** | A box or a drawing, not a text, a line, a group or a container | Opens the asset drawer to [replace the box](#replace-a-box) |
 | **Delete** (Delete) | Every box | Deletes the box as [the delete](#the-delete) does |
 
 ## The menu of the right button
@@ -658,7 +659,7 @@ to the canvas. The browser's own menu does not open over the canvas.
 
 | On | Commands |
 |---|---|
-| A box or a connector | Cut, Copy, Duplicate (disabled on a connector), Delete; Edit the words (one thing), Connect to… and Add a connected box (one box that can be connected), Add a lane (one container); Bring to front, Send to back; Group (two things or more), Ungroup (one group); Lock |
+| A box or a connector | Cut, Copy, Duplicate, Delete, [Add to library](#the-library) (the first three and the last disabled on a connector); Edit the words (one thing), Connect to… and Add a connected box (one box that can be connected), Add a lane (one container), [Replace with an asset…](#replace-a-box) (one box); Bring to front, Send to back; Group (two things or more), Ungroup (one group); Lock |
 | A locked thing | Unlock |
 | The empty canvas | Paste; Select all; Add a box here and Add a text here, their middle at the pointer; Show the whole scene; Unlock all, while anything of the view is locked |
 
@@ -785,7 +786,7 @@ row with the command, its group and its keys.
 | Part | What it does |
 |---|---|
 | The groups | Edit, Arrange, Tools, View, Go to and Help |
-| The commands | Undo, Redo, Save now; Copy, Cut, Paste, Duplicate, Delete, Select all; Group, Ungroup, the four layers; Use the tool for each tool; Zoom in, Zoom out, Zoom to the whole scene, Zoom to what is selected, Find on the canvas; Show or Hide the code, the inspector and the storyboard; the light, dark and system theme; Go to the scene for each other scene of the story; Play the story, Go to all documents, Show the keys |
+| The commands | Undo, Redo, Save now; Copy, Cut, Paste, Duplicate, Delete, Select all, Add to library, Replace with an asset…; Group, Ungroup, the four layers; Use the tool for each tool; Zoom in, Zoom out, Zoom to the whole scene, Zoom to what is selected, Find on the canvas; Show or Hide the code, the inspector and the storyboard; the light, dark and system theme; Go to the scene for each other scene of the story; Play the story, Go to all documents, Show the keys |
 | Finding | With no words, every command that applies. With words, accents and capitals folded: a command whose name starts with them first, then one whose every word starts a word of its name, then one that holds them among the other words it goes by or its group |
 | The order | Within a rank, the `RECENT_COUNT` (5) commands run last come first, the latest first, then the order of the list |
 | A command that cannot apply | Hidden, unless its whole name is typed; then greyed, saying why, as "Select two things or more to group them." or "Nothing to undo yet." |
@@ -1162,9 +1163,10 @@ document imports. A tile whose drawing has not come yet shows its frame empty
 
 | Part | What it shows or does |
 |---|---|
-| **Assets** and **Close the assets** | The title, and a button that closes the drawer |
+| **Assets** and **Close the assets** | The title, and a button that closes the drawer; "Replace <words of the box>" while it is open to [replace a box](#replace-a-box) |
 | **Search** | Keeps the drawings that have a word of their title, identifier, tags or set beginning with each word typed, case aside; a screen reader hears how many match |
-| The hint | "Press a drawing to place it in the middle of the view, or drag it onto the canvas." Every drawing names it as its description |
+| The hint | "Press a drawing to place it in the middle of the view, or drag it onto the canvas." Every drawing names it as its description. Open to replace a box: "Press a drawing to draw <words> with it. Its name, its words and its connections stay." |
+| **Your library** | First, above the sets, except while the drawer replaces a box: [the author's library](#the-library) |
 | A set | Its name and version, then its drawings in the order of its manifest. A set of more than 200 drawings shows its first 60 until a word is typed, then "And <n> more. Type a name to find one." |
 | A drawing | A button with the drawing in the text color and its title under it, or for a badge only the product's name on its color, in white or black, at the drawer's size, outlined where the drawer's surface would hide it, the badges of a set wrapping as words do; pointed at, it shows the name a document writes, such as `infrastructure.server`, and its license, with ", a badge" for a badge. Pressed, or Enter, it places the drawing; dragged, it carries `application/x-lonely-chart-asset`, which only the canvas takes |
 | "Reading the asset sets…" | Until the catalog comes. The first time, the worker fetches the sets the document does not import and gives them to the compiler, about 200 ms in Chrome on the same computer when the pointer rested on **Assets** first; after that the drawer opens in under 10 ms |
@@ -1199,6 +1201,66 @@ valid, and one step of undo:
 
 The inspector shows a box drawn by an asset with **Asset** first among its basic fields and
 no **Shape** or **Fill**, which its drawing decides.
+
+## The library
+
+The author's own boxes, kept for any document, as Excalidraw keeps a personal library
+([design 12](../architecture/designs/12-a-library-and-a-replaced-shape.md);
+`apps/studio/src/library.ts`, tested by `apps/studio/test/library.test.ts` and
+`apps/studio/test/shell.test.tsx`). It is kept in the browser under
+`lonely-chart:studio:library` ([what the studio keeps](#what-the-studio-keeps-in-the-browser)),
+newest first, at most `LIBRARY_LIMIT` (50) entries: a fifty-first drops the oldest. It is the
+same for every document the studio opens in that browser, and another browser has its own.
+
+| Gesture | What it does |
+|---|---|
+| **Add to library**, in the menu of the right button or the command palette | Keeps the boxes selected as [the copy](#the-copy-and-the-paste) keeps them: the text of each appearance and of the entity it shows, and, for a drawing, the set it comes from. A connector, a group and a container are left out. "Kept <titles> in your library. Open Assets to place it in any document.", with ", without the connectors and groups selected" when some were left out; with none left: "Only boxes are kept in the library: a connector follows its boxes, and a group stands around its members. Select a box." When the browser refuses to keep it, as when its storage is full: "Kept <titles> for this visit only: the browser did not keep the library. Remove entries you no longer use." |
+| A tile of **Your library** | Its title, the words of its boxes ("Transport and Session"; three listed, more counted: "Application, Presentation and 5 more"), and a sketch of its boxes at their places, each a rectangle, an ellipse, a diamond, a dashed rectangle for a text or a rounded square for a drawing. Pointed at, "<title>, <n> boxes" |
+| A press, or Enter, on a tile | Places the entry: the middle of its boxes at the free place nearest the middle of the view, by the rule of [the asset drawer](#the-asset-drawer) |
+| A drag of a tile onto the canvas | Carries `application/x-lonely-chart-library` and the entry's identifier, which only the canvas takes; the middle of its boxes lands where it is let go |
+| The cross on a tile, **Remove <title> from your library** | Shown while the pointer or the focus is on the tile; removes the entry. "Removed <title> from your library." |
+| **Search** | Also keeps the entries whose title holds each word typed; "No entry of your library matches." when none does |
+| An empty library | "Select boxes, then choose Add to library in the menu of the right button, to keep them here for any document." |
+
+A placement is one transaction with the origin `canvas`, kept only when the document stays
+valid, one step of undo, its boxes selected and the canvas at the end of the scene:
+
+| Write | When | Example |
+|---|---|---|
+| `add imports`, or `set imports` | A set of the entry's drawings that the document does not import | `{assets: lonely-chart/infrastructure, version: 0.1.0}` |
+| `add model/entities`, or `set model/entities` first | An entity of the entry that the document lacks, under its own id when it is free | `{id: server, title: Server}` |
+| `add views/<view>/appearances` | Each box, its place moved with the others | `{entity: server, asset: infrastructure.server, at: [1015, 505], size: [120, 140], text: Server}` |
+| `set …/entity` or `set …/id` | A name the document already uses: the next free number, as a paste takes | `transport-2` |
+| `add stories/<story>/scenes/<scene>/actions` | When a scene is on screen | `reveal: [server, lock]` |
+
+An asset is written after the alias the document gives its set: an entry kept where
+`lonely-chart/infrastructure` was `infrastructure` places `infra.server` in a document that
+imports it `as="infra"`. "Placed <title> as <names>.", with ", and imported <set>" when it
+imported one; "<title> draws from the set <set>, which this studio does not offer." when the
+studio lacks the set; "<title> draws assets, and their sets are still being read. Try again
+in a moment." while the catalog of the drawer has not come.
+
+### Replace a box
+
+**Replace with an asset…**, in the pad of one box or its menu, or in the command palette,
+opens the asset drawer to replace that box (design 12, decision 5;
+`apps/studio/src/replace.ts`). "Choose a drawing for <words> in the drawer. Escape keeps it
+as it is." The drawer shows no library and drags nothing; a press on a drawing writes, in one
+transaction and one step of undo:
+
+| Write | When | Example |
+|---|---|---|
+| `add imports`, or `set imports` | The document does not import the set | `{assets: lonely-chart/shapes, version: 0.1.0}` |
+| `set …/asset` | Always | `shapes.cylinder` |
+| `remove …/shape` | The box writes a `shape` | |
+| `set …/at` and `set …/size` | The box has a place: the drawing's size, by the rule of the drawer, around the middle the box had | A box of 120 by 140 at 680, 110 becomes a cylinder of 100 by 120 at 690, 120 |
+
+The box keeps its name, its entity, its words, its style and every connector and action that
+names it. "Replaced <words> with <drawing>. Its connections stay.", with " and imported
+<set>" before the last sentence when it imported one; the drawer closes and the box stays
+selected. A connector, a group, a container, a text and a line are refused: "Only a box can
+take a drawing. Select one box." **Change the shape** of the pad turns a drawing back into a
+rectangle, a diamond or an ellipse.
 
 ## The home page
 
@@ -1338,6 +1400,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | `lonely-chart.studio.theme` | `"system"`, `"light"` or `"dark"` | The theme chosen in [the main menu](#the-main-menu); when it cannot be read, the system's |
 | `lonely-chart:studio:first-steps` | `{"<path>": "open" \| "folded" \| "closed"}` | How [the first steps](#the-first-steps) show for each document, by its path, the 50 most recent; a document not listed, and not blank when first opened, is offered none |
 | `lonely-chart:studio:storyboard` | `{"open": <boolean>, "width": <pixels>}` | Whether the storyboard is shown and its height, kept under `width` as the other regions keep their size; when it cannot be read, it is shown at 136 pixels |
+| `lonely-chart:studio:library` | `[{"id", "title", "clip": {"items": [...]}, "sets": [{"alias", "name"}], "sketch": [{"x", "y", "width", "height", "shape"}], "added"}]` | [The library](#the-library), newest first, at most 50; an entry that cannot be read is left out, and a value that cannot be read gives an empty library |
 
 ## The keys
 
@@ -1434,7 +1497,12 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
     blank canvas or a bundle; a prompt, the fourth way of design 2, contract 1, is not
     built. It imports a bundle of at most 8 MiB, and not the bundle of a library.
 *   The asset drawer offers the official sets only, covers the left of the canvas while it
-    is open, places one drawing at a time, and puts its reveal at the end of the scene.
+    is open, places one drawing or one entry at a time, and puts its reveal at the end of
+    the scene. In a view with no free place for what a press places, it goes in the middle,
+    over what is there.
+*   The library is kept in one browser: another browser, or a private window, has its own.
+    An entry keeps no connector between its boxes, is not renamed, and is not exported to a
+    file.
 *   A resize does not snap to other boxes or to the grid.
 *   A connector made on the canvas is an elbow; its route comes from its boxes, and its bends
     are not dragged. Its label is edited with Enter once it is selected.
@@ -1462,6 +1530,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "The library" and "Replace a box": Add to library, Your library in the asset drawer, an entry placed by a press or a drag, Replace with an asset…, and Change the shape on a drawing, with their keys and messages ([design 12](../architecture/designs/12-a-library-and-a-replaced-shape.md)). |
 | 2026-12-15 | "The containers", "The lock" and "The layers": the tools Frame and Space, the drop into a container, Add a lane, the room made, Ctrl Shift L and Unlock, and **Layers** in the top bar, with their keys and messages ([design 11](../architecture/designs/11-structure-on-the-canvas.md)). |
 | 2026-12-15 | The style panel: the color picker, with the colors the document uses, the grid and its keys, the five shades and the hex code; the rows **Edges** and **Opacity** ([the note](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |
 | 2026-12-14 | "The zoom and the pan": the corner of the zoom and the history and the minimap, in place of the readout; "Find on the canvas", "The command palette" and "The dialog of the keys"; **Search** in the top bar, **Keys** in the main menu, and their keys. |

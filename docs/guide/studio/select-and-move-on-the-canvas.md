@@ -3,7 +3,7 @@ title: "Add, select, move, resize, turn, delete, copy, connect, route and type o
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Add, select, drag, resize, turn, delete, copy, group, contain, lock, connect, route and style what the canvas shows, type its words, zoom, find, run a command, and undo."
+summary: "Add, select, drag, resize, turn, delete, copy, keep in a library, replace, group, contain, lock, connect, route and style what the canvas shows, type its words, zoom, find, run a command, and undo."
 ---
 
 # Add, select, move, resize, turn, delete, copy, connect, route and type on the canvas
@@ -351,6 +351,67 @@ eight things, one more than a viewer takes in at once:
 
 Ctrl C then copied the copy, the system's clipboard held its line, and Ctrl V added
 `transport-3` 20 units further. Two Ctrl Z gave back the golden file byte for byte.
+
+## Keep boxes in your library
+
+What you draw often, a labeled server, a pair of boxes that go together, a legend, can be kept
+and placed again in any document, as Excalidraw's library keeps it
+([design 12](../../architecture/designs/12-a-library-and-a-replaced-shape.md)).
+
+1.  Select the boxes, then choose **Add to library** in the menu of the right button, or in
+    the command palette. A connector, a group and a container are not kept, as a copy does
+    not keep them.
+2.  Open **Assets**. **Your library** comes first, each entry with a sketch of its boxes and
+    their words as its title. The search finds an entry by its title too.
+3.  Press an entry to place it in the free middle of the view, or drag it where it goes.
+    Its boxes keep their names when the document does not use them, the entity of each box
+    comes with it when the document lacks it, and a set of drawings it needs is imported.
+4.  The cross on a tile, shown when the pointer is on it, removes the entry.
+
+The library is kept in your browser, the same for every document you open in it.
+
+On 2026-12-15, in Google Chrome, **4 Transport** and **5 Session** of the golden OSI model,
+selected with Shift, and **Add to library** in the menu of the right button said "Kept
+Transport and Session in your library. Open Assets to place it in any document."
+
+![The studio in the light theme: 4 Transport selected in the OSI model, and the menu of the right button over it with Cut, Copy, Duplicate, Delete, Add to library, then Edit the words, Connect to…, Add a connected box, Replace with an asset…, then the layers, the groups and Lock](../../assets/studio/library-menu.jpg)
+
+In fixture 60, a user asking a server, **Assets** showed the entry first:
+
+![The studio in the light theme with the asset drawer open over the left of the canvas: Your library, with one tile, two stacked rectangles titled Transport and Session, above the set lonely-chart/annotations](../../assets/studio/library-drawer.jpg)
+
+A press said "Placed Transport and Session as transport and session." and wrote the two
+entities into the model, the boxes at 280, 215 and 280, 85, and `<reveal target="transport
+session"/>` at the end of the scene; the top bar said **No problems**. The view of fixture 60,
+960 by 400, had no free place for the two boxes, so they stood in its middle, over the lock.
+A drop of the entry further right placed `transport-2` and `session-2`, since the names were
+taken, and Cmd Z took them away. The cross on the tile said "Removed Transport and Session from
+your library."
+
+## Replace a box by a drawing
+
+A rectangle that turns out to be a database becomes the drawing of a database without losing
+what points at it, as a task becomes a gateway in a BPMN modeler. Select the box and press
+**Replace with an asset…** in its pad, or choose it in its menu or the command palette. The
+drawer opens titled "Replace" and the words of the box; a press on a drawing draws the box
+with it, around the same middle. Its name, its entity, its words and every connector and
+action that names it stay. **Change the shape** in the pad turns it back into a rectangle, a
+diamond or an ellipse. Escape closes the drawer and leaves the box as it was.
+
+In the same run, **Server** selected and **Replace with an asset…** opened the drawer; the
+search `cylinder` kept one drawing:
+
+![The studio in the light theme: Server selected, with its pad of five buttons; the drawer over the left is titled Replace Server, says Press a drawing to draw Server with it. Its name, its words and its connections stay., and shows the Cylinder of lonely-chart/shapes](../../assets/studio/library-replace.jpg)
+
+A press said "Replaced Server with Cylinder and imported lonely-chart/shapes. Its connections
+stay." The appearance became
+`<appearance entity="server" asset="shapes.cylinder" at="690, 120" size="100, 120" text="Server"/>`,
+and the arrow GET / still reached it:
+
+![The studio in the light theme: the server is now a cylinder, still titled Server, selected, and the arrow GET / from the user ends on it](../../assets/studio/library-replaced.jpg)
+
+**Change the shape** and **Rectangle** then said "Shape: rectangle." and wrote
+`shape="rectangle"` in place of the asset, the size kept.
 
 ## Group and ungroup
 
@@ -916,8 +977,13 @@ compiler's reason, and the code is unchanged.
 *   **A connected copy goes the way of its port.** The pad's and the menu's **Add a
     connected box** put it to the right; the ports choose the other sides. The copy is a new
     thing with the title of its box; rename it in the inspector or the code.
-*   **The pad changes a box into a rectangle, a diamond or an ellipse.** A text, a line and a
-    drawing keep their shape; a drawing is replaced from the asset drawer.
+*   **The pad changes a box or a drawing into a rectangle, a diamond or an ellipse.** A text
+    and a line keep their shape; a box takes a drawing with **Replace with an asset…**.
+*   **The library is your browser's.** Another browser, or a private window, has its own; an
+    entry keeps no connector between its boxes, and is not renamed or exported to a file.
+*   **A press places in the free middle of the view.** When the view has no room for what is
+    placed, it goes in the middle, over what is there; drag it where it goes, or make room
+    with **Space** first.
 *   **A container holds what its document lists.** A member dragged out of its frame by a
     move of the scene, or by a change in the code, stays a member; the drop of the studio is
     what changes membership. A container is not resized to its members.
@@ -979,6 +1045,10 @@ room with Space, locked a box and hid the legend; the panel Layers was drawn 5.4
 after its button (median of 10), and a frame reached the canvas 18.5 milliseconds after the
 release of its drag (median of 5)
 ([structure on the canvas](../../verification/2026-12-15-structure-on-the-canvas.md)).
+A seventh kept two boxes in the library, placed them in another document by a press and by a
+drop, removed the entry, and replaced a connected box by a drawing and back; an entry reached
+the canvas 12.5 milliseconds after its press (median of 5)
+([a library and a replaced shape](../../verification/2026-12-15-a-library-and-a-replaced-shape.md)).
 
 ## Related pages
 
@@ -993,6 +1063,7 @@ release of its drag (median of 5)
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Keep boxes in your library" and "Replace a box by a drawing": Add to library, Your library in the asset drawer, and Replace with an asset… ([the note](../../verification/2026-12-15-a-library-and-a-replaced-shape.md)). |
 | 2026-12-15 | "Hold boxes in a container": the tools Frame and Space, a box dropped in or out of a container, Add a lane, the lock and the panel Layers ([the note](../../verification/2026-12-15-structure-on-the-canvas.md)). |
 | 2026-12-15 | "Choose a color in the picker", and the rows Edges and Opacity of the style panel ([the note](../../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |
 | 2026-12-14 | "Zoom and pan" gains the corner of the zoom and the history and the minimap, in place of the readout of the zoom; "Find on the canvas", "Run a command from the palette" and "See every key"; Keys in the main menu ([the note](../../verification/2026-12-14-finding-the-way.md)). |

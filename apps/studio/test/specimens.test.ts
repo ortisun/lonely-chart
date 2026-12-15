@@ -78,6 +78,8 @@ describe("the states of the shell in the showroom", () => {
       ["Asset drawer, searched", 0, true],
       ["Asset drawer, a set that did not arrive", 0, true],
       ["First steps, all done", 0, true],
+      ["Your library", 0, true],
+      ["Replace with an asset", 0, true],
       ["Proposals of an agent", 0, true],
       ["Proposals, reviewed", 0, true],
     ]);
@@ -99,6 +101,14 @@ describe("the states of the shell in the showroom", () => {
     expect(said("On the canvas")).toContain('class="studio-code-mount"');
     expect(said("Not saved")).toContain("Retry");
     expect(said("Changed on disk")).toContain("Take the file&#x27;s version");
+    // The library (design 12): the drawer shows Your library first, each entry with its sketch;
+    // opened to replace Transport, it names the box and offers no library.
+    expect(said("Your library")).toContain('aria-label="Your library"');
+    expect(said("Your library")).toContain("Transport and Session");
+    expect(said("Your library")).toContain("Application, Presentation and 5 more");
+    expect(said("Replace with an asset")).toContain("Replace Transport</h2>");
+    expect(said("Replace with an asset")).toContain("Its name, its words and its connections stay.");
+    expect(said("Replace with an asset")).not.toContain('aria-label="Your library"');
     // The proposals of an agent: the banner counts them, and the dialog shows the one ready with
     // its difference in words and Accept, and why the other no longer applies.
     expect(said("Proposals of an agent")).toContain("An agent proposes a change to this document, and 1 no longer applies.");
@@ -140,7 +150,7 @@ describe("the states of the shell in the showroom", () => {
     expect(rotatable(plan, "stack", "transport")).not.toHaveProperty("refused");
     expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
     expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
-    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Finding on the canvas", "The command palette", "Snapping", "Zoomed in"]);
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Finding on the canvas", "The command palette", "Snapping", "Zoomed in", "Replace with an asset"]);
     // The pad stands beside Transport, with its four buttons; the menu, on Transport.
     const html = (name: string) => states.find((state) => state.name === name)?.html ?? "";
     expect(html("Making from a box")).toContain('aria-label="Make from Transport"');

@@ -119,6 +119,11 @@ export interface CommandContext {
   /** Whether one container is selected, and what adds a lane under it (design 11, decision 4). */
   readonly container: boolean;
   readonly addLane: () => void;
+  /** Keep what is selected in the author's library (design 12, decision 2). */
+  readonly keep?: (() => void) | undefined;
+  /** Whether one box is selected whose drawing can be replaced, and what opens the drawer to replace it (design 12, decision 5). */
+  readonly replaceable?: boolean;
+  readonly replace?: (() => void) | undefined;
   /** The tools of the toolbar, and what chooses one. */
   readonly tools: readonly { readonly tool: string; readonly label: string; readonly keys: readonly string[] }[];
   readonly chooseTool: (tool: string) => void;
@@ -181,6 +186,8 @@ export function studioCommands(context: CommandContext): Command[] {
   add({ id: "lock", label: "Lock", group: "Arrange", keys: ["Mod", "Shift", "L"], words: ["pin", "freeze"], unavailable: none, run: context.lock });
   add({ id: "unlock-all", label: "Unlock all", group: "Arrange", words: ["unpin"], unavailable: context.anyLocked ? null : "Nothing of this view is locked.", run: context.unlockAll });
   add({ id: "add-lane", label: "Add a lane", group: "Arrange", words: ["swimlane", "pool", "container"], unavailable: context.container ? null : "Select a container first: draw one with the tool Frame.", run: context.addLane });
+  if (context.keep) add({ id: "keep", label: "Add to library", group: "Edit", words: ["save", "reuse", "keep"], unavailable: none, run: context.keep });
+  if (context.replace) add({ id: "replace", label: "Replace with an asset…", group: "Edit", words: ["change", "swap", "drawing", "icon"], unavailable: context.replaceable ? null : "Select one box to replace its drawing.", run: context.replace });
   for (const offer of context.tools) add({ id: `tool:${offer.tool}`, label: `Use the tool ${offer.label}`, group: "Tools", keys: offer.keys.slice(0, 1), run: () => context.chooseTool(offer.tool) });
   const canvas = context.canvas;
   if (canvas) {

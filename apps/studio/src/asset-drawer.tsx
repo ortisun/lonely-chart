@@ -1,7 +1,9 @@
 // The asset drawer (design 10, build step 10): a panel over the left of the canvas with a
-// search and the drawings of the official asset sets, each set under its name. A press on a
-// drawing places it in the middle of the view on screen; a drag places it where it is let go
-// on the canvas. Escape closes the drawer and gives the focus back to the button Assets.
+// search, the author's library (design 12) and the drawings of the official asset sets, each
+// set under its name. A press on a drawing or an entry places it in the middle of the view on
+// screen; a drag places it where it is let go on the canvas. Opened to replace a box, a press
+// on a drawing draws the box with it instead, and the library is not offered. Escape closes the
+// drawer and gives the focus back to the button Assets.
 import type { OfferedAsset, OfferedDrawing, OfferedSet } from "@lonely-chart/contracts";
 import { Field, IconButton } from "@lonely-chart/design-system";
 import { themeFromTokens } from "@lonely-chart/renderer-svg";
@@ -10,6 +12,7 @@ import { X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { ASSET_DRAG_TYPE, searchAssets, shownAssets } from "./drawer.ts";
+import { LIBRARY_DRAG_TYPE, type LibraryEntry, type SketchBox, searchLibrary, sketchBounds } from "./library.ts";
 
 /** What the drawer shows and what it does. */
 export interface AssetDrawerProps {
@@ -33,6 +36,17 @@ export interface AssetDrawerProps {
   readonly drawings?: ReadonlyMap<string, OfferedDrawing>;
   /** Ask for the drawings of tiles on screen that `drawings` lacks, by set. */
   readonly onWant?: (set: string, ids: readonly string[]) => void;
+  /** The author's library, newest first; the drawer shows no library when absent. */
+  readonly library?: readonly LibraryEntry[] | undefined;
+  /** Place an entry of the library in the middle of the view on screen. */
+  readonly onPlaceEntry?: ((entry: LibraryEntry) => void) | undefined;
+  /** Remove an entry from the library. */
+  readonly onRemoveEntry?: ((entry: LibraryEntry) => void) | undefined;
+  /**
+   * The words of the box a press on a drawing replaces (design 12, decision 5), or null when a
+   * press places the drawing as a new box.
+   */
+  readonly replacing?: string | null;
 }
 
 /**
@@ -61,6 +75,34 @@ export function tileTitle(alias: string, asset: Pick<OfferedAsset, "id" | "licen
   if (asset.mark && asset.license === TRADEMARK_LICENSE) return `${name}, a trademark of ${asset.mark.owner ?? "its owner"}`;
   if (asset.mark) return `${name}, ${asset.license}, a mark of ${asset.mark.owner ?? "its owner"}`;
   return `${name}, ${asset.license}${asset.badge ? ", a badge" : ""}`;
+}
+
+/** The side, in units of the sketch's own frame, of the square a tile of the library draws its boxes in. */
+const SKETCH_SIDE = 24;
+
+/**
+ * The boxes of an entry, drawn in a square at their places, scaled together, each as the shape
+ * it has: what the entry places, seen before it is placed.
+ */
+function Sketch({ boxes }: { readonly boxes: readonly SketchBox[] }) {
+  const bounds = sketchBounds(boxes);
+  if (!bounds) return <svg className="studio-drawer-preview" viewBox={`0 0 ${SKETCH_SIDE} ${SKETCH_SIDE}`} aria-hidden="true" />;
+  const scale = (SKETCH_SIDE - 2) / Math.max(bounds.width, bounds.height, 1);
+  const left = (SKETCH_SIDE - bounds.width * scale) / 2;
+  const top = (SKETCH_SIDE - bounds.height * scale) / 2;
+  return (
+    <svg className="studio-drawer-preview studio-drawer-sketch" viewBox={`0 0 ${SKETCH_SIDE} ${SKETCH_SIDE}`} aria-hidden="true">
+      {boxes.map((box, index) => {
+        const x = left + (box.x - bounds.x) * scale;
+        const y = top + (box.y - bounds.y) * scale;
+        const width = Math.max(box.width * scale, 1);
+        const height = Math.max(box.height * scale, 1);
+        if (box.shape === "ellipse") return <ellipse key={index} cx={x + width / 2} cy={y + height / 2} rx={width / 2} ry={height / 2} />;
+        if (box.shape === "diamond") return <polygon key={index} points={`${x + width / 2},${y} ${x + width},${y + height / 2} ${x + width / 2},${y + height} ${x},${y + height / 2}`} />;
+        return <rect key={index} x={x} y={y} width={width} height={height} rx={box.shape === "asset" ? width / 4 : 0.5} strokeDasharray={box.shape === "text" ? "1 1" : undefined} />;
+      })}
+    </svg>
+  );
 }
 
 /** What a mark is measured against in a tile, and the plates it may stand on. */
@@ -153,7 +195,7 @@ function Preview({ asset, drawing, colors }: { readonly asset: OfferedAsset; rea
  * @example
  * <AssetDrawer sets={sets} onPlace={(set, asset) => place(set, asset)} onClose={() => setDrawer(false)} />
  */
-export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuery = "", drawings, onWant }: AssetDrawerProps) {
+export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuery = "", drawings, onWant, library, onPlaceEntry, onRemoveEntry, replacing = null }: AssetDrawerProps) {
   const colors = useMemo(() => plateColors(tokens), [tokens]);
   const [query, setQuery] = useState(initialQuery);
   const panel = useRef<HTMLElement>(null);
@@ -165,6 +207,8 @@ export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuer
   const absent = useMemo(() => (sets ?? []).filter((set) => !set.loaded), [sets]);
   const count = found.reduce((sum, each) => sum + each.assets.length, 0);
   const shownSets = useMemo(() => found.map((each) => ({ each, ...shownAssets(each, query) })), [found, query]);
+  const offered = replacing === null ? library : undefined;
+  const entries = useMemo(() => (offered ? searchLibrary(offered, query) : []), [offered, query]);
   // The drawings of the tiles on screen that have not come yet, asked for by set.
   useEffect(() => {
     if (!drawings || !onWant) return;
@@ -181,13 +225,52 @@ export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuer
   return (
     <aside ref={panel} id="studio-drawer" className="studio-drawer" aria-label="Assets" onKeyDown={onKeyDown}>
       <div className="studio-drawer-head">
-        <h2 className="studio-drawer-title">Assets</h2>
+        <h2 className="studio-drawer-title">{replacing === null ? "Assets" : `Replace ${replacing}`}</h2>
         <IconButton label="Close the assets" icon={X} onPress={onClose} />
       </div>
       <Field label="Search" description="A name or a word, such as server, arrow or note." value={query} onChange={setQuery} />
       <p id="studio-drawer-hint" className="studio-drawer-hint">
-        Press a drawing to place it in the middle of the view, or drag it onto the canvas.
+        {replacing === null
+          ? "Press a drawing to place it in the middle of the view, or drag it onto the canvas."
+          : `Press a drawing to draw ${replacing} with it. Its name, its words and its connections stay.`}
       </p>
+      {offered ? (
+        <section className="studio-drawer-set studio-drawer-library" aria-label="Your library">
+          <h3 className="studio-drawer-set-name">Your library</h3>
+          {offered.length === 0 ? (
+            <p className="studio-drawer-empty">Select boxes, then choose Add to library in the menu of the right button, to keep them here for any document.</p>
+          ) : entries.length === 0 ? (
+            <p className="studio-drawer-empty">No entry of your library matches.</p>
+          ) : (
+            <ul className="studio-drawer-grid">
+              {entries.map((entry) => (
+                <li key={entry.id} className="studio-drawer-entry">
+                  <button
+                    type="button"
+                    className="studio-drawer-tile"
+                    draggable
+                    aria-describedby="studio-drawer-hint"
+                    title={`${entry.title}, ${entry.clip.items.length === 1 ? "one box" : `${entry.clip.items.length} boxes`}`}
+                    onClick={() => onPlaceEntry?.(entry)}
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData(LIBRARY_DRAG_TYPE, entry.id);
+                      event.dataTransfer.effectAllowed = "copy";
+                    }}
+                  >
+                    <Sketch boxes={entry.sketch} />
+                    <span className="studio-drawer-tile-title">{entry.title}</span>
+                  </button>
+                  {onRemoveEntry ? (
+                    <span className="studio-drawer-entry-remove">
+                      <IconButton label={`Remove ${entry.title} from your library`} icon={X} onPress={() => onRemoveEntry(entry)} />
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
       {absent.length > 0 ? (
         <p className="studio-drawer-absent" role="status">
           {absent.length === 1 ? `The set ${absent[0]?.name} did not arrive` : `The sets ${absent.map((set) => set.name).join(", ")} did not arrive`}. Reload the page,
@@ -220,7 +303,7 @@ export function AssetDrawer({ sets, onPlace, onClose, tokens = null, initialQuer
                       <button
                         type="button"
                         className="studio-drawer-tile"
-                        draggable
+                        draggable={replacing === null}
                         aria-describedby="studio-drawer-hint"
                         title={tileTitle(set.alias, asset)}
                         onClick={() => onPlace(set, asset)}
