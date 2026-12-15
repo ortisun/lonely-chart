@@ -1105,8 +1105,33 @@
       <xs:enumeration value="pale-teal"/>
       <xs:enumeration value="pale-vermilion"/>
       <xs:enumeration value="pale-purple"/>
+      <xs:enumeration value="pale-sky"/>
       <xs:enumeration value="pale-yellow"/>
       <xs:enumeration value="pale-gray"/>
+      <xs:enumeration value="faint-blue"/>
+      <xs:enumeration value="faint-orange"/>
+      <xs:enumeration value="faint-teal"/>
+      <xs:enumeration value="faint-vermilion"/>
+      <xs:enumeration value="faint-purple"/>
+      <xs:enumeration value="faint-sky"/>
+      <xs:enumeration value="faint-yellow"/>
+      <xs:enumeration value="faint-gray"/>
+      <xs:enumeration value="soft-blue"/>
+      <xs:enumeration value="soft-orange"/>
+      <xs:enumeration value="soft-teal"/>
+      <xs:enumeration value="soft-vermilion"/>
+      <xs:enumeration value="soft-purple"/>
+      <xs:enumeration value="soft-sky"/>
+      <xs:enumeration value="soft-yellow"/>
+      <xs:enumeration value="soft-gray"/>
+      <xs:enumeration value="deep-blue"/>
+      <xs:enumeration value="deep-orange"/>
+      <xs:enumeration value="deep-teal"/>
+      <xs:enumeration value="deep-vermilion"/>
+      <xs:enumeration value="deep-purple"/>
+      <xs:enumeration value="deep-sky"/>
+      <xs:enumeration value="deep-yellow"/>
+      <xs:enumeration value="deep-gray"/>
     </xs:restriction>
   </xs:simpleType>
 

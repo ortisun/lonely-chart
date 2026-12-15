@@ -363,17 +363,28 @@ forms:
 *   **A word of the theme**, drawn in the color of the theme the player shows, so it changes
     with the light and the dark theme: `foreground`, `background`, `muted`, `accent`, and the
     categorical palette `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow` and
-    `gray`, and the pale fills `pale-blue`, `pale-orange`, `pale-teal`, `pale-vermilion`,
-    `pale-purple`, `pale-yellow` and `pale-gray`, each a hue of the palette mixed into the
-    fill of a box, so the theme's text keeps 4.5:1 on it in both themes. The showroom's theme
-    section shows each word beside its token and its value.
+    `gray`, and four more shades of each color of the palette, the row of five shades that
+    the color picker of the studio offers, from the lightest to the strongest:
+
+    | Shade | Word | What it is for |
+    |---|---|---|
+    | 1 | `faint-blue` | A quiet fill: the theme's text keeps 4.5:1 on it |
+    | 2 | `pale-blue` | The fill of a box, as the backgrounds of Excalidraw: the text keeps 4.5:1 on it |
+    | 3 | `soft-blue` | A stronger fill, halfway to the hue: the text still keeps 4.5:1 on it |
+    | 4 | `blue` | A line or a stroke: 3:1 or more on the canvas |
+    | 5 | `deep-blue` | A line that stands out from the canvas more than the hue |
+
+    The same prefixes go before `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow` and
+    `gray`. Each shade has its own value in each theme, so `deep-blue` is darker than `blue`
+    on the light canvas and lighter on the dark one. The showroom's theme section shows each
+    word beside its token and its value.
 *   **A quoted hexadecimal color**, such as `"#E8F1FD"`, drawn as written in both themes. It
     is quoted, because after a space `#` starts a comment (`LCL-S012`).
 
 Leave the key out to take the theme's color for a node. The `stroke` of a `text` shape colors
 its words, as the stroke of a text does in Excalidraw. A view's `background` takes the same
 words. A word that is not one of the
-nineteen is an error, because the browser would draw nothing for it. This document writes
+44 is an error, because the browser would draw nothing for it. This document writes
 `grey` for the second box:
 
 ```yaml
@@ -387,7 +398,7 @@ lonely-chart build colors
 ```
 
 ```text
-error[LCL-S014]: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`, `pale-blue`, `pale-orange`, `pale-teal`, `pale-vermilion`, `pale-purple`, `pale-yellow`, `pale-gray`.
+error[LCL-S014]: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`, or a shade of a color of the palette, `faint-`, `pale-`, `soft-` or `deep-` before it, such as `pale-blue`.
   --> colors/document.lcl:18:89
    |
 18 |       - {entity: response, shape: rectangle, at: [1160, 490], size: [300, 100], stroke: grey, fill: "#E8F1FD"}
@@ -733,6 +744,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "Color an appearance": the five shades of each color of the palette, `faint-`, `pale-`, `soft-`, the hue and `deep-`, as the color picker offers them. |
 | 2026-12-14 | "Bend a connector, fix its sides, and route it around": the keys `via`, `from-side` and `to-side`, and an elbow that goes around the boxes in its way, with fixtures 123 and 124 ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |
 | 2026-12-14 | "Draw a decision and a line by hand": the shape `diamond` and the `points` of a line, with fixtures 121 and 122. |
 | 2026-12-14 | The pale fills of the theme; the stroke of a text colors its words; a connector `curved`; fourteen arrowheads in the color of the line; a box dashed or dotted, with a `font-size`, with fixture 120 ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
