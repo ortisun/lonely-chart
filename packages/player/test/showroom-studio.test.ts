@@ -196,7 +196,9 @@ describe("the shell of the studio in the showroom", () => {
       expect(drawer?.querySelector('[aria-label="lonely-chart/icons"]')).toBeNull();
       expect(drawer?.querySelector('[aria-label="lonely-chart/shapes"] .studio-drawer-tile')).not.toBeNull();
     }
-  }, 10_000);
+    // It draws 38 states in both themes: 4 seconds alone, three times that under the parallel
+    // load of make check.
+  }, 30_000);
 });
 
 describe("the home page of the studio in the showroom", () => {

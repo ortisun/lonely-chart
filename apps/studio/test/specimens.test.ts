@@ -241,7 +241,9 @@ describe("the states of the shell in the showroom", () => {
     expect(asText).toContain("Appearances, as text");
     expect(asText).toContain("&lt;appearances&gt;\n  &lt;appearance id=&quot;stack-title&quot;");
     expect(asText).toContain("Ctrl or Cmd with Enter applies it; Escape cancels.");
-  });
+    // It renders every state of the shell several times: 2 seconds alone, four times that under
+    // the parallel load of make check.
+  }, 30_000);
 
   test("show a move whose text compiles to the places its canvas draws", async () => {
     const compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
