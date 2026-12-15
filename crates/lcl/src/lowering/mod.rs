@@ -1452,9 +1452,10 @@ impl<'a> Lowering<'a> {
                     .and_then(crate::expression::Binding::of)
                     .map_or_else(as_text, PropertyValue::Expression)
             }
-            (Some(Type::Number | Type::Length | Type::NumberOrExpression), None) => {
-                number(node).map_or_else(as_text, PropertyValue::Number)
-            }
+            (
+                Some(Type::Number | Type::Length | Type::Percent | Type::NumberOrExpression),
+                None,
+            ) => number(node).map_or_else(as_text, PropertyValue::Number),
             (Some(Type::Angle), None) => scalar
                 .and_then(|value| value.strip_suffix("deg"))
                 .and_then(|degrees| degrees.parse().ok())

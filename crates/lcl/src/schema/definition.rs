@@ -23,6 +23,8 @@ pub enum Type {
     Number,
     /// A number in scene units.
     Length,
+    /// A number from 0 to 100, such as the opacity of an appearance in percent.
+    Percent,
     /// A number with `ms` or `s`.
     Duration,
     /// A number with `deg`.
@@ -173,6 +175,9 @@ pub const TEXT_ALIGNS: &[&str] = &["left", "center", "right"];
 /// Where the words of a box stand up and down: in its middle when absent, and under a drawing
 /// of an asset.
 pub const VERTICAL_ALIGNS: &[&str] = &["top", "middle", "bottom"];
+/// The corners of a rectangle or a diamond of a canvas: round when absent, as Excalidraw draws
+/// them, or sharp.
+pub const EDGES: &[&str] = &["sharp", "round"];
 pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
 pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "image"];
 /// The kinds of evidence (decision record 32).
@@ -470,6 +475,8 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("stroke", Type::Color).basic(),
         optional("stroke-width", Type::Length),
         optional("rotate", Type::Angle),
+        optional("edges", Type::Choice(EDGES)),
+        optional("opacity", Type::Percent),
         optional("connector", Type::Choice(CONNECTORS)),
         optional("line", Type::Choice(LINE_STYLES)),
         optional("head", Type::Choice(HEADS)),

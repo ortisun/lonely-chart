@@ -153,6 +153,9 @@ synonyms for them. The entries are in alphabetical order.
 | Package | The files a document can use: the folder of the document and the folders under it. A path stays inside it, and the compiler reaches its files only through the package it is given. |
 | Paint | A color as an object of the animation engine names it: a token of the theme such as `token("category.blue")`, a CSS color, or a mix of two paints. The renderer resolves it with the theme it draws with ([the animation engine](../architecture/animation-engine.md)). |
 | Pale fill | A word of the theme such as `pale-blue`: a hue of the categorical palette mixed into the fill of a box, light in the light theme and dark in the dark one, so the theme's text keeps 4.5:1 on it ([Build a plan](../guide/language/build-a-plan.md#color-an-appearance)). |
+| Shade of a color | One of the five words of the theme for a color of the palette, from the lightest fill to the strongest line, as the color picker of Excalidraw offers five: `faint-blue`, `pale-blue`, `soft-blue`, `blue` and `deep-blue`; the text keeps 4.5:1 on the first three ([Build a plan](../guide/language/build-a-plan.md#color-an-appearance)). |
+| Opacity of an appearance | The key `opacity` of an appearance of a canvas, from 0 to 100 percent, 100 when absent, which the player multiplies with how far the thing is revealed, so a thing drawn at 0 is still there to select ([Build a plan](../guide/language/build-a-plan.md#fade-a-thing-and-square-its-corners)). |
+| Edges of a box | The key `edges` of a rectangle or a diamond of a canvas, `sharp` or `round`, round when absent, as Excalidraw draws them ([Build a plan](../guide/language/build-a-plan.md#fade-a-thing-and-square-its-corners)). |
 | Pad | The column of buttons beside the one box selected on the studio's canvas: Add a connected box, Connect to…, Change the shape and Delete, as the context pad of the BPMN modelers ([the studio](studio.md#the-pad)). |
 | Pan | The action that moves the camera at the scale it has, so its targets come to its middle where they are when the pan ends. With the duration and easing of a move, the camera follows what moves ([the plan](plan.md#the-actions)). |
 | Pass of the compiler | One step of the compiler: parse, schema, resolution, semantic or lowering. A pass runs only when the passes before it reported no error. The word "stage" belongs to the animation engine (stage of a timeline), so the compiler says "pass". See [the compiler](../architecture/compiler.md). |
@@ -230,6 +233,7 @@ synonyms for them. The entries are in alphabetical order.
 | Date | What changed |
 |---|---|
 | 2026-12-15 | Container, Lane of a container, Layers panel, Locked and Space tool. |
+| 2026-12-14 | Shade of a color, Opacity of an appearance and Edges of a box. |
 | 2026-12-14 | Command palette, Find on the canvas and Minimap. |
 | 2026-12-14 | Bend, Fixed side and Route around; an elbow goes around the boxes in its way. |
 | 2026-12-14 | Diamond, Eraser, Hand, Line drawn by hand and Lock of the tools. |

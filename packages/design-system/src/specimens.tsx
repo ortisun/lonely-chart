@@ -19,6 +19,7 @@ import { IconButton } from "./icon-button.tsx";
 import { MenuButton, MenuList } from "./menu.tsx";
 import { ProblemCount } from "./problem-count.tsx";
 import { SaveState } from "./save-state.tsx";
+import { ValueSlider } from "./slider.tsx";
 import { Splitter } from "./splitter.tsx";
 import { ToolButton, ToolDivider, ToolGroup } from "./tool-button.tsx";
 import { TooltipBody } from "./tooltip.tsx";
@@ -79,6 +80,13 @@ const SWATCHES = [
   { value: "teal", label: "Bluish green", swatch: "var(--lc-color-category-teal)" },
   { value: "blue", label: "Blue", swatch: "var(--lc-color-category-blue)" },
 ];
+
+/** The five shades of blue, lightest first, as a picker offers them under the grid. */
+const BLUES = ["faint", "pale", "soft", "", "deep"].map((shade) => ({
+  value: shade ? `${shade}-blue` : "blue",
+  label: shade ? `${shade.charAt(0).toUpperCase()}${shade.slice(1)} blue` : "Blue",
+  swatch: shade ? `var(--lc-color-${shade}-blue)` : "var(--lc-color-category-blue)",
+}));
 
 const MENU = [
   { id: "add", label: "Add scene", keys: ["Mod", "Enter"] },
@@ -152,11 +160,21 @@ export const SPECIMENS: readonly Specimen[] = [
   {
     component: "ColorChoice",
     title: "Color choice",
-    description: "Quick swatches and More colors, which opens every color of the theme and a field for a hexadecimal color, as the color picker of Excalidraw.",
+    description: "Quick swatches and the color chosen, which opens the colors the document uses, a grid of every color with a key each, the five shades of the hue chosen with the keys 1 to 5, and a field for a hex code, as the color picker of Excalidraw.",
     states: [
       { name: "a color of the theme", element: <ColorChoice label="Stroke" value="blue" onChange={noop} options={SWATCHES} more={SWATCHES} /> },
+      { name: "a shade of a hue", element: <ColorChoice label="Stroke" value="deep-blue" onChange={noop} options={SWATCHES} more={[...SWATCHES.slice(0, 3), { option: SWATCHES[3] as (typeof SWATCHES)[number], shades: BLUES }]} used={["#1f6feb"]} /> },
       { name: "a color of its own", element: <ColorChoice label="Stroke" value="#1f6feb" custom="#1f6feb" onChange={noop} options={SWATCHES} more={SWATCHES} /> },
       { name: "no color", element: <ColorChoice label="Background" value="none" onChange={noop} options={[{ value: "none", label: "No background", swatch: "none" }, ...SWATCHES.slice(1)]} more={SWATCHES} /> },
+    ],
+  },
+  {
+    component: "ValueSlider",
+    title: "Slider",
+    description: "A labeled slider whose value follows the thumb and is taken at its release or at a key, so a drag is one change, as the opacity of Excalidraw's style panel.",
+    states: [
+      { name: "a value", element: <ValueSlider label="Opacity" value={40} min={0} max={100} step={10} onChange={noop} /> },
+      { name: "values that differ", element: <ValueSlider label="Opacity" value={null} min={0} max={100} step={10} onChange={noop} /> },
     ],
   },
   {

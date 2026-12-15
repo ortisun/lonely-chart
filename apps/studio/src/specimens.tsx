@@ -51,7 +51,7 @@ export interface RenderedShellState {
    * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, 4 for the
    * document with a choice, 5 for the blank template with one box, 6 for the document of the
    * states with the connector of `styledDocument` styled, 7 for the document of `drawnDocument`,
-   * 8 for the document of `routedDocument`, 9 for the containers and lanes of fixture 125,
+   * 8 for the document of `routedDocument`, 9 for the containers and lanes of fixture 127,
    * null when the canvas is empty.
    */
   readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | null;
@@ -230,7 +230,7 @@ function overlayOf(plan: Plan, which: Overlay) {
 }
 
 /**
- * The state "Containers, lanes and layers": fixture 125, a company holding two lanes, with the
+ * The state "Containers, lanes and layers": fixture 127, a company holding two lanes, with the
  * shop selected and the panel of the layers open, the legend locked in it.
  */
 export const STRUCTURED = { file: "a-company/document.lcl.xml", view: "process", key: "process/shop", path: "views/process/appearances/shop" } as const;
@@ -345,6 +345,9 @@ export const DRAWN = {
   sketch:
     '<appearance id="sketch" shape="line" at="711, 347" points="163,18 261,0 354,26 426,68 491,117 509,183 466,243 409,293 333,336 232,341 143,314 61,280 0,227 1,160 37,102 84,45 170,9 270,13" stroke="vermilion" stroke-width="4"/>',
 } as const;
+
+/** The diamond of {@link DRAWN}, which the state "The style of a diamond" selects: drawn round, with the rows Edges and Opacity in the style panel. */
+export const DRAWN_PATH = "views/hosts/appearances/same-layer";
 
 /**
  * The document of the states with what the tools of the toolbar draw, in the view of the two
@@ -699,7 +702,7 @@ export function renderShellStates(options: {
   readonly drawn?: ShellDocument;
   /** The document of the state with a connector's route changing, {@link routedDocument}, compiled. */
   readonly routed?: ShellDocument;
-  /** The containers, lanes and lock of fixture 125, compiled, for the state that shows them with the panel of the layers. */
+  /** The containers, lanes and lock of fixture 127, compiled, for the state that shows them with the panel of the layers. */
   readonly structured?: ShellDocument;
   /** The blank template with one box added, {@link boxedBlank}, for a state that shows the first steps under way. */
   readonly blank?: ShellDocument;
@@ -1052,6 +1055,18 @@ export function renderShellStates(options: {
             code: { text: options.drawn.source, diagnostics: [] },
             save: saved,
             spoken: "Added a line drawn by hand, of 18 points.",
+          },
+          {
+            name: "The style of a diamond",
+            path,
+            surface: { kind: "document", plan: options.drawn.plan, parses: true } as const,
+            plan: 7 as const,
+            scene: DRAWN.scene,
+            code: { text: options.drawn.source, diagnostics: [] },
+            save: saved,
+            selection: { keys: keysOf(options.drawn.plan, DRAWN_PATH), handles: "hosts/same-layer", ...styledItem(options.drawn.source, '<appearance id="same-layer"') },
+            inspected: [DRAWN_PATH],
+            spoken: "Edges: Round.",
           },
         ]
       : []),

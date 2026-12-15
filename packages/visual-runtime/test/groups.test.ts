@@ -145,7 +145,7 @@ describe("a zoom", () => {
   });
 });
 
-// Containers, design 11, decision 1, played on the fixture `125-containers-lanes-and-a-lock`: a
+// Containers, design 11, decision 1, played on the fixture `127-containers-lanes-and-a-lock`: a
 // company holding two lanes, each a container holding two steps of an order.
 describe("a container", () => {
   const company = load("containers-lanes-and-a-lock");

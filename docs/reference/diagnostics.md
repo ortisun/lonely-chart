@@ -1299,7 +1299,7 @@ An appearance with `members` is a group, and it has a key that only an appearanc
 |---|---|
 | **Severity** | error |
 | **Pass** | schema |
-| **Fixture** | [fixture 36](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/36-group-key-refused), [fixture 126](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/126-a-container-without-its-size) |
+| **Fixture** | [fixture 36](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/36-group-key-refused), [fixture 128](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/128-a-container-without-its-size) |
 | **Since** | 2026-12-11; the container on 2026-12-14 |
 
 **Why.** A group takes its place and its size from its members, so `entity`, `rotate`, `from`, `to` and the other keys of a drawn appearance would say something its members already say, and could contradict them. A group keeps `id`, `members`, `locked`, and the keys of its frame: `shape`, which is `rectangle`, `stroke`, `stroke-width` and `fill`. A container is a group with a frame of its own: it writes `at` and `size` together, the place and the size of its frame, and `text`, its title ([design 11](../architecture/designs/11-structure-on-the-canvas.md)). A place alone would leave the frame without a size, and a size alone without a place.
@@ -1356,7 +1356,7 @@ views:
 ```
 
 ```text
-error LCL-S014 at 9:45: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`, `pale-blue`, `pale-orange`, `pale-teal`, `pale-vermilion`, `pale-purple`, `pale-yellow`, `pale-gray`.
+error LCL-S014 at 9:45: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`, or a shade of a color of the palette, `faint-`, `pale-`, `soft-` or `deep-` before it, such as `pale-blue`.
 ```
 
 **What to do.** Write one of the words, such as `gray`, or a quoted hexadecimal color, such as `"#6B7280"`. There is no fix, because the color meant is not certain.
@@ -4175,6 +4175,7 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | `LCL-S014` names the twelve colors and the four prefixes of a shade, rather than every word. |
 | 2026-12-14 | A `via` with a bend that is not two numbers is `LCL-S006` (fixture 124); `LCL-S017` names `via`, `from-side` and `to-side` too, which an asset does not take (fixture 62). |
 | 2026-12-14 | The example of `LCL-S006` lists the shape `diamond`; a `points` of one point is `LCL-S006` too (fixture 122). |
 | 2026-12-13 | `LCL-S017` names `line`, `head` and `tail` too, the keys of the style of a line. |

@@ -126,7 +126,7 @@ which the selection already does.
 
 ## 4. Build steps
 
-1.  Fixtures 125, a company with two lanes and a locked legend, and 126, a container without
+1.  Fixtures 127, a company with two lanes and a locked legend, and 128, a container without
     its size; the compiler and the XSD.
 2.  The runtime draws a container.
 3.  The studio: the rules of structure as functions without state, with their tests; then the
@@ -135,7 +135,7 @@ which the selection already does.
 
 ## 5. Verifications
 
-*   Fixtures 125 and 126 pass the compiler and the XSD.
+*   Fixtures 127 and 128 pass the compiler and the XSD.
 *   The runtime test of groups draws, reveals and moves a container.
 *   The studio's tests of structure cover membership, the lock, the lanes and the space rule.
 *   A session in Chrome draws a frame, drops a box in and out, adds a lane, makes room, locks,

@@ -556,6 +556,8 @@
     <xs:attribute name="stroke" type="lcl:Color" use="optional"/>
     <xs:attribute name="stroke-width" type="lcl:Length" use="optional"/>
     <xs:attribute name="rotate" type="lcl:Angle" use="optional"/>
+    <xs:attribute name="edges" type="lcl:EdgesChoice" use="optional"/>
+    <xs:attribute name="opacity" type="lcl:Percent" use="optional"/>
     <xs:attribute name="connector" type="lcl:ConnectorChoice" use="optional"/>
     <xs:attribute name="line" type="lcl:LineChoice" use="optional"/>
     <xs:attribute name="head" type="lcl:HeadChoice" use="optional"/>
@@ -975,6 +977,15 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <xs:simpleType name="Percent">
+    <xs:annotation>
+      <xs:documentation>A number from 0 to 100, such as `60`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="(100(\.0+)?|[0-9]{1,2}(\.[0-9]+)?)"/>
+    </xs:restriction>
+  </xs:simpleType>
+
   <xs:simpleType name="Point">
     <xs:annotation>
       <xs:documentation>A point `x, y`, each a number or an expression.</xs:documentation>
@@ -1106,8 +1117,33 @@
       <xs:enumeration value="pale-teal"/>
       <xs:enumeration value="pale-vermilion"/>
       <xs:enumeration value="pale-purple"/>
+      <xs:enumeration value="pale-sky"/>
       <xs:enumeration value="pale-yellow"/>
       <xs:enumeration value="pale-gray"/>
+      <xs:enumeration value="faint-blue"/>
+      <xs:enumeration value="faint-orange"/>
+      <xs:enumeration value="faint-teal"/>
+      <xs:enumeration value="faint-vermilion"/>
+      <xs:enumeration value="faint-purple"/>
+      <xs:enumeration value="faint-sky"/>
+      <xs:enumeration value="faint-yellow"/>
+      <xs:enumeration value="faint-gray"/>
+      <xs:enumeration value="soft-blue"/>
+      <xs:enumeration value="soft-orange"/>
+      <xs:enumeration value="soft-teal"/>
+      <xs:enumeration value="soft-vermilion"/>
+      <xs:enumeration value="soft-purple"/>
+      <xs:enumeration value="soft-sky"/>
+      <xs:enumeration value="soft-yellow"/>
+      <xs:enumeration value="soft-gray"/>
+      <xs:enumeration value="deep-blue"/>
+      <xs:enumeration value="deep-orange"/>
+      <xs:enumeration value="deep-teal"/>
+      <xs:enumeration value="deep-vermilion"/>
+      <xs:enumeration value="deep-purple"/>
+      <xs:enumeration value="deep-sky"/>
+      <xs:enumeration value="deep-yellow"/>
+      <xs:enumeration value="deep-gray"/>
     </xs:restriction>
   </xs:simpleType>
 
@@ -1187,6 +1223,16 @@
       <xs:enumeration value="top"/>
       <xs:enumeration value="middle"/>
       <xs:enumeration value="bottom"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="EdgesChoice">
+    <xs:annotation>
+      <xs:documentation>One of `sharp`, `round`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="sharp"/>
+      <xs:enumeration value="round"/>
     </xs:restriction>
   </xs:simpleType>
 
