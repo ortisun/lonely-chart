@@ -27,7 +27,12 @@ import { MainMenu } from "./main-menu.tsx";
 import { StylePanel } from "./style-panel.tsx";
 import { styledOf } from "./style.ts";
 import { AssetDrawer } from "./asset-drawer.tsx";
-import { Button, DialogBody, MenuList } from "@lonely-chart/design-system";
+import { Button, DialogBody, MenuList, PaletteBody } from "@lonely-chart/design-system";
+import { findCommands, studioCommands } from "./commands.ts";
+import { FindPanel } from "./find-panel.tsx";
+import { findThings } from "./find.ts";
+import { ShortcutList } from "./shortcuts-dialog.tsx";
+import { TOOLS } from "./tools.ts";
 import { appearanceAt, appearanceSize } from "@lonely-chart/visual-runtime";
 import { ContextPad, nodeMenu } from "./context-pad.tsx";
 import { HomePage, type ImportState, ImportReport, type ListState, ReportActions, StartActions, StartForm, type Starting, importTitle } from "./home.tsx";
@@ -129,16 +134,83 @@ export function snappingGuides(plan: Plan): Guides {
 /** The drag of the state "Connecting": from the bottom port of Transport to the middle of Network, outlined as the place to drop. */
 export const CONNECTING: Connecting = { from: "transport", port: "s", to: [960, 680], target: "network" };
 
+/** The words the state "Finding on the canvas" types. */
+export const FIND_QUERY = "trans";
+
+/** The words the state "The command palette" types. */
+export const PALETTE_QUERY = "zoom";
+
+/** What a state draws over the canvas: the pad, the menu of the right button, Find, the palette or the keys. */
+export type Overlay = "pad" | "menu" | "find" | "palette" | "keys";
+
 /**
- * What a state draws over the canvas of the OSI Model, at points of the scene of Transport: its
- * pad beside its top right, or the menu of the right button opened on it.
+ * The commands of the studio as the palette finds them in the showroom, for the words typed:
+ * the studio's own list, with Transport selected and nothing to undo.
  */
-function overlayOf(plan: Plan, which: "pad" | "menu") {
+function paletteItems(query: string) {
+  const noop = () => {};
+  const canvas = { zoomIn: noop, zoomOut: noop, whole: noop, toSelection: noop, find: noop, selectAll: noop, zoom: () => ({ canIn: true, canOut: true, whole: true }) };
+  const commands = studioCommands({
+    canUndo: false,
+    canRedo: false,
+    undo: noop,
+    redo: noop,
+    save: noop,
+    selected: 1,
+    groupable: false,
+    isGroup: false,
+    clipboard: noop,
+    remove: noop,
+    group: noop,
+    layer: noop,
+    tools: TOOLS,
+    chooseTool: noop,
+    canvas,
+    panels: [],
+    togglePanel: noop,
+    scenes: [],
+    scene: null,
+    goToScene: noop,
+    showKeys: noop,
+    play: noop,
+    home: noop,
+    theme: null,
+  });
+  return findCommands(commands, query, []).map(({ command, reason }) => ({ id: command.id, label: command.label, group: command.group, keys: command.keys, reason }));
+}
+
+/**
+ * What a state draws over the canvas of the OSI Model: the pad of Transport beside its top
+ * right, the menu of the right button opened on it, Find on the canvas with its words typed,
+ * the command palette, or the dialog of the keys.
+ */
+function overlayOf(plan: Plan, which: Overlay) {
+  const noop = () => {};
+  if (which === "find") {
+    const story = plan.stories[0];
+    const scene = story?.scenes[0];
+    const nodes = story && scene ? frameAt(new PlanIndex(plan), { story: story.id, path: [scene.id], timeMs: scene.durationMs }).nodes : [];
+    return <FindPanel query={FIND_QUERY} onQueryChange={noop} found={findThings(nodes, FIND_QUERY)} current={0} onNext={noop} onGo={noop} onClose={noop} />;
+  }
+  if (which === "palette" || which === "keys") {
+    return (
+      <div className={which === "palette" ? "ds-overlay ds-palette-overlay" : "ds-overlay"}>
+        {which === "palette" ? (
+          <PaletteBody query={PALETTE_QUERY} onQueryChange={noop} onRun={noop} onClose={noop} items={paletteItems(PALETTE_QUERY)} />
+        ) : (
+          <div className="ds-modal">
+            <DialogBody title="Keys" actions={<Button variant="secondary">Close</Button>}>
+              <ShortcutList />
+            </DialogBody>
+          </div>
+        )}
+      </div>
+    );
+  }
   const appearance = plan.views.find((each) => each.id === "stack")?.appearances.find((each) => each.name === "transport");
   const at = appearance ? appearanceAt(appearance) : undefined;
   const size = appearance ? appearanceSize(appearance) : undefined;
   if (!at || !size) return undefined;
-  const noop = () => {};
   if (which === "pad") {
     return <ContextPad title="Transport" canConnect shape="rectangle" place={{ sceneAt: [at[0] + size[0], at[1]] }} onAddConnected={noop} onConnect={noop} onShape={noop} onDelete={noop} />;
   }
@@ -659,7 +731,7 @@ export function renderShellStates(options: {
     /** The proposals of an agent, and whether their dialog is open. */
     proposals?: { readonly listed: readonly ListedProposal[]; readonly reviewed: boolean };
     /** What stands over the canvas: the pad of the box selected, or the menu of the right button. */
-    overlay?: "pad" | "menu";
+    overlay?: Overlay;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -788,6 +860,33 @@ export function renderShellStates(options: {
       save: saved,
       selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
       overlay: "menu",
+    },
+    {
+      name: "Finding on the canvas",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      spoken: "1 of 1: 4 Transport.",
+      selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
+      overlay: "find",
+    },
+    {
+      name: "The command palette",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
+      overlay: "palette",
+    },
+    {
+      name: "The keys",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      overlay: "keys",
     },
     {
       name: "Snapping",
@@ -991,7 +1090,8 @@ export function renderShellStates(options: {
         scene={state.scene ? sceneOf(plan, state.scene) : null}
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
         tools={state.code ? { tool: state.tool ?? "select", onTool: () => {}, locked: state.locked ?? false, onLock: () => {} } : undefined}
-        menu={state.code ? <MainMenu listHref={ROOT} playHref={state.path ? `${ROOT}play/${state.path}` : null} theme={{ value: "system", onChange: () => {} }} /> : undefined}
+        menu={state.code ? <MainMenu listHref={ROOT} playHref={state.path ? `${ROOT}play/${state.path}` : null} theme={{ value: "system", onChange: () => {} }} onShowKeys={() => {}} /> : undefined}
+        commands={state.code ? { list: [], paletteOpen: false, onPaletteOpenChange: () => {}, keysOpen: false, onKeysOpenChange: () => {} } : undefined}
         stylePanel={
           styled.length > 0 && styled.length === selectedPaths.length ? (
             <StylePanel targets={styled} onStyle={() => {}} onLayer={() => {}} onArrange={styled.length > 1 ? () => {} : undefined} onDuplicate={() => {}} onDelete={() => {}} onGroup={styled.length > 1 ? () => {} : undefined} />

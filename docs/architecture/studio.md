@@ -85,7 +85,7 @@ accepts it, and the core takes the new text in as any change on disk.
 
 | Part | What it is responsible for |
 |---|---|
-| The React shell, `apps/studio` | The regions, the states of contract 4 of [design 2](designs/02-the-studio-and-the-player.md), the keys F6 and Shift F6, and the controls, all from [the design system](design-system.md) |
+| The React shell, `apps/studio` | The regions, the states of contract 4 of [design 2](designs/02-the-studio-and-the-player.md), the keys F6 and Shift F6, the command palette, whose commands `apps/studio/src/commands.ts` lists and ranks from what the shell and the canvas can do now, and the controls, all from [the design system](design-system.md) |
 | The code, `apps/studio/src/code.ts` | CodeMirror 6 with no history of its own: it sends what is typed and where the cursor is to the core, and shows what the core says, the text, the diagnostics and the selection |
 | The autosave, `apps/studio/src/save.ts` | When to write, what to do with a change on disk, and the conflict between the two; it writes through `serve` with the digest it last saw |
 | [The editor's core](editor.md), `packages/editor` | The text, the last plan that compiled, the diagnostics, the history; typing enters it with origin `code`, a change on disk as one entry with origin `disk` |
@@ -248,7 +248,10 @@ accepts it, and the core takes the new text in as any change on disk.
     what is selected and orders its layers, and the main menu at its top left chooses the
     theme and the background of the canvas; a click on a port adds a connected copy of the
     box, the pad beside the box selected makes from it, and the right button opens a menu of
-    what is under the pointer; the inspector, folded at first, changes every
+    what is under the pointer; the corner at the lower left of the canvas zooms, undoes and
+    redoes, a minimap shows where the view is while it is zoomed, Ctrl F finds things of the
+    scene by their words, Ctrl K opens a palette of every command of the studio, and **?**
+    lists every key; the inspector, folded at first, changes every
     property of one thing;
     the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
     scene" adds actions and choices; the asset drawer, over the left of the canvas, places the
@@ -275,6 +278,7 @@ accepts it, and the core takes the new text in as any change on disk.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The corner of the zoom and the history, the minimap, Find on the canvas, the command palette, built on the palette of the design system, and the dialog of the keys, read from the same tables as the canvas. |
 | 2026-12-14 | The handles of the route of a connector write its `via`, its relation's ends and its fixed sides; the runtime routes a connector through its bends and around the boxes in its way. |
 | 2026-12-14 | The tools of drawing: Hand, Diamond, Ellipse, Line, Draw, the Eraser and the lock; a copy with Alt and a move kept on one axis with Shift. |
 | 2026-12-14 | The connected copy, the pad and the menu of the right button. |

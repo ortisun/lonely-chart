@@ -25,3 +25,4 @@ export { cssOfThemes, cssValue, declarations, variableOf } from "./tokens.ts";
  */
 export const PRESSABLE_STYLE_ID = "react-aria-pressable-style";
 export { PopoverButton, type PopoverButtonProps } from "./popover-button.tsx";
+export { CommandPalette, type CommandPaletteProps, PaletteBody, type PaletteItem } from "./palette.tsx";
