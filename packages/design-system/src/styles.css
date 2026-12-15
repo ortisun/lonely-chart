@@ -652,3 +652,96 @@
   height: 0;
   pointer-events: none;
 }
+
+/* The command palette (design 10, decision 13): a field over the commands it finds, in the
+   upper part of the page where the eye starts, each command with its group and its keys. */
+.ds-palette-overlay {
+  place-items: start center;
+  padding-top: calc(var(--lc-space-6) * 3);
+}
+
+.ds-palette {
+  display: grid;
+  gap: var(--lc-space-2);
+  width: min(calc(var(--lc-size-dialog) * 1.25), calc(100vw - var(--lc-space-6)));
+  padding: var(--lc-space-3);
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-floating);
+  background: var(--lc-color-floating);
+  color: var(--lc-color-text-default);
+  box-shadow: var(--lc-shadow-floating);
+  font: var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+  outline: none;
+}
+
+.ds-palette-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(var(--lc-size-control) * 1.25);
+  padding: 0 var(--lc-space-3);
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-panel);
+  color: var(--lc-color-text-default);
+  font: var(--lc-font-size-md) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.ds-palette-input:focus-visible,
+.ds-palette-input[data-focused] {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+  outline-offset: 0;
+}
+
+.ds-palette-count {
+  color: var(--lc-color-text-muted);
+  font: var(--lc-font-size-xs) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.ds-palette-list {
+  max-height: calc(var(--lc-size-control) * 10);
+  overflow: auto;
+  outline: none;
+}
+
+.ds-palette-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  column-gap: var(--lc-space-3);
+  min-height: var(--lc-size-control);
+  padding: var(--lc-space-1) var(--lc-space-2);
+  border-radius: var(--lc-radius-control);
+  outline: none;
+  cursor: default;
+}
+
+.ds-palette-item[data-hovered],
+.ds-palette-item[data-focused] {
+  background: var(--lc-color-hover);
+}
+
+.ds-palette-item[data-focus-visible] {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+}
+
+.ds-palette-item[data-disabled] {
+  color: var(--lc-color-text-muted);
+}
+
+.ds-palette-reason {
+  grid-column: 1;
+  grid-row: 2;
+  color: var(--lc-color-text-muted);
+  font: var(--lc-font-size-xs) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.ds-palette-group {
+  color: var(--lc-color-text-muted);
+  font: var(--lc-font-size-xs) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.ds-palette-empty {
+  margin: 0;
+  padding: var(--lc-space-2);
+  color: var(--lc-color-text-muted);
+}
