@@ -3,7 +3,7 @@
 // markup in Node when the showroom is built, so the showroom page carries no React; the
 // showroom draws the scene of the document states into the empty canvas with the same
 // renderer the studio uses.
-import type { Connecting, Guides } from "@lonely-chart/renderer-svg";
+import type { Connecting, Guides, HandleKinds } from "@lonely-chart/renderer-svg";
 import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
 import type { Described, OfferedSet, Plan, Reported } from "@lonely-chart/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -44,9 +44,9 @@ export interface RenderedShellState {
    * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, 4 for the
    * document with a choice, 5 for the blank template with one box, 6 for the document of the
    * states with the connector of `styledDocument` styled, 7 for the document of `drawnDocument`,
-   * null when the canvas is empty.
+   * 8 for the document of `routedDocument`, null when the canvas is empty.
    */
-  readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | null;
+  readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null;
   /** The scene of the first story the showroom draws, by its identifier; the first scene when null. */
   readonly scene: string | null;
   /**
@@ -71,6 +71,8 @@ export interface ShellSelection {
   readonly keys: readonly string[];
   /** The key of the box whose handles are drawn, as the studio draws them on one box it can resize; null for none. */
   readonly handles: string | null;
+  /** Which of its handles are drawn: those of a route for a connector; those that resize and turn when absent. */
+  readonly handleKinds?: HandleKinds | null;
   /** What the canvas draws of a connection under way: the ports of a box, the line of the drag and the box to drop on. */
   readonly connecting?: Connecting | null;
   /** What the canvas draws while a box moves: the grid and the guides of its snap. */
@@ -264,6 +266,34 @@ export function drawnDocument(source: string): string {
   const hosts = source.indexOf('<canvas id="hosts"');
   const end = source.indexOf("      </appearances>", hosts);
   return `${source.slice(0, end)}        ${DRAWN.diamond}\n        ${DRAWN.sketch}\n${source.slice(end)}`.replace('<reveal target="cable"/>', '<reveal target="cable same-layer sketch"/>');
+}
+
+/**
+ * What the state "Changing the route of a connector" adds to the scene Two hosts: a relation from
+ * Transport to the cable, and its connector, an elbow, which goes around the layers under
+ * Transport rather than through them, and is selected with the handles of its route.
+ */
+export const ROUTED = {
+  scene: "two-hosts",
+  key: "carried-by",
+  relation: '<relation id="carried-by" from="transport" to="cable" label="carried by"/>',
+  connector: '<appearance relation="carried-by" connector="elbow"/>',
+} as const;
+
+/**
+ * The document of the state "Changing the route of a connector": the document of the states,
+ * with the relation of {@link ROUTED} in its model and its connector in the view of the two
+ * hosts, revealed with the cable.
+ *
+ * @example
+ * routedDocument(source).includes('<appearance relation="carried-by" connector="elbow"/>'); // true
+ */
+export function routedDocument(source: string): string {
+  const relations = source.indexOf("    </relations>");
+  const withRelation = `${source.slice(0, relations)}      ${ROUTED.relation}\n${source.slice(relations)}`;
+  const hosts = withRelation.indexOf('<canvas id="hosts"');
+  const end = withRelation.indexOf("      </appearances>", hosts);
+  return `${withRelation.slice(0, end)}        ${ROUTED.connector}\n${withRelation.slice(end)}`.replace('<reveal target="cable"/>', `<reveal target="cable ${ROUTED.key}"/>`);
 }
 
 /** The span of the text of the connector of {@link STYLED}, or of the box of {@link ALIGNED}. */
@@ -575,6 +605,8 @@ export function renderShellStates(options: {
   readonly assetSets?: readonly OfferedSet[];
   /** The document of the states with what the tools drew, {@link drawnDocument}, compiled. */
   readonly drawn?: ShellDocument;
+  /** The document of the state with a connector's route changing, {@link routedDocument}, compiled. */
+  readonly routed?: ShellDocument;
   /** The blank template with one box added, {@link boxedBlank}, for a state that shows the first steps under way. */
   readonly blank?: ShellDocument;
 }): RenderedShellState[] {
@@ -593,7 +625,7 @@ export function renderShellStates(options: {
     path: string | null;
     surface: Surface;
     diagnostics?: readonly Reported[];
-    plan?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+    plan?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
     /** Whether the lock of the toolbar keeps the tool in use. */
     locked?: boolean;
     /** The paths the inspector describes; the selection's when absent. */
@@ -897,6 +929,22 @@ export function renderShellStates(options: {
             code: { text: options.drawn.source, diagnostics: [] },
             save: saved,
             spoken: "Added a line drawn by hand, of 18 points.",
+          },
+        ]
+      : []),
+    ...(options.routed
+      ? [
+          {
+            name: "Changing the route of a connector",
+            path,
+            surface: { kind: "document", plan: options.routed.plan, parses: true } as const,
+            plan: 8 as const,
+            scene: ROUTED.scene,
+            inspected: [`views/hosts/appearances/${ROUTED.key}`],
+            code: { text: options.routed.source, diagnostics: [] },
+            save: saved,
+            selection: { keys: [ROUTED.key], handles: ROUTED.key, handleKinds: { route: true }, ...styledItem(options.routed.source, ROUTED.connector) },
+            spoken: "Connected the end of carried by to The cable between the two hosts.",
           },
         ]
       : []),

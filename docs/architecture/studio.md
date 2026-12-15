@@ -92,7 +92,7 @@ accepts it, and the core takes the new text in as any change on disk.
 | The worker | The compiler in WebAssembly, holding the open document ([compile in the browser](../guide/language/compile-in-the-browser.md)) |
 | The inspector, `apps/studio/src/inspector.ts`, `inspector-panel.tsx`, `moments.ts` and `scene-actions.ts` | The properties of what is selected, or of the scene and the action chosen in it, as the compiler's `describe` gives them in the document's spelling, the basic keys first; each field's edit is a transaction of origin `inspector`; with nothing selected, "In this scene" lists the actions of the scene from the steps of the plan and their `source`, and chooses the moment the canvas shows, and adds an action after that moment ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)) |
 | The storyboard, `apps/studio/src/storyboard.ts` and `storyboard-panel.tsx` | The scenes of the story as cards read from the plan, the problems of each, the scene the canvas shows, and a scene moved by the keyboard as a transaction of origin `storyboard` ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)) |
-| The canvas | The runtime computes the frame at the end of the scene the storyboard chose, after the scenes a viewer passes through to reach it, and the renderer draws it into an SVG that React never renders into, with a thin outline around what is selected; a click names the node under it |
+| The canvas | The runtime computes the frame at the end of the scene the storyboard chose, after the scenes a viewer passes through to reach it, and the renderer draws it into an SVG that React never renders into, with a thin outline around what is selected; a click names the node under it. The runtime routes each connector, through its bends and around the boxes in its way (`packages/visual-runtime/src/route.ts`), so the player and the studio draw the same line |
 | The proposals, `apps/studio/src/proposals.ts` and `proposals-panel.tsx` | What an agent proposed for the open document, read every 1.5 seconds: a banner, a dialog with each difference, and **Accept** while nothing is unsaved ([Work with an agent](../guide/repository/work-with-an-agent.md#in-the-studio)) |
 | `serve` | The five files of the studio, under their policy, and the document's text, digest, version, folder and the texts of the files it reads, such as a Mermaid file, and the proposals of a document, accepted by the checks of `lonely-chart apply` ([Commands, `serve`](../reference/commands.md#serve)) |
 
@@ -148,9 +148,13 @@ accepts it, and the core takes the new text in as any change on disk.
     transaction, so one step of undo and one save. A group has no place of its own, so a
     drag of its frame moves its members. A handle follows the same rule for the size: it
     writes `size`, and `at` when the left or the top side moves; the round handle writes
-    `rotate`, and removes it at 0 degrees, so a box turned back reads as it did. What a drag
-    cannot honestly change is refused with its reason, never moved for show: a connector,
-    which follows its boxes; a part of a view drawn from a Mermaid file; a box in the middle
+    `rotate`, and removes it at 0 degrees, so a box turned back reads as it did. A handle of
+    the route of a connector writes what draws the route: a bend its `via`, an end the
+    relation's `from` or `to` and the fixed side, so the elbow the player draws and the one
+    the canvas shows are one, computed by the same `connect` of the runtime
+    (`apps/studio/src/route.ts`). What a drag cannot honestly change is refused with its
+    reason, never moved for show: a connector dragged by its line, which follows its boxes;
+    a part of a view drawn from a Mermaid file; a box in the middle
     of a `move`, or carried by a move of several targets; and a place written as an
     expression (`apps/studio/src/move.ts`).
 *   **The inspector asks the compiler, and knows no key by heart** (design 2, decision 4).
@@ -271,6 +275,7 @@ accepts it, and the core takes the new text in as any change on disk.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The handles of the route of a connector write its `via`, its relation's ends and its fixed sides; the runtime routes a connector through its bends and around the boxes in its way. |
 | 2026-12-14 | The tools of drawing: Hand, Diamond, Ellipse, Line, Draw, the Eraser and the lock; a copy with Alt and a move kept on one axis with Shift. |
 | 2026-12-14 | The connected copy, the pad and the menu of the right button. |
 | 2026-12-14 | The style panel and the main menu over the canvas; the inspector folded at first. |

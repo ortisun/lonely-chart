@@ -472,6 +472,53 @@ tested by `apps/studio/test/connect.test.ts` and `apps/studio/test/shell.test.ts
 A group, a connector and a part of a Mermaid view are not connected, and the studio says
 why. The label of a connection is written in the code until text is edited on the canvas.
 
+## The route of a connector
+
+A connector of a canvas view, selected alone, shows the handles of its route in place of
+the handles of a resize and a turn (`routeHandles` of `packages/renderer-svg`, the session in
+`apps/studio/src/route.ts`, tested by `apps/studio/test/route.test.ts`,
+`apps/studio/test/shell.test.tsx` and `packages/renderer-svg/test/renderer.test.ts`). A
+connector of a Mermaid view, whose route comes from its file, shows none.
+
+| Handle | Where | How it is drawn | Title |
+|---|---|---|---|
+| An end | The first and the last point of the line drawn, `data-end="from"` or `"to"` | A circle of `ROUTE_HANDLE_PIXELS` (10) pixels filled with the color of the canvas and ringed with `color.selection` | "Start", "End" |
+| A bend | Each point of `via`, `data-bend="<index>"` | The same circle, filled with `color.selection` | "Bend <n>" |
+| An insert | Halfway along the line drawn between each two of the ends and bends, `data-insert="<index>"` | A circle of `INSERT_HANDLE_PIXELS` (8) pixels at `INSERT_HANDLE_OPACITY` (0.6), the cursor `copy` | "Add a bend" |
+
+Each handle takes the pointer in a circle of `HANDLE_TARGET_PIXELS` (24) pixels around its
+dot, and keeps its size on screen at every zoom.
+
+| Gesture | What happens | The edit |
+|---|---|---|
+| A drag of an insert | A bend added at the pointer, between the two points it stood between | `set <path>/via` to the bends in order, `[[x, y], ...]` |
+| A drag of a bend | The bend moved to the pointer | The same |
+| A double click on a bend | The bend removed | `set <path>/via`, or `remove` when none is left |
+| A drag of an end onto a box that shows a thing of the model, other than the box at the other end | The connector joined to that box: within `SIDE_SNAP_PIXELS` (20) pixels of the middle of one of its sides, fixed to that side; otherwise free | The promotions of [the connection](#the-connection) for a box with no thing; `set model/relations/<id>/from` or `to` when the box changed; `set <path>/from-side` or `to-side`, or `remove` when the end is free |
+
+A bend is rounded to a whole unit, and snapped level with the point before or after it, or
+under it, when within `BEND_SNAP_PIXELS` (8) pixels across or up and down, so an elbow
+through it runs straight. During the drag the plan of the document as it would be is drawn
+at every frame, through `routedPlan`; an end over a box shows that box's ports and its
+outline as the place to drop, and an end over no box follows the pointer with the dashed
+line of a connection. At the release the operations go in one transaction with `keepValid`,
+one entry of the history, origin `canvas`, and the route drawn stays until the edit lands.
+
+| Said | When |
+|---|---|
+| "Added a bend to <label>." | An insert dragged |
+| "Moved bend <n> of <label>." | A bend dragged |
+| "Removed bend <n> of <label>." | A bend clicked twice |
+| "Connected the start of <label> to <title> at the middle of its right side." | An end dropped near the middle of a side of another box; "the end" for the end, and the side named |
+| "Connected the end of <label> to <title>." | An end dropped further inside another box |
+| "Fixed the end of <label> to the middle of the bottom side of <title>." | An end dropped near the middle of a side of the box it is already on |
+| "The end of <label> takes the side its route chooses." | An end dropped further inside the box it is already on, after it was fixed |
+| "An end of a connector stays on a box. Drop it on a box to connect it there." | An end dropped on no box; nothing changes |
+| "A connector does not join a box to itself. Drop the end on another box." | An end dropped on the box at its other end; nothing changes |
+| "Only a connector has a route to change." | A route asked of what is not a connector |
+
+The label is the relation's `label`, or its name in words.
+
 ## The connected copy
 
 A click on a port of a box, with no drag, **Add a connected box** of the pad, or of the menu
@@ -529,8 +576,10 @@ to the canvas. The browser's own menu does not open over the canvas.
 A connector selected shows its rows in [the style panel](#the-style-panel), and in
 [the inspector](#the-inspector) the part `connector`, whose keys are, in this order, the
 basic ones first: **Route** (`connector`), **Line** (`line`), **End** (`head`), **Start**
-(`tail`) and **Stroke** (`stroke`), then **Stroke width** and **Relation** under Advanced. It
-has no place, size or shape, which come from its boxes.
+(`tail`) and **Stroke** (`stroke`), then **Relation**, **Stroke width**, **Bends** (`via`),
+**Start side** (`from-side`) and **End side** (`to-side`) under Advanced, which a box does not
+show. It has no place, size or shape, which come from its boxes; the handles of
+[its route](#the-route-of-a-connector) write the last three.
 
 | Key | Values | When absent |
 |---|---|---|
@@ -538,6 +587,8 @@ has no place, size or shape, which come from its boxes.
 | `line` | `solid`, `dashed`, `dotted` | `solid` |
 | `head` | `arrow`, `open`, `triangle`, `triangle-outline`, `bar`, `circle`, `circle-outline`, `diamond`, `diamond-outline`, `crowfoot-one`, `crowfoot-many`, `crowfoot-one-or-many`, `cross`, `none` | `arrow` |
 | `tail` | the same | `none` |
+| `via` | Bends, `x,y` separated by spaces, one or more; the help under the field says so | None: the route goes from box to box |
+| `from-side`, `to-side` | `top`, `right`, `bottom`, `left` | The side the route chooses |
 
 A choice of the inspector writes the key, "(not set)" removes it, and the status line says
 "Changed <label> of <name> to <value>." The renderer draws `dashed` as dashes of 10 and 6
@@ -1245,6 +1296,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "The route of a connector": the handles of its ends, bends and inserts, their gestures, edits and messages; the style of a connector gains **Bends**, **Start side** and **End side** under Advanced. |
 | 2026-12-14 | "The tools": the lock, Hand, Rectangle, Diamond, Ellipse, Line, Draw and the Eraser in Excalidraw's order and keys; Add a line and Add a line drawn by hand; Shift and Alt on a drag; the pad changes a box into a diamond too ([the note](../verification/2026-12-14-the-tools-of-drawing.md)). |
 | 2026-12-14 | "The connected copy", "The pad" and "The menu of the right button"; a port of 16 pixels holds an arrow, and a click on it adds a connected copy; Ctrl A selects all ([the note](../verification/2026-12-14-making-from-what-is-selected.md)). |
 | 2026-12-14 | "The main menu" and "The style panel", with the keys of the layers; a connector `curved` and fourteen arrowheads; the inspector folded when nothing is kept; a press near a connector selects it ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |

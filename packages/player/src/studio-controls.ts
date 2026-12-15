@@ -58,12 +58,13 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const source = join(repository, "apps/studio/src/specimens.tsx");
   type Document = { plan: unknown; source: string };
   const { module } = await runnerImport<{
-    renderShellStates: (options: { document: Document; mermaid: Document; choices: Document; describe: (source: string, path: string) => unknown; assetSets: unknown; blank: Document; drawn: Document }) => RenderedShellState[];
+    renderShellStates: (options: { document: Document; mermaid: Document; choices: Document; describe: (source: string, path: string) => unknown; assetSets: unknown; blank: Document; drawn: Document; routed: Document }) => RenderedShellState[];
     boxedBlank: (blank: string) => string;
     movedDocument: (document: Document) => Document;
     retargetedDocument: (document: Document) => Document;
     styledDocument: (document: Document) => Document;
     drawnDocument: (source: string) => string;
+    routedDocument: (source: string) => string;
   }>(source, {
     configFile: false,
     root: repository,
@@ -85,8 +86,12 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const drawn = module.drawnDocument(document.source);
   const drawnPlan = compiler.compile(drawn).plan;
   if (!drawnPlan) throw new Error("The document with what the tools drew did not compile.");
+  // A connector from Transport to the cable, whose route goes around the layers under Transport.
+  const routed = module.routedDocument(document.source);
+  const routedPlan = compiler.compile(routed).plan;
+  if (!routedPlan) throw new Error("The document with a connector routed around did not compile.");
   return {
-    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan), choices.plan, JSON.stringify(blankPlan), JSON.stringify(module.styledDocument(document).plan), JSON.stringify(drawnPlan)],
+    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan), choices.plan, JSON.stringify(blankPlan), JSON.stringify(module.styledDocument(document).plan), JSON.stringify(drawnPlan), JSON.stringify(routedPlan)],
     states: module.renderShellStates({
       document,
       mermaid: { plan: JSON.parse(mermaid.plan), source: text(SHELL_MERMAID_DOCUMENT) },
@@ -96,6 +101,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
       assetSets: compiler.assetSets().sets,
       blank: { plan: blankPlan, source: boxed },
       drawn: { plan: drawnPlan, source: drawn },
+      routed: { plan: routedPlan, source: routed },
     }),
   };
 }

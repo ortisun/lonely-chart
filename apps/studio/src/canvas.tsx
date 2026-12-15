@@ -25,6 +25,7 @@ import { FIT, panBy, type View, viewedCamera, ZOOM_STEP, zoomAt, zoomLabel, zoom
 import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
 import { LOCK_KEY, shapeOfTool, type Tool, toolOfKey } from "./tools.ts";
 import { simplified, snapAngle } from "./drawn.ts";
+import type { Grip, RouteTarget } from "./route.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** How far, in pixels on screen, a press must travel before it is a drag and not a click. */
@@ -59,6 +60,17 @@ export interface ResizeSession {
   preview(dx: number, dy: number, keepRatio: boolean): Plan;
   /** The one edit of the resize. */
   commit(dx: number, dy: number, keepRatio: boolean): void;
+}
+
+/**
+ * A drag of a handle of the route of a connector: the plan to draw while it goes on and the
+ * edit at its end, for the pointer at `at` in scene units, over the box `over` when an end is
+ * dragged, `scale` scene units a pixel. The commit says whether it asked for an edit, so that
+ * the canvas keeps the route drawn until the edit lands, or draws it back as it was.
+ */
+export interface RouteSession {
+  preview(at: readonly [number, number], over: RouteTarget | null, scale: number): Plan;
+  commit(at: readonly [number, number], over: RouteTarget | null, scale: number): boolean;
 }
 
 /** What Ctrl or Cmd with C, X, V or D asks of the selection. */
@@ -158,6 +170,13 @@ export interface CanvasProps {
   readonly onClipboard?: (verb: ClipboardVerb, keys: readonly string[], view: string | null) => void;
   /** Asked to resize the box `key` from `handle`; null when it cannot be resized, which the studio says. */
   readonly onResizeStart?: (key: string, handle: Handle, view: string | null) => ResizeSession | null;
+  /**
+   * Asked to change the route of the connector `key` by a drag of `grip`, its start and end as
+   * drawn being `ends`; null when its route cannot change, which the studio says.
+   */
+  readonly onRouteStart?: (key: string, grip: Grip, view: string | null, ends: readonly [readonly [number, number], readonly [number, number]]) => RouteSession | null;
+  /** Given a double click on the bend `index` of the connector `key`, which removes it. */
+  readonly onBendRemove?: (key: string, index: number, view: string | null) => void;
   /** Given an asset dragged from the drawer and let go on the canvas: the text the drag carries and the point, in scene units. */
   readonly onDropAsset?: (text: string, at: readonly [number, number], view: string | null) => void;
 }
@@ -169,7 +188,9 @@ interface Press {
    * and Text; `line`, `draw` and `erase` for the tools Line, Draw and Eraser; null for a press on
    * a node or the empty canvas.
    */
-  readonly handle: Handle | "rotate" | "port" | "create" | "line" | "draw" | "erase" | null;
+  readonly handle: Handle | "rotate" | "port" | "create" | "line" | "draw" | "erase" | "route" | null;
+  /** For a drag of a handle of a route: the session, and what it holds. */
+  readonly routing?: { readonly session: RouteSession; readonly grip: Grip };
   /** For Draw: the points of the stroke so far, in scene units. */
   trail?: [number, number][];
   /** For the Eraser: the keys it passed over. */
@@ -196,14 +217,29 @@ interface Press {
   dragged: boolean;
 }
 
+/**
+ * What a handle of the route of a connector holds, read from the marks the renderer gives it:
+ * an end, a bend, or the handle that adds a bend; null for any other element.
+ */
+function gripOf(element: Element): Grip | null {
+  const marked = element.closest?.("[data-end], [data-bend], [data-insert]");
+  if (!marked) return null;
+  const end = marked.getAttribute("data-end");
+  if (end === "from" || end === "to") return { kind: "end", end };
+  const bend = marked.getAttribute("data-bend");
+  if (bend !== null) return { kind: "bend", index: Number(bend) };
+  const insert = marked.getAttribute("data-insert");
+  return insert !== null ? { kind: "insert", index: Number(insert) } : null;
+}
+
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked = false, onLock }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked = false, onLock, onRouteStart, onBendRemove }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock });
-  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock };
+  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove });
+  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
   // readout of the zoom. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
@@ -455,6 +491,13 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       }
       return null;
     };
+    // The box an end of a connector dragged to a point would join: the topmost box that can be
+    // connected, reached a little beyond its outline, where its ports stand.
+    const targetAt = (point: readonly [number, number]): RouteTarget | null => {
+      const key = boxAt(point, null, (SELECTION_GAP_PIXELS + PORT_OFFSET_PIXELS + PORT_TARGET_PIXELS / 2) * scaleOf());
+      const node = key ? shown.current?.frame.nodes.find((each) => each.key === key) : undefined;
+      return key && node ? { key, box: { x: node.x, y: node.y, width: node.width, height: node.height } } : null;
+    };
     // Under the pointer, a box that can be connected shows its ports, and keeps them while the
     // pointer goes out to one of them.
     const hover = (event: PointerEvent) => {
@@ -537,6 +580,19 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
           return;
         }
         press = { pointer: event.pointerId, handle: "port", port: null, target: null, resizing: null, rotating: null, center: null, key: from, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [from], moving: null, snapping: null, dragged: false };
+        host.setPointerCapture?.(event.pointerId);
+        return;
+      }
+      // A handle of the route of the connector selected: an end, a bend, or the handle that adds one.
+      const grip = gripOf(event.target as Element);
+      const routed = latest.current.handles;
+      if (grip && routed) {
+        const node = shown.current?.frame.nodes.find((each) => each.key === routed);
+        const ends = node && node.points.length >= 2 ? ([node.points[0], node.points.at(-1)] as [readonly [number, number], readonly [number, number]]) : null;
+        const session = ends ? (latest.current.onRouteStart?.(routed, grip, view(), ends) ?? null) : null;
+        if (!session) return;
+        event.preventDefault();
+        press = { pointer: event.pointerId, handle: "route", routing: { session, grip }, resizing: null, rotating: null, center: null, key: routed, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [routed], moving: null, snapping: null, dragged: false };
         host.setPointerCapture?.(event.pointerId);
         return;
       }
@@ -660,6 +716,30 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         });
         return;
       }
+      if (press.handle === "route") {
+        // The route follows the pointer; an end over a box joins it, showing the points of its
+        // sides where the end can be fixed, as draw.io shows the fixed points of a shape.
+        if (!press.routing || (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS)) return;
+        press.dragged = true;
+        dragging.current = true;
+        setBusy(true);
+        const at = toScene(event.clientX, event.clientY);
+        const { session, grip } = press.routing;
+        const over = grip.kind === "end" ? targetAt(at) : null;
+        const key = press.key;
+        const scale = press.scale;
+        const position = shown.current?.position;
+        cancelAnimationFrame(frameRequest);
+        frameRequest = requestAnimationFrame(() => {
+          if (!position) return;
+          const previewed = frameAt(new PlanIndex(session.preview(at, over, scale)), position, EDITING);
+          connecting(over ? { from: over.key, target: over.key } : null);
+          // An end over no box is drawn at the pointer, as a rubber band.
+          const loose = grip.kind === "end" && !over;
+          paint(loose ? { ...previewed, nodes: previewed.nodes.map((node) => (node.key === key && node.points.length >= 2 ? { ...node, points: grip.end === "to" ? [...node.points.slice(0, -1), at] : [at, ...node.points.slice(1)] } : node)) } : previewed);
+        });
+        return;
+      }
       if (press.handle === "port") {
         // A drag from a port draws its line to the pointer and outlines the box it would join.
         if (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS) return;
@@ -730,6 +810,14 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       dragging.current = false;
       setBusy(false);
       cancelAnimationFrame(frameRequest);
+      if (done.handle === "route") {
+        connecting(null);
+        // The route drawn stays until the edit lands, as a resize stays; nothing asked, it goes back.
+        const at = toScene(event.clientX, event.clientY);
+        const asked = done.dragged && done.routing ? done.routing.session.commit(at, done.routing.grip.kind === "end" ? targetAt(at) : null, done.scale) : false;
+        if (!asked && shown.current) paint(shown.current.frame);
+        return;
+      }
       if (done.handle === "erase") {
         // The Eraser stays the tool, as in Excalidraw: Escape or another tool ends it.
         const erased = [...(done.erased ?? [])];
@@ -854,8 +942,14 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       look(panBy(viewing.current, dx * unit * scale, dy * unit * scale));
     };
     host.addEventListener("wheel", wheel, { passive: false });
-    // A double click on a box edits its words in place.
+    // A double click on a box edits its words in place; on a bend of a connector, removes it.
     const twice = (event: MouseEvent) => {
+      const below = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;
+      const grip = gripOf(event.target as Element) ?? (below ? gripOf(below) : null);
+      if (grip?.kind === "bend" && latest.current.handles) {
+        latest.current.onBendRemove?.(latest.current.handles, grip.index, view());
+        return;
+      }
       // The press captured the pointer, so the browser may aim the double click at the stage:
       // the box is the one under the point.
       const under = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;

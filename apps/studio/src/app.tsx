@@ -17,7 +17,7 @@ import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
 import { Proposals, useProposals } from "./proposals-panel.tsx";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 
-import type { ClipboardVerb, MoveSession, ResizeSession, RotateSession } from "./canvas.tsx";
+import type { ClipboardVerb, MoveSession, ResizeSession, RotateSession, RouteSession } from "./canvas.tsx";
 import { movables, moveOperations, movedPlan, placedByMove } from "./move.ts";
 import { appearanceAt, appearanceSize, keyOf } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
@@ -29,6 +29,7 @@ import { deletion, spokenDeletion } from "./delete.ts";
 import { grouping, mentionsOf, spellingOf, ungroupOperations, ungroupable } from "./group.ts";
 import { resizable, resizeOperations, resized, resizedPlan, writesAt } from "./resize.ts";
 import { rotatable, rotateOperations, rotatedPlan, turned } from "./rotate.ts";
+import { type Grip, routable, routeChange, routedPlan, routeOperations, spokenRoute, withoutBend } from "./route.ts";
 import { type Saver, type SaveState, createSaver } from "./save.ts";
 import { keysOf, pathOfKey, selectable, spokenSelection, titleOf } from "./selection.ts";
 import { CODE_MAX, CODE_MIN, INSPECTOR_MAX, INSPECTOR_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, STORYBOARD_MAX, STORYBOARD_MIN, type ScenePlace, Shell, type Surface, placeOf } from "./shell.tsx";
@@ -412,6 +413,60 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
     [editor, run],
   );
 
+  // The handles of a connector selected change its route: an end dropped on another box joins
+  // it, near the middle of a side fixes it there; a bend moves, and the handle between two
+  // points adds one.
+  const onRouteStart = useCallback(
+    (key: string, grip: Grip, view: string | null, ends: readonly [readonly [number, number], readonly [number, number]]): RouteSession | null => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan) return null;
+      const node = routable(plan, view, key);
+      if ("refused" in node) {
+        setSpoken(node.refused);
+        return null;
+      }
+      return {
+        preview: (at, over, scale) => {
+          const change = routeChange(node, grip, at, over, ends, scale);
+          return change ? routedPlan(plan, node, change) : plan;
+        },
+        commit: (at, over, scale) => {
+          const change = routeChange(node, grip, at, over, ends, scale);
+          if (!change) {
+            setSpoken(over ? "A connector does not join a box to itself. Drop the end on another box." : "An end of a connector stays on a box. Drop it on a box to connect it there.");
+            return false;
+          }
+          const operations = routeOperations(plan, view, node, change);
+          if ("refused" in operations) {
+            setSpoken(operations.refused);
+            return false;
+          }
+          if (operations.length === 0) return false;
+          void run(() => editor.edit(operations, { origin: "canvas" })).then((outcome) => {
+            setSpoken(outcome.applied ? spokenRoute(plan, view, node, grip, change) : `Not changed: ${outcome.message}`);
+          });
+          return true;
+        },
+      };
+    },
+    [editor, run],
+  );
+  const onBendRemove = useCallback(
+    (key: string, index: number, view: string | null) => {
+      const plan = editor?.getState().plan;
+      if (!editor || !plan) return;
+      const node = routable(plan, view, key);
+      if ("refused" in node) return;
+      const change = { via: withoutBend(node.via, index) };
+      const operations = routeOperations(plan, view, node, change);
+      if ("refused" in operations || operations.length === 0) return;
+      void run(() => editor.edit(operations, { origin: "canvas" })).then((outcome) => {
+        setSpoken(outcome.applied ? spokenRoute(plan, view, node, { kind: "remove", index }, change) : `Not changed: ${outcome.message}`);
+      });
+    },
+    [editor, run],
+  );
+
   // The round handle turns the one box selected: its rotate, around its center.
   const onRotateStart = useCallback(
     (key: string, view: string | null): RotateSession | null => {
@@ -757,6 +812,8 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
     const view = plan.stories.find((story) => story.id === place.story)?.scenes.find((scene) => scene.id === place.scene)?.view ?? null;
     // The moment shown decides whether a move places the box, and so whether it can be resized.
     const timeMs = momentSource === null ? null : momentsOf(plan, place).find((each) => each.source === momentSource)?.endMs ?? null;
+    // A connector shows the handles of its route.
+    if (!("refused" in routable(plan, view, key))) return { handles: key, handleKinds: { resize: false, rotate: false, route: true } };
     const kinds = { resize: !("refused" in resizable(plan, view, place.story, place.scene, key, timeMs)), rotate: !("refused" in rotatable(plan, view, key)) };
     return kinds.resize || kinds.rotate ? { handles: key, handleKinds: kinds } : none;
   }, [plan, outlined, momentSource]);
@@ -1469,7 +1526,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
             />
           ) : undefined
         }
-        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText, onAddLine: addLine, onAddSketch: addSketch, onDuplicateMove } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRouteStart, onBendRemove, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText, onAddLine: addLine, onAddSketch: addSketch, onDuplicateMove } : undefined}
       />
     </>
   );
