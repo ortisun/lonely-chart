@@ -1,0 +1,22 @@
+{
+  "summary": "An opacity is a number from 0 to 100 percent; 140 is more than all of it, so the compiler refuses it, and so does the XSD.",
+  "xsd": "refuses",
+  "diagnostics": [
+    {
+      "code": "LCL-S006",
+      "severity": "error",
+      "message": "`opacity` takes a number from 0 to 100, and `140` is not one.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 93
+        },
+        "end": {
+          "line": 22,
+          "column": 96
+        },
+        "text": "140"
+      }
+    }
+  ]
+}

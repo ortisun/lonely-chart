@@ -431,6 +431,9 @@ impl<'a> Checker<'a> {
                 self.scalar_matching(node, field, "a version such as `1.0.0`", is_version);
             }
             Type::Number | Type::Length => self.scalar_matching(node, field, "a number", is_number),
+            Type::Percent => {
+                self.scalar_matching(node, field, "a number from 0 to 100", is_percent);
+            }
             Type::Duration => self.with_unit(node, field, "a duration", &["ms", "s"]),
             Type::Angle => self.with_unit(node, field, "an angle", &["deg"]),
             Type::Color => self.color(node, field),
@@ -1224,6 +1227,14 @@ fn parenthesis_depth(text: &str) -> i64 {
         ')' => depth - 1,
         _ => depth,
     })
+}
+
+/// A number from 0 to 100, as an opacity in percent.
+fn is_percent(text: &str) -> bool {
+    is_number(text)
+        && text
+            .parse::<f64>()
+            .is_ok_and(|value| (0.0..=100.0).contains(&value))
 }
 
 fn is_hex_color(text: &str) -> bool {

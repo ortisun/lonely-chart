@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="an-opacity-over-a-hundred" title="An opacity over a hundred" language="en"/>
+  <model>
+    <entities>
+      <entity id="plan" title="The plan"/>
+      <entity id="draft" title="A draft"/>
+    </entities>
+    <relations>
+      <relation id="becomes" from="draft" to="plan" label="becomes"/>
+    </relations>
+  </model>
+  <views>
+    <canvas id="page" size="1920, 1080">
+      <appearances>
+        <!-- The plan has sharp corners; a box is round when it writes no `edges`, as Excalidraw
+             draws it. The draft is half seen, and so is the line that joins them. -->
+        <appearance entity="plan" shape="rectangle" at="1120, 440" size="400, 200" edges="sharp" fill="soft-blue"/>
+        <appearance entity="draft" shape="rectangle" at="400, 440" size="400, 200" opacity="140" fill="faint-blue" stroke="deep-blue"/>
+        <appearance relation="becomes" opacity="40"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main" title="A draft becomes the plan" audience="Anyone who draws a plan.">
+      <objectives>
+        <objective id="tell">
+          <statement>Tell the plan from a draft by how strongly each is drawn.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-page" title="The plan and a draft" view="page" covers="tell">
+          <actions>
+            <reveal target="plan draft becomes"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

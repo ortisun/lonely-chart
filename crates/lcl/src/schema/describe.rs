@@ -451,6 +451,7 @@ const fn kind_of(ty: Type) -> &'static str {
         Type::Version => "version",
         Type::Number => "number",
         Type::Length => "length",
+        Type::Percent => "number",
         Type::Duration => "duration",
         Type::Angle => "angle",
         Type::Color => "color",

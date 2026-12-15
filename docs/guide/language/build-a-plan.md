@@ -631,6 +631,44 @@ The plan keeps the keys as written, and only when written: `browser` holds
 A value out of the lists is refused by the schema, with the values it takes. On the drawing
 of an asset, `vertical-align="top"` puts its words over it, and `middle` on it.
 
+## Fade a thing and square its corners
+
+An appearance of a canvas view takes two more keys, as the style panel of Excalidraw sets
+them:
+
+| Key | Values | When absent |
+|---|---|---|
+| `opacity` | A number from 0 to 100, the percent of the thing that is seen, its words included | `100` |
+| `edges` | `sharp` or `round`: the corners of a rectangle or a diamond | `round` |
+
+The player multiplies `opacity` with how far an action has revealed the thing, so a draft at
+40 fades in to 40 and not further, and a thing at 0 is still on the canvas, where the studio
+selects it. A box of a Mermaid file keeps its own corners. This document, fixture 125, draws
+a draft half seen beside a plan with sharp corners, each in a shade of blue:
+
+```xml
+<appearance entity="plan" shape="rectangle" at="1120, 440" size="400, 200" fill="soft-blue" edges="sharp"/>
+<appearance entity="draft" shape="rectangle" at="400, 440" size="400, 200" fill="faint-blue" stroke="deep-blue" opacity="40"/>
+<appearance relation="becomes" opacity="40"/>
+```
+
+```bash
+lonely-chart build document.lcl.xml
+```
+
+```text
+Wrote `document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+The plan keeps the keys as written: `draft` holds `"opacity": 40` and `plan` holds
+`"edges": "sharp"`. An opacity outside 0 to 100 is refused, and so is it by the XSD, as
+fixture 126 shows:
+
+```text
+error[LCL-S006]: `opacity` takes a number from 0 to 100, and `140` is not one.
+```
+
 ## When no plan is written
 
 A document with an error gets no plan. Here the spotlight names `validator`, which the
@@ -744,6 +782,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "Fade a thing and square its corners": `opacity` and `edges`, with fixtures 125 and 126. |
 | 2026-12-14 | "Color an appearance": the five shades of each color of the palette, `faint-`, `pale-`, `soft-`, the hue and `deep-`, as the color picker offers them. |
 | 2026-12-14 | "Bend a connector, fix its sides, and route it around": the keys `via`, `from-side` and `to-side`, and an elbow that goes around the boxes in its way, with fixtures 123 and 124 ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |
 | 2026-12-14 | "Draw a decision and a line by hand": the shape `diamond` and the `points` of a line, with fixtures 121 and 122. |
