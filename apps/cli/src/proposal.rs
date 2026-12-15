@@ -5,7 +5,8 @@
 //! them when they leave an error the document did not have, and gives the difference and the
 //! [`Proposal`] to write. [`apply`] reads a proposal, refuses it when its document changed
 //! since, shows its summary and its difference, and writes the document only when the person
-//! ran it without `--dry-run`.
+//! ran it without `--dry-run`. Both refuse a proposal that holds text that looks like a
+//! secret, which an agent steered by what it read could otherwise carry into a story.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -71,6 +72,12 @@ pub(crate) fn propose(
     })?;
     if operations.is_empty() {
         return Err("There is no operation to propose.".to_owned());
+    }
+    if let Some((place, kind)) = secret_of(summary, &operations) {
+        return Err(format!(
+            "{} holds text that looks like {kind}, so nothing was proposed. A proposal is read by people and applied into a story that others play: leave the secret out.",
+            capitalized(&place)
+        ));
     }
     let before = crate::discover::read_text(file)
         .map_err(|why| format!("`{shown}` cannot be read: {why}."))?;
@@ -193,6 +200,11 @@ impl Unapplied {
 /// [`Unapplied::Refused`] when its operations do not apply or give another text than its
 /// `result`.
 pub(crate) fn applied(proposal: &Proposal, before: &str, shown: &str) -> Result<String, Unapplied> {
+    if let Some((place, kind)) = secret_of(&proposal.summary, &proposal.operations) {
+        return Err(Unapplied::Refused(format!(
+            "The proposal holds, in {place}, text that looks like {kind}. Nothing was written: applied, the secret would reach every plan, offline file and bundle built from `{shown}`. Ask the agent for a proposal without it."
+        )));
+    }
     if lcl_package::sha256(before.as_bytes()) != proposal.digest {
         return Err(Unapplied::Changed(format!(
             "`{shown}` changed since the proposal was written, so its operations may no longer mean what they meant. Nothing was written. Ask the agent for a new proposal over the document as it is now."
@@ -210,6 +222,47 @@ pub(crate) fn applied(proposal: &Proposal, before: &str, shown: &str) -> Result<
         )));
     }
     Ok(applied.source)
+}
+
+/// Where the summary or the operations of a proposal hold text that looks like a secret, as
+/// `the summary` or `operation <n>`, counted from 1, and the kind of secret. The secret
+/// itself is never given, so no message repeats it.
+///
+/// ```text
+/// secret_of("Name the story.", &[set of the title to "lccanary_7f3a"])
+///     == Some(("operation 1", "the canary of lonely-chart's sample repository"))
+/// ```
+pub(crate) fn secret_of(summary: &str, operations: &[Operation]) -> Option<(String, &'static str)> {
+    if let Some(kind) = lcl_discover::secrets::found(summary) {
+        return Some(("the summary".to_owned(), kind));
+    }
+    operations
+        .iter()
+        .enumerate()
+        .find_map(|(index, operation)| {
+            let value = serde_json::to_value(operation).ok()?;
+            secret_in(&value).map(|kind| (format!("operation {}", index + 1), kind))
+        })
+}
+
+/// The kind of the first secret among the keys and the strings of `value`.
+fn secret_in(value: &serde_json::Value) -> Option<&'static str> {
+    match value {
+        serde_json::Value::String(text) => lcl_discover::secrets::found(text),
+        serde_json::Value::Array(items) => items.iter().find_map(secret_in),
+        serde_json::Value::Object(map) => map
+            .iter()
+            .find_map(|(key, item)| lcl_discover::secrets::found(key).or_else(|| secret_in(item))),
+        _ => None,
+    }
+}
+
+/// `text` with its first letter in capitals, to open a sentence.
+fn capitalized(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(chars).collect()
+    })
 }
 
 /// The diagnostics of `document` once it holds `text`, said as `apply` ends: "Checked 1
@@ -573,6 +626,53 @@ mod tests {
             })
             .collect();
         assert_eq!(kept.len(), 4);
+    }
+
+    /// An operation that sets the title of the document to `title`.
+    fn title(title: &str) -> Operation {
+        serde_json::from_value(serde_json::json!(
+            {"op": "set", "path": "document/title", "value": {"text": title}}
+        ))
+        .expect("an operation")
+    }
+
+    #[test]
+    fn a_secret_in_the_summary_or_an_operation_is_found_and_never_repeated() {
+        let canary = "lccanary_7f3a9c2e5b8d1f4a6c0e9b2d7a5f3c1e";
+        let kind = "the canary of lonely-chart's sample repository";
+        assert_eq!(
+            secret_of("Name the story.", &[title("How a payment is made")]),
+            None
+        );
+        assert_eq!(
+            secret_of(&format!("Use {canary}."), &[title("A title")]),
+            Some(("the summary".to_owned(), kind))
+        );
+        assert_eq!(
+            secret_of("Name the story.", &[title("A title"), title(canary)]),
+            Some(("operation 2".to_owned(), kind))
+        );
+    }
+
+    #[test]
+    fn a_proposal_that_holds_a_secret_is_refused_before_its_digest() {
+        let before = "<lcl version=\"0.1\">\n</lcl>\n";
+        let proposal = Proposal {
+            version: proposal::VERSION,
+            document: "story.lcl.xml".to_owned(),
+            digest: "0".repeat(64),
+            result: "0".repeat(64),
+            summary: "Name the story.".to_owned(),
+            operations: vec![title("lccanary_7f3a9c2e5b8d1f4a6c0e9b2d7a5f3c1e")],
+        };
+        let Err(Unapplied::Refused(message)) = applied(&proposal, before, "story.lcl.xml") else {
+            panic!("refused");
+        };
+        assert_eq!(
+            message,
+            "The proposal holds, in operation 1, text that looks like the canary of lonely-chart's sample repository. Nothing was written: applied, the secret would reach every plan, offline file and bundle built from `story.lcl.xml`. Ask the agent for a proposal without it."
+        );
+        assert!(!message.contains("lccanary_"));
     }
 
     #[test]
