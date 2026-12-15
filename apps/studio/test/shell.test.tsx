@@ -1076,7 +1076,12 @@ describe("the move", () => {
       vi.advanceTimersByTime(20);
     });
     expect(host.querySelector("[data-drop-target]")?.getAttribute("display")).toBe("inline");
-    expect(host.querySelector("[data-connect-line]")?.getAttribute("x2")).toBe("1420");
+    // The line is the connector as it will be drawn, an elbow from Sender to Receiver, and the
+    // middles of Receiver's sides show where its end can be fixed, none of them chosen.
+    expect(host.querySelector("[data-connect-line]")?.getAttribute("display")).toBe("none");
+    expect(host.querySelector("[data-connect-route]")?.getAttribute("points")).toBe("680,540 1234,540");
+    expect([...host.querySelectorAll("[data-side-point]")].map((each) => each.getAttribute("display"))).toEqual(["inline", "inline", "inline", "inline"]);
+    expect(host.querySelectorAll("[data-side-point][data-chosen='true']")).toHaveLength(0);
     await act(async () => {
       host.querySelector("[data-connect] circle[data-port='e']")?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1, button: 0, clientX: 710, clientY: 270 }));
     });
@@ -1092,6 +1097,102 @@ describe("the move", () => {
     });
     await settle();
     expect(codeView().state.doc.toString()).toBe(FIXTURE);
+  });
+
+  test("a box pulls a connector dragged near it, and the middle of a side fixes its end there", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
+    await act(async () => {
+      stageOf().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 250, clientY: 270 }));
+    });
+    // Released 10 pixels before Receiver's left side, at its middle: outside the box, as an arrow
+    // of Excalidraw binds before it touches a shape.
+    await act(async () => {
+      const port = host.querySelector("[data-connect] circle[data-port='e']");
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 358, clientY: 270 };
+      port?.dispatchEvent(new PointerEvent("pointerdown", at));
+      port?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 500 }));
+      port?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: 610 }));
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(20);
+    });
+    expect(host.querySelector("[data-drop-target]")?.getAttribute("display")).toBe("inline");
+    expect(host.querySelector("[data-side-point='left']")?.getAttribute("data-chosen")).toBe("true");
+    expect(host.querySelector("[data-connect-route]")?.getAttribute("points")).toBe("680,540 1234,540");
+    await act(async () => {
+      host.querySelector("[data-connect] circle[data-port='e']")?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1, button: 0, clientX: 610, clientY: 270 }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("  - {relation: sender-to-receiver, connector: elbow, to-side: left}\n");
+    expect(said()).toBe("Connected Sender → network to Receiver at the middle of its left side.");
+  });
+
+  test("a connector dropped on no box brings a copy of its box there, connected", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
+    await act(async () => {
+      stageOf().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 250, clientY: 270 }));
+    });
+    await act(async () => {
+      const port = host.querySelector("[data-connect] circle[data-port='s']");
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 250, clientY: 330 };
+      port?.dispatchEvent(new PointerEvent("pointerdown", at));
+      port?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientY: 400 }));
+      port?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientY: 450 }));
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(20);
+    });
+    // The copy shows where it will stand, its middle at the pointer, its corner on the grid.
+    const ghost = host.querySelector("[data-drop-ghost]");
+    expect(ghost?.getAttribute("display")).toBe("inline");
+    expect(["x", "y", "width", "height"].map((name) => ghost?.getAttribute(name))).toEqual(["320", "840", "360", "120"]);
+    expect(host.querySelector("[data-drop-target]")?.getAttribute("display")).toBe("none");
+    await act(async () => {
+      host.querySelector("[data-connect] circle[data-port='s']")?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1, button: 0, clientX: 250, clientY: 450 }));
+    });
+    await settle();
+    const text = codeView().state.doc.toString();
+    expect(text).toContain("{entity: sender-2, shape: rectangle, at: [320, 840], size: [360, 120], text: Sender}");
+    expect(text).toContain("{id: sender-to-sender-2, from: sender, to: sender-2}");
+    expect(said()).toBe("Added sender-2 below Sender → network, connected.");
+    // One step of undo takes it all away.
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+  });
+
+  test("Ctrl or Cmd with an arrow adds the next box that way, connected, and goes on from it", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await act(async () => {
+      const target = host.querySelector("[data-key='sender']");
+      const at = { bubbles: true, pointerId: 1, button: 0, clientX: 250, clientY: 270 };
+      target?.dispatchEvent(new PointerEvent("pointerdown", at));
+      target?.dispatchEvent(new PointerEvent("pointerup", at));
+    });
+    await settle();
+    await act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", metaKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{entity: sender-2, shape: rectangle, at: [320, 720], size: [360, 120], text: Sender}");
+    expect(said()).toBe("Added sender-2 below Sender → network, connected.");
+    // The copy is selected: the next press goes on from it.
+    await act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(codeView().state.doc.toString()).toContain("{id: sender-2-to-sender-3, from: sender-2, to: sender-3}");
+    expect(said()).toBe("Added sender-3 to the right of Sender → network, connected.");
   });
 
   test("a click on a port adds a connected copy that way; the pad and the right button make from the box selected", async () => {

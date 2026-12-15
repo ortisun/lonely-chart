@@ -8,7 +8,7 @@ import { folderSets } from "@lonely-chart/compiler/folder";
 import type { Plan } from "@lonely-chart/contracts";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 
-import { type Connection, connectable, connection, targetsOf } from "../src/connect.ts";
+import { type Connection, connectable, connection, spokenConnection, targetsOf } from "../src/connect.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const WIRE = readFileSync(resolve(repository, "tests/fixtures/valid/02-comments-and-layout/document.lcl"), "utf8");
@@ -64,6 +64,17 @@ describe("a connection", () => {
     expect(text).toContain("{id: pod-to-node, from: pod, to: node}");
     expect(text).toContain("      - {relation: pod-to-node, connector: elbow}\n");
     expect(text).toContain("          - reveal: pod-to-node\n");
+  });
+
+  test("fixes its end to a side of the second box when dropped on the middle of one", () => {
+    const plan = compiler.compile(LONE).plan as Plan;
+    const made = connection(plan, "v", "pod", "node", undefined, "left") as Connection;
+    expect(made.toSide).toBe("left");
+    const { text, errors } = applied(LONE, made);
+    expect(errors).toEqual([]);
+    expect(text).toContain("{relation: pod-to-node, connector: elbow, to-side: left}");
+    expect(spokenConnection(made)).toBe("Connected Pod to Node at the middle of its left side.");
+    expect(spokenConnection({ ...made, toSide: null, made: false })).toBe("Connected Pod to Node, drawing pod-to-node.");
   });
 
   test("draws a relation the model has and the view does not draw yet", () => {

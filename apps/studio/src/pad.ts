@@ -96,6 +96,8 @@ const LANES = [0, 1, -1, 2, -2, 3, -3];
  * box to the copy and its connector, an elbow; and a `reveal` of both at the end of `scene`. A
  * box with no thing of the model takes one first, as a connection gives it, and so does its
  * copy. Refused for what cannot be connected, and for a box whose place the layout gives.
+ * Given `at`, the corner of the copy stands there, inside the view, as where a connector
+ * dragged from the box was dropped on no box.
  *
  * @example
  * connectedCopy(plan, "wire", "sender", "e", clip).operations;
@@ -109,6 +111,7 @@ export function connectedCopy(
   side: Side,
   clip: Clip,
   scene?: { readonly story: string; readonly scene: string },
+  at?: readonly [number, number],
 ): ConnectedCopy | Unmovable {
   const one = connectable(plan, view, from);
   if ("refused" in one) return one;
@@ -116,15 +119,16 @@ export function connectedCopy(
   const name = pathOfKey(plan, view, from)?.split("/")[3];
   const appearance = shown?.appearances.find((each) => each.name === name);
   if (!shown || !appearance) return { key: from, refused: "There is no view on screen to add to." };
-  const at = appearanceAt(appearance);
+  const corner = appearanceAt(appearance);
   const size = appearanceSize(appearance);
-  if (!at || !size) return { key: from, refused: "The layout places this box, so a copy has no place beside it. Write its at and its size first." };
+  if (!corner || !size) return { key: from, refused: "The layout places this box, so a copy has no place beside it. Write its at and its size first." };
   const others: Area[] = shown.appearances.flatMap((each) => {
     const place = appearanceAt(each);
     const extent = appearanceSize(each);
     return place && extent && !each.relation ? [{ x: place[0], y: place[1], width: extent[0], height: extent[1] }] : [];
   });
-  const place = connectedPlace({ x: at[0], y: at[1], width: size[0], height: size[1] }, side, others, new PlanIndex(plan).size(shown.id));
+  const viewSize = new PlanIndex(plan).size(shown.id);
+  const place = at ? inView(at, size, viewSize) : connectedPlace({ x: corner[0], y: corner[1], width: size[0], height: size[1] }, side, others, viewSize);
   const pasted = pasteOperations(plan, shown.id, clip, 0, { newEntities: true });
   if ("refused" in pasted) return { key: from, refused: pasted.refused };
   const [copy] = pasted.names;
@@ -164,6 +168,12 @@ export function connectedCopy(
   );
   if (scene) operations.push({ op: "add", path: `stories/${scene.story}/scenes/${scene.scene}/actions`, value: { source: `reveal: [${copyEntity}, ${relation}]` } });
   return { operations, path: `${list}/${copyEntity}`, name: copyEntity, relation, at: place, title: one.title };
+}
+
+/** A corner moved so that a box of `size` stands inside a view of size `view`, in whole units. */
+function inView(at: readonly [number, number], size: readonly [number, number], view: readonly [number, number]): [number, number] {
+  const clamp = (value: number, extent: number, most: number) => Math.round(Math.min(Math.max(value, 0), Math.max(most - extent, 0)));
+  return [clamp(at[0], size[0], view[0]), clamp(at[1], size[1], view[1])];
 }
 
 /** What the status line says of a connected copy. */

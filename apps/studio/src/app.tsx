@@ -22,12 +22,12 @@ import { studioCommands } from "./commands.ts";
 import { movables, moveOperations, movedPlan, placedByMove } from "./move.ts";
 import { LayersPanel } from "./layers-panel.tsx";
 import { type Area, type Axis, containerKeys, droppedIn, layersOf, lockedKeys, frameAddition, laneAddition, lockOperations, spaceOperations, spaceWords, type Structured } from "./structure.ts";
-import { appearanceAt, appearanceSize, keyOf, sceneTitle } from "@lonely-chart/visual-runtime";
+import { appearanceAt, appearanceSize, keyOf, type Side as RuntimeSide, sceneTitle } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
 import { usedColors } from "./colors.ts";
 import { connectedCopy, type Side, spokenCopy } from "./pad.ts";
 import { type Arrangement, arrange, type Placed, spokenArrangement } from "./align.ts";
-import { connectable, connection, targetsOf } from "./connect.ts";
+import { connectable, connection, spokenConnection, targetsOf } from "./connect.ts";
 import { type EditableText, editableText, grownText, spokenText, textOperations } from "./text.ts";
 import { deletion, spokenDeletion } from "./delete.ts";
 import { grouping, mentionsOf, spellingOf, ungroupOperations, ungroupable } from "./group.ts";
@@ -567,13 +567,13 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
   // A click on a port, or Add a connected box: a copy of the box on that side, connected from
   // it, in one edit, and selected, so a second click goes on from it.
   const onAddConnected = useCallback(
-    (from: string, side: Side, view: string | null) => {
+    (from: string, side: Side, view: string | null, at?: readonly [number, number]) => {
       if (!editor) return;
       void clipOf([from], view).then((clip) => {
         const plan = editor.getState().plan;
         if (!clip || !plan) return;
         const place = placeOf(plan, chosen.current);
-        const made = connectedCopy(plan, view, from, side, clip, place ?? undefined);
+        const made = connectedCopy(plan, view, from, side, clip, place ?? undefined, at);
         if ("refused" in made) {
           setSpoken(made.refused);
           return;
@@ -735,18 +735,18 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
   // A drag from a port, or the list of A, connects two boxes: a relation and its connector.
   const [connectList, setConnectList] = useState<{ from: string; title: string; targets: { key: string; title: string }[] } | null>(null);
   const onConnect = useCallback(
-    (from: string, to: string, view: string | null) => {
+    (from: string, to: string, view: string | null, toSide: RuntimeSide | null = null) => {
       const plan = editor?.getState().plan;
       setConnectList(null);
       if (!editor || !plan) return;
       const place = placeOf(plan, chosen.current);
-      const made = connection(plan, view, from, to, place ?? undefined);
+      const made = connection(plan, view, from, to, place ?? undefined, toSide);
       if ("refused" in made) {
         setSpoken(made.refused);
         return;
       }
       void run(() => editor.edit(made.operations, { origin: "canvas", keepValid: true, selectionAfter: [made.path] })).then(async (outcome) => {
-        setSpoken(outcome.applied ? `Connected ${made.titles[0]} to ${made.titles[1]}${made.made ? "" : `, drawing ${made.relation}`}.` : `Not connected: ${outcome.message}`);
+        setSpoken(outcome.applied ? spokenConnection(made) : `Not connected: ${outcome.message}`);
         if (outcome.applied) await showPath(made.path);
       });
     },

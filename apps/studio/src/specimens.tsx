@@ -15,6 +15,7 @@ import { boundsOf, GRID, snapMove } from "./snap.ts";
 import { type Rect, type View, viewedCamera, zoomTo } from "./viewport.ts";
 import { CODE_MIN, INSPECTOR_WIDTH, STORYBOARD_HEIGHT, STORYBOARD_MAX, type CodeRegion, type InspectorRegion, type SaveRegion, type ScenePlace, Shell, type StoryboardRegion, type Surface, placeOf } from "./shell.tsx";
 import type { Tool } from "./tools.ts";
+import { COPY_LEVEL_PIXELS, copyAt, previewRoute } from "./magnet.ts";
 import { StoryboardPanel } from "./storyboard-panel.tsx";
 import { firstSteps } from "./first-steps.ts";
 import { FirstSteps } from "./first-steps-panel.tsx";
@@ -135,8 +136,27 @@ export function snappingGuides(plan: Plan): Guides {
   return { grid: GRID, lines: snapped.guides };
 }
 
-/** The drag of the state "Connecting": from the bottom port of Transport to the middle of Network, outlined as the place to drop. */
-export const CONNECTING: Connecting = { from: "transport", port: "s", to: [960, 680], target: "network" };
+/** Transport, and the layers under it, where the first scene of the OSI model draws them. */
+const LAYER = { x: 760, width: 400, height: 100 };
+const TRANSPORT_BOX = { ...LAYER, y: 490 };
+const UNDER_TRANSPORT = [620, 750, 880].map((y) => ({ ...LAYER, y }));
+
+/**
+ * The drag of the state "Connecting": from the right port of Transport to a little outside the
+ * right side of Physical, which pulls the end and fixes it to the middle of that side.
+ */
+export const CONNECTING: Connecting = {
+  from: "transport",
+  port: "e",
+  to: [1172, 926],
+  target: "physical",
+  side: "right",
+  route: previewRoute(TRANSPORT_BOX, { ...LAYER, y: 880 }, "right", UNDER_TRANSPORT.slice(0, 2)),
+};
+
+/** The drag of the state "A connector over no box": from the right port of Transport, the copy a drop there adds, level with it. */
+const COPY_BOX = copyAt(TRANSPORT_BOX, [1520, 545], COPY_LEVEL_PIXELS);
+export const DROPPING: Connecting = { from: "transport", port: "e", to: [1520, 545], target: null, side: null, route: previewRoute(TRANSPORT_BOX, COPY_BOX, null, UNDER_TRANSPORT), ghost: COPY_BOX };
 
 /** The words the state "Finding on the canvas" types. */
 export const FIND_QUERY = "trans";
@@ -885,9 +905,10 @@ export function renderShellStates(options: {
       name: "Connecting",
       path,
       surface: { kind: "document", plan, parses: true },
-      code: { text: source, diagnostics: [] },
       save: saved,
-      selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", connecting: CONNECTING, ...itemOf(source, "transport") },
+      // From a box under the pointer, with nothing selected and the code folded.
+      inspected: [],
+      selection: { keys: [], handles: null, connecting: CONNECTING, from: 0, to: 0 },
     },
     {
       name: "Making from a box",
@@ -1148,6 +1169,15 @@ export function renderShellStates(options: {
           },
         ]
       : []),
+    {
+      name: "A connector over no box",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      save: saved,
+      // From a box under the pointer, with nothing selected and the code folded.
+      inspected: [],
+      selection: { keys: [], handles: null, connecting: DROPPING, from: 0, to: 0 },
+    },
     { name: "Proposals of an agent", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: false } },
     { name: "Proposals, reviewed", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: true } },
   ];

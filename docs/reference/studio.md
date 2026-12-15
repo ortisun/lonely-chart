@@ -226,7 +226,7 @@ canvas the focus and says how it is used in the status line.
 | **Rectangle** | R, 2 | A drag draws a dashed rectangle and the release [adds a box](#add-a-box-a-text-and-a-scene) of its size, each side 20 units at least, square with Shift; a click adds one of 320 by 200, its middle at the press | Adds a box at the free place nearest the middle |
 | **Diamond** | D, 3 | As Rectangle, for a box of shape `diamond` | As Rectangle |
 | **Ellipse** | O, 4 | As Rectangle, for a box of shape `ellipse` | As Rectangle |
-| **Arrow** | A, 5, unless one box that connects is selected, when A opens the list "Connect ... to" | Starts a connection from the box under the press, anywhere inside it; the release on another box [connects them](#the-connection). Off a box: "Drag from a box to another box to connect them." | Nothing |
+| **Arrow** | A, 5, unless one box that connects is selected, when A opens the list "Connect ... to" | Starts a connection from the box under the press, anywhere inside it; the release on another box, or near it, [connects them](#the-connection), and on no box adds [a connected copy](#the-connected-copy) there. Off a box: "Drag from a box to another box to connect them." | Nothing |
 | **Line** | L, 6 | A drag draws the line from the press to the pointer, with Shift at an angle of a step of `ANGLE_STEP` (15) degrees, its length kept; the release [adds a line](#add-a-box-a-text-and-a-scene). A click, or a line shorter than `SHORTEST_LINE` (4) units: "Drag from where the line starts to where it ends." | Nothing |
 | **Draw** | P, 7 | A drag draws a line through the pointer, a point each time it has gone a pixel; the release [adds a line drawn by hand](#add-a-box-a-text-and-a-scene) through the points the stroke turns at, within half a pixel. A click: "Drag to draw a line by hand." | Nothing |
 | **Text** | T, 8 | As Rectangle, [adds a text](#add-a-box-a-text-and-a-scene) of the size dragged, or of 320 by 80 at a click, and opens its field | Adds a text in the middle, and opens its field |
@@ -541,20 +541,25 @@ canvas.
 
 A box shows four ports while it is the one box selected or under the pointer, outside the
 middles of its sides, and keeps them while the pointer goes out to one; they give way while a
-drag moves, resizes, turns or selects by area (`apps/studio/src/connect.ts`,
-tested by `apps/studio/test/connect.test.ts` and `apps/studio/test/shell.test.tsx`;
+drag moves, resizes, turns or selects by area (`apps/studio/src/connect.ts` and
+`apps/studio/src/magnet.ts`, tested by `apps/studio/test/connect.test.ts`,
+`apps/studio/test/magnet.test.ts` and `apps/studio/test/shell.test.tsx`;
 [design 10, decision 17](../architecture/designs/10-the-studio.md)).
 
 | Made by | What happens |
 |---|---|
-| A drag from a port, 3 pixels or more | A dashed line follows the pointer from the port, and the box under the pointer that can be connected is outlined as the place to drop |
-| The release over such a box | One transaction with `keepValid`: for an end that shows no thing of the model, an entity `{id: <name>, title: <title>}` and its appearance's `entity` in place of its `id` (below); a relation `{id: <from>-to-<to>, from, to}` at the end of `model/relations`, made when the model has no relation from the one to the other that the view does not draw yet; then `{relation: ..., connector: elbow}` at the end of the view and a `reveal` of it at the end of the scene on screen. One entry of the history, origin `canvas`; the connector is selected and the code shows it. "Connected <title> to <title>." |
-| The release anywhere else | Nothing |
+| A drag from a port, 3 pixels or more, over a box that can be connected or within `MAGNET_PIXELS` (24) pixels of its outline | The box pulls the end (`pulling`): the topmost box under the pointer, otherwise the one whose outline is nearest. It is outlined as the place to drop, with the middles of its four sides as points, and a dashed line shows the connector as it will be drawn, its real route (`previewRoute`) |
+| The same drag within `SIDE_SNAP_PIXELS` (20) pixels of the middle of a side | The point there is filled, and the line enters by that side |
+| The same drag over no box, further than `MAGNET_PIXELS` from the box it comes from | A dashed box, tinted with `color.selection` at 0.08, shows the copy a release adds (`copyAt`), and the line runs to it |
+| The release over such a box | One transaction with `keepValid`: for an end that shows no thing of the model, an entity `{id: <name>, title: <title>}` and its appearance's `entity` in place of its `id` (below); a relation `{id: <from>-to-<to>, from, to}` at the end of `model/relations`, made when the model has no relation from the one to the other that the view does not draw yet; then `{relation: ..., connector: elbow}` at the end of the view, with `to-side` when a side pulls the end, and a `reveal` of it at the end of the scene on screen. One entry of the history, origin `canvas`; the connector is selected and the code shows it. "Connected <title> to <title>.", or "Connected <title> to <title> at the middle of its left side." |
+| The release over no box | [A connected copy](#the-connected-copy), where the dashed box is |
+| The release on the box it comes from, or within 24 pixels of it | Nothing |
 | **A**, one such box selected | The list "Connect <title> to", over the canvas, with the other boxes of the view that show a thing of the model, the first focused; the box shows its ports. The arrows move, Enter connects as a drop does, Escape closes the list, and the focus comes back to the canvas |
 
 | Item | What it is |
 |---|---|
 | A port | A circle of `PORT_PIXELS` (16) pixels on screen, filled with `color.selection` and ringed with the color of the canvas, `PORT_OFFSET_PIXELS` (14) pixels outside the middle of a side, or `PORT_OFFSET_HANDLED_PIXELS` (28) on a box that shows its handles, holding an arrow of the color of the canvas that points away from the box (`portArrow`); the cursor is a crosshair. A click on it, with no drag, adds [a connected copy](#the-connected-copy) on its side |
+| A point of a side | A circle of `SIDE_POINT_PIXELS` (8) pixels on screen, filled with the color of the canvas and ringed with `color.selection`; the one that fixes the end, `SIDE_POINT_CHOSEN_PIXELS` (12) pixels and filled with `color.selection` |
 | The connector made | An elbow: it leaves and reaches the sides of the two boxes that face each other, is one straight segment when they overlap by `ELBOW_STRAIGHT_OVERLAP` (24) units across, and otherwise turns halfway between them; its end stops `CONNECTOR_END_GAP` (6) units before the outline of the box, a rectangle's, an ellipse's or a diamond's own, so its tip is seen |
 | A box with no thing | A drawing of an asset or a box with only an `id` takes the entity of its name, titled as it shows: its `text`, otherwise its name in words, `square-2` as "Square 2". A drawing with no words keeps none, with `text=""`. A document with no `model` gains one. The `reveal` that named the box by its `id` names the entity by the same word. Refused when a thing of the model already has the name: "The model already has a thing named <name>. Give this box another name in the code to connect it." |
 
@@ -583,13 +588,13 @@ dot, and keeps its size on screen at every zoom.
 | A drag of an insert | A bend added at the pointer, between the two points it stood between | `set <path>/via` to the bends in order, `[[x, y], ...]` |
 | A drag of a bend | The bend moved to the pointer | The same |
 | A double click on a bend | The bend removed | `set <path>/via`, or `remove` when none is left |
-| A drag of an end onto a box that shows a thing of the model, other than the box at the other end | The connector joined to that box: within `SIDE_SNAP_PIXELS` (20) pixels of the middle of one of its sides, fixed to that side; otherwise free | The promotions of [the connection](#the-connection) for a box with no thing; `set model/relations/<id>/from` or `to` when the box changed; `set <path>/from-side` or `to-side`, or `remove` when the end is free |
+| A drag of an end onto a box that can be connected, or within `MAGNET_PIXELS` (24) pixels of its outline, other than the box at the other end | The connector joined to that box: within `SIDE_SNAP_PIXELS` (20) pixels of the middle of one of its sides, fixed to that side; otherwise free | The promotions of [the connection](#the-connection) for a box with no thing; `set model/relations/<id>/from` or `to` when the box changed; `set <path>/from-side` or `to-side`, or `remove` when the end is free |
 
 A bend is rounded to a whole unit, and snapped level with the point before or after it, or
 under it, when within `BEND_SNAP_PIXELS` (8) pixels across or up and down, so an elbow
 through it runs straight. During the drag the plan of the document as it would be is drawn
-at every frame, through `routedPlan`; an end over a box shows that box's ports and its
-outline as the place to drop, and an end over no box follows the pointer with the dashed
+at every frame, through `routedPlan`; the box that pulls an end shows its outline and the
+points of its sides, as [the connection](#the-connection) does, and an end over no box follows the pointer with the dashed
 line of a connection. At the release the operations go in one transaction with `keepValid`,
 one entry of the history, origin `canvas`, and the route drawn stays until the edit lands.
 
@@ -610,16 +615,19 @@ The label is the relation's `label`, or its name in words.
 
 ## The connected copy
 
-A click on a port of a box, with no drag, **Add a connected box** of the pad, or of the menu
-of the right button, adds a copy of the box beside it, connected from it
+A click on a port of a box, with no drag, a connector dropped on no box, Ctrl or Cmd with an
+arrow, **Add a connected box** of the pad, or of the menu of the right button, adds a copy of
+the box beside it, connected from it
 (`apps/studio/src/pad.ts`, tested by `apps/studio/test/pad.test.ts` and
 `apps/studio/test/shell.test.tsx`; [the brief of 2026-12-13](../project/briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md), wave 2).
-The pad and the menu put it to the right; a port puts it on its own side.
+The pad and the menu put it to the right; a port or an arrow puts it on its own side, and a
+drop where it lands.
 
 | Part | What it is |
 |---|---|
 | The copy | The appearance as written, as **Duplicate** copies it, with a new entity `<name>-2`, or the first free name after it, holding the title of the box; its `at` is the place below |
 | The place | `CONNECTED_GAP` (120) units beyond the box on that side. A place that overlaps a box of the view is passed for the next one on the same line, a step of the box's size and the gap further, up to 12 steps, until the line leaves the view. Then the lanes beside the line, one, two and three steps of the box's size and the gap to either side, the nearest first, the same way. Then the free place of the 20-unit grid nearest to the first place, with half the gap clear around it. When the view has no free place, the first place, moved inside the view. The place never lies outside the view's `size` |
+| The place of a drop | Its middle at the pointer and its corner on the grid of `GRID` (20) units, or level with the box it comes from, across or down, within `COPY_LEVEL_PIXELS` (12) pixels of it; moved inside the view. A box under it is not avoided |
 | The connection | A relation `{id: <from>-to-<copy>, from, to}`, or the first free name after it, and `{relation: ..., connector: elbow}` at the end of the view |
 | A box with no thing | It takes the entity of its name, as [a connection](#the-connection) gives one, and its copy one of its own |
 | In a scene | `reveal: [<copy>, <relation>]` at the end of the scene on screen |
@@ -1436,6 +1444,7 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl G, Ctrl Shift G, Cmd on a Mac | On the canvas, with a selection | Group it; take the group apart |
 | Ctrl Shift L, Cmd Shift L | On the canvas, with a selection | [Lock](#the-lock) it, or unlock it when all of it is locked |
 | A | On the canvas, one box selected | Open the list "Connect ... to" |
+| Ctrl or Cmd with an arrow | On the canvas, one box that can be connected selected | Add [a connected copy](#the-connected-copy) on that side, and select it. macOS keeps Control with an arrow for itself |
 | Ctrl A, Cmd A | On the canvas | Select every box and connector of the scene on screen |
 | The right button | On the canvas | Open [the menu](#the-menu-of-the-right-button) of what is under the pointer, or of the canvas |
 | H; V or 1, R or 2, D or 3, O or 4, A or 5, L or 6, P or 7, T or 8, F, E or 0, S | On the canvas | Choose [the tool](#the-tools) Hand; Selection, Rectangle, Diamond, Ellipse, Arrow, Line, Draw, Text, Frame, Eraser or Space |
@@ -1530,6 +1539,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "The connection": a box pulls a connector from 24 pixels, the middle of a side fixes it, the line drawn is its route, and a drop on no box adds a connected copy, as Ctrl with an arrow does; the end of a route is pulled the same way ([the note](../verification/2026-12-15-the-magnet-of-a-connector.md)). |
 | 2026-12-15 | "The library" and "Replace a box": Add to library, Your library in the asset drawer, an entry placed by a press or a drag, Replace with an asset…, and Change the shape on a drawing, with their keys and messages ([design 12](../architecture/designs/12-a-library-and-a-replaced-shape.md)). |
 | 2026-12-15 | "The containers", "The lock" and "The layers": the tools Frame and Space, the drop into a container, Add a lane, the room made, Ctrl Shift L and Unlock, and **Layers** in the top bar, with their keys and messages ([design 11](../architecture/designs/11-structure-on-the-canvas.md)). |
 | 2026-12-15 | The style panel: the color picker, with the colors the document uses, the grid and its keys, the five shades and the hex code; the rows **Edges** and **Opacity** ([the note](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |

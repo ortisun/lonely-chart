@@ -6,6 +6,7 @@
 // shows it, so any two boxes can be joined, as any two shapes of draw.io or Excalidraw can. A scene shows only what it reveals, so the connector is revealed at
 // the end of the scene on screen, as a paste reveals its copies.
 import type { Operation, Plan } from "@lonely-chart/contracts";
+import type { Side } from "@lonely-chart/visual-runtime";
 
 import { freshName, takenNames } from "./clipboard.ts";
 import type { Unmovable } from "./move.ts";
@@ -54,17 +55,22 @@ export interface Connection {
   readonly made: boolean;
   readonly path: string;
   readonly titles: readonly [string, string];
+  /** The side of the second box the connector is fixed to, or null when its route chooses. */
+  readonly toSide: Side | null;
 }
 
 /**
  * The operations that connect the box `from` to the box `to` of the canvas `view`: a relation
  * `<from>-to-<to>`, or the first free name after it, unless the model has a relation from the
  * one to the other that the view does not draw; its connector, an elbow as draw.io draws a new edge, at the end of the
- * view; and a `reveal` of it at the end of `scene` when it is given.
+ * view, fixed to the side `toSide` of `to` when it is given, as an end dropped on the middle of a
+ * side is; and a `reveal` of it at the end of `scene` when it is given.
  *
  * @example
  * connection(plan, "wire", "sender", "receiver").operations;
  * // add {id: sender-to-receiver, from: sender, to: receiver}; add {relation: sender-to-receiver, connector: elbow}
+ * connection(plan, "wire", "sender", "receiver", undefined, "top").operations.at(-1);
+ * // add {relation: sender-to-receiver, connector: elbow, to-side: top}
  */
 export function connection(
   plan: Plan,
@@ -72,6 +78,7 @@ export function connection(
   from: string,
   to: string,
   scene?: { readonly story: string; readonly scene: string },
+  toSide: Side | null = null,
 ): Connection | Unmovable {
   const one = connectable(plan, view, from);
   if ("refused" in one) return one;
@@ -92,9 +99,22 @@ export function connection(
     relation = taken.has(base) ? freshName(taken, base) : base;
     operations.push({ op: "add", path: "model/relations", value: { source: `{id: ${relation}, from: ${one.entity}, to: ${other.entity}}` } });
   }
-  operations.push({ op: "add", path: `views/${shown.id}/appearances`, value: { source: `{relation: ${relation}, connector: elbow}` } });
+  operations.push({ op: "add", path: `views/${shown.id}/appearances`, value: { source: `{relation: ${relation}, connector: elbow${toSide ? `, to-side: ${toSide}` : ""}}` } });
   if (scene) operations.push({ op: "add", path: `stories/${scene.story}/scenes/${scene.scene}/actions`, value: { source: `reveal: ${relation}` } });
-  return { operations, relation, made: !existing, path: `views/${shown.id}/appearances/${relation}`, titles: [one.title, other.title] };
+  return { operations, relation, made: !existing, path: `views/${shown.id}/appearances/${relation}`, titles: [one.title, other.title], toSide };
+}
+
+/**
+ * What the status line says of a connection made: its two ends, the side of the second it is
+ * fixed to, and the relation of the model it draws when the model had it already.
+ *
+ * @example
+ * spokenConnection({ titles: ["Sender", "Receiver"], toSide: "top", made: true, relation: "sender-to-receiver" });
+ * // "Connected Sender to Receiver at the middle of its top side."
+ */
+export function spokenConnection(made: Pick<Connection, "titles" | "toSide" | "made" | "relation">): string {
+  const side = made.toSide ? ` at the middle of its ${made.toSide} side` : "";
+  return `Connected ${made.titles[0]} to ${made.titles[1]}${side}${made.made ? "" : `, drawing ${made.relation}`}.`;
 }
 
 /**

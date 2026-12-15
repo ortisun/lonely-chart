@@ -492,32 +492,38 @@ the parcel locked; the eye of the legend hid it on the canvas and left the file 
 
 ## Connect two boxes
 
-Select a box, or point at one: four round ports, filled with the blue of the selection,
-appear outside the middles of its sides, and stay while the box is selected. Drag from one
-onto another box, which is outlined while the pointer is over it, and release. The code
-gains a relation of the model, its connector in the view, drawn as an elbow that leaves and
-reaches the facing sides of the two boxes, and a reveal at the end of the scene. By keyboard,
-select a box and press **A**: the list "Connect ... to" names the other boxes; choose one
-with the arrows and press **Enter**, or **Escape** to close it. With the tool **Arrow**, a
-drag from anywhere inside a box connects it the same way
-([the tools](#use-the-tools-over-the-canvas)).
+Point at a box, or select it: four round ports, filled with the blue of the selection,
+appear outside the middles of its sides. Drag from one toward another box. With the tool
+**Arrow**, a drag from anywhere inside a box does the same
+([the tools](#use-the-tools-over-the-canvas)). The dashed line you drag is the connector as
+it will be drawn, with its real turns:
 
-On 2026-12-13, with **4 Transport** selected, its square handles and its ports showed
-together, and a drag from the port under it outlined **2 Data link** while the pointer was
-over it:
+| Where the pointer is | What the canvas shows | What the release does |
+|---|---|---|
+| On a box, or within 24 pixels of its outline | The box is outlined and pulls the end to it, as Excalidraw binds an arrow before it touches a shape; the middles of its four sides show as points | Connects the two boxes; the route chooses the side |
+| Within 20 pixels of the middle of a side | The point there is filled, and the line enters by it, as a connection point of draw.io | Connects them, and fixes the end to that side with `to-side` |
+| Over no box | A dashed box shows where a copy of the box you started from will stand; within 12 pixels of being level with it, or straight above or below it, it stands level | Adds that copy, connected ([make from what is selected](#make-from-what-is-selected)) |
+| Back on the box you started from, or within 24 pixels of it | The ports and a plain line | Nothing |
 
-![The studio during a drag from the bottom port of 4 Transport: Transport shows its eight square handles, the round handle at its top right corner and four blue ports further out; a dashed line runs down to 2 Data link, which is outlined thickly as the place to drop](../../assets/studio/connect-light.jpg)
+On 2026-12-15, a document held **Client** and **Server**. A drag from the port on the right of
+Client, stopped 12 pixels before the left side of Server, outlined Server and filled the point
+on its left:
 
-The release added these three lines, and the status line said "Connected Transport to Data
-link.":
+![The studio during a drag from the right port of Client: a dashed blue line leaves Client to the right, turns down halfway and enters the left side of Server, which is outlined thickly with a small point on the middle of each side, the left one filled](../../assets/studio/connect-light.jpg)
 
-```xml
-<relation id="transport-to-data-link" from="transport" to="data-link"/>
-<appearance relation="transport-to-data-link" connector="elbow"/>
-<reveal target="transport-to-data-link"/>
+The release wrote a relation of the model, its connector in the view and a reveal at the end
+of the scene, in one step of undo, and the status line said "Connected Client to Server at the
+middle of its left side.":
+
+```yaml
+- {id: client-to-server, from: client, to: server}
+- {relation: client-to-server, connector: elbow, to-side: left}
+- reveal: client-to-server
 ```
 
-Before that, **5 Session** selected and **A** opened the list with the six other layers,
+By keyboard, select a box and press **A**: the list "Connect ... to" names the other boxes;
+choose one with the arrows and press **Enter**, or **Escape** to close it. In a run of
+2026-12-12, **5 Session** selected and **A** opened the list with the six other layers,
 Application focused; End and Enter connected Session to Physical, the list closed, and the
 focus was back on the canvas:
 
@@ -562,8 +568,8 @@ in a circle of 24 pixels.
 | The handle between two points | Adds a bend where it is let go, snapped level with the point before or after it within 8 pixels | `via="x,y"` on the connector, the bends in order |
 | A bend | Moves it, snapped the same way | The bend's new `x,y` in `via` |
 | A bend, twice | Removes it | `via` without it; no `via` when none is left |
-| An end, onto another box | Joins the connector to that box; the relation of the model joins its thing | The relation's `from` or `to` |
-| An end, within 20 pixels of the middle of a side of a box | Fixes the end to that side, as a fixed point of draw.io. While an end is dragged, the box under it shows its four ports, which stand at those points | `from-side` or `to-side` |
+| An end, onto another box or within 24 pixels of it | Joins the connector to that box; the relation of the model joins its thing | The relation's `from` or `to` |
+| An end, within 20 pixels of the middle of a side of a box | Fixes the end to that side, as a fixed point of draw.io. While an end is dragged, the box that pulls it shows the middles of its four sides as points, the one that fixes it filled | `from-side` or `to-side` |
 | An end, further inside a box | Frees the end: the route chooses the side | No `from-side` or `to-side` |
 
 The route redraws under the pointer during the drag, and stays drawn after the release while
@@ -587,9 +593,10 @@ firewall through the bend, and enters the bottom of the server:
 
 A double click on the bend wrote the connector back without `via`. Then the start of the
 reply, dragged from the bottom of the server onto the middle of the right side of the
-monitor, showed the monitor's ports and the route from there while the pointer moved:
+monitor, showed the points of the monitor's sides and the route from there while the pointer
+moved:
 
-![The start of the reply dragged onto Monitor: Monitor is outlined thickly with its four ports, and the dashed reply already runs from the middle of its right side down beside Firewall and under it into the bottom of Client](../../assets/studio/route-end-light.jpg)
+![The start of the reply dragged onto Monitor: Monitor is outlined thickly with a point on each side, the right one filled, and the dashed reply already runs from there down beside Firewall and under it to Client; the style panel stands over the left of the canvas](../../assets/studio/route-end-light.jpg)
 
 The release changed two lines, and said "Connected the start of reply to Monitor at the middle
 of its right side.":
@@ -609,15 +616,16 @@ of its right side.":
 
 ## Make from what is selected
 
-Three ways make the next box from the one you have, as draw.io and the BPMN modelers do:
-the arrows on its ports, the pad beside it, and the menu of the right button.
+Five ways make the next box from the one you have, as draw.io, Excalidraw and the BPMN
+modelers do: the arrows on its ports, a connector dropped on the empty canvas, Ctrl with an
+arrow, the pad beside it, and the menu of the right button.
 
 **The arrows on the ports.** Each of the four ports of a box shows a small arrow pointing
 away from the box. A click on a port, with no drag, adds a copy of the box on that side: a
 new thing of the model like it, with its shape, colors and words, joined to it by a new
 relation drawn as an elbow, and revealed at the end of the scene with its connector. The copy
-is selected, so a second click on one of its ports goes on from it. A drag from a port still
-connects, as before ([connect two boxes](#connect-two-boxes)).
+is selected, so a second click on one of its ports goes on from it. A drag from a port
+connects instead ([connect two boxes](#connect-two-boxes)).
 
 The copy stands 120 units beyond the box. When that place is taken, it goes a step further
 on the same line; when the line leaves the view, it tries the lanes beside the line, nearest
@@ -645,6 +653,20 @@ model:
 ...
           - reveal: [order-2, order-to-order-2]
 ```
+
+**A connector dropped on the empty canvas.** A drag from a port, or with **Arrow**, let go over
+no box puts the copy there, its corner on the 20-unit grid, or level with the box it comes
+from. The dashed box shows the place before you let go:
+
+![The studio during a drag from the bottom port of Client over the empty canvas: a dashed blue line runs straight down to a dashed, tinted box of the size of Client, straight below it](../../assets/studio/connect-copy-light.jpg)
+
+**Ctrl and an arrow**, or **Cmd** and an arrow on a Mac. With one box selected, **Ctrl ↓** adds
+the copy below it, connected, and selects it, so the next press goes on from there, as the
+flowchart of Excalidraw does. **Ctrl ←**, **Ctrl ↑** and **Ctrl →** add it on their side. On a
+Mac, Control and an arrow belong to the system: use Cmd. After the drop above, **Cmd →** made
+the third box of the row:
+
+![Client, with a line to Server on its right and one straight down to a second Client, which an arrow joins to a third one beside it](../../assets/studio/connect-flow-light.jpg)
 
 **The pad.** One box selected shows a column of buttons beside its top right corner, past
 its port: **Add a connected box**, which adds the copy to its right; **Connect to…**, which
@@ -962,8 +984,9 @@ compiler's reason, and the code is unchanged.
     stays out, as in draw.io.
 *   **A link of a Mermaid view has the style of its file.** `line`, `head` and `tail` style
     the connectors of a canvas view.
-*   **An arrow joins two boxes.** The tool **Arrow** does not draw a free line; a drag that
-    ends on the empty canvas adds nothing. **Line** draws a line with its own ends, which
+*   **An arrow joins two boxes.** The tool **Arrow** does not draw a free line, since a
+    connector draws a relation between two things of the model; a drag that ends on the empty
+    canvas adds a copy of its box there, connected. **Line** draws a line with its own ends, which
     joins no box.
 *   **A line drawn by hand is one stroke of one width.** Its width does not follow the speed
     or the pressure of the pointer; the style panel sets its stroke and its width.
@@ -975,7 +998,8 @@ compiler's reason, and the code is unchanged.
 *   **The style panel styles a canvas view.** A part of a Mermaid view, an entity of the
     model or an action is styled in the inspector or in its file.
 *   **A connected copy goes the way of its port.** The pad's and the menu's **Add a
-    connected box** put it to the right; the ports choose the other sides. The copy is a new
+    connected box** put it to the right; the ports, Ctrl with an arrow and a connector dropped on
+    the empty canvas choose the other sides. The copy is a new
     thing with the title of its box; rename it in the inspector or the code.
 *   **The pad changes a box or a drawing into a rectangle, a diamond or an ellipse.** A text
     and a line keep their shape; a box takes a drawing with **Replace with an asset…**.
@@ -1049,6 +1073,9 @@ A seventh kept two boxes in the library, placed them in another document by a pr
 drop, removed the entry, and replaced a connected box by a drawing and back; an entry reached
 the canvas 12.5 milliseconds after its press (median of 5)
 ([a library and a replaced shape](../../verification/2026-12-15-a-library-and-a-replaced-shape.md)).
+An eighth connected boxes from outside their outline, dropped a connector on the empty canvas
+and added a box with Cmd and an arrow, beside the same drags in Excalidraw and draw.io
+([the magnet of a connector](../../verification/2026-12-15-the-magnet-of-a-connector.md)).
 
 ## Related pages
 
@@ -1063,6 +1090,7 @@ the canvas 12.5 milliseconds after its press (median of 5)
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Connect two boxes" tells the magnet, the points of the sides and the line drawn as the connector will be; "Make from what is selected" gains a connector dropped on the empty canvas and Ctrl with an arrow ([the note](../../verification/2026-12-15-the-magnet-of-a-connector.md)). |
 | 2026-12-15 | "Keep boxes in your library" and "Replace a box by a drawing": Add to library, Your library in the asset drawer, and Replace with an asset… ([the note](../../verification/2026-12-15-a-library-and-a-replaced-shape.md)). |
 | 2026-12-15 | "Hold boxes in a container": the tools Frame and Space, a box dropped in or out of a container, Add a lane, the lock and the panel Layers ([the note](../../verification/2026-12-15-structure-on-the-canvas.md)). |
 | 2026-12-15 | "Choose a color in the picker", and the rows Edges and Opacity of the style panel ([the note](../../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |

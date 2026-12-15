@@ -230,7 +230,9 @@ enters it when the tool is run.
 
 ## 2026-12-15
 
+*   **Asked.** [The owner asks for the feel of Excalidraw and draw.io](briefs/2026-12-15-the-owner-asks-for-the-feel-of-excalidraw-and-draw-io.md)
 *   **Specified.** [Design 12: A library and a replaced shape](../architecture/designs/12-a-library-and-a-replaced-shape.md)
 *   **Measured.** [A library and a replaced shape: boxes kept for any document, and a drawing put in place](../verification/2026-12-15-a-library-and-a-replaced-shape.md)
 *   **Measured.** [Structure on the canvas: containers, lanes, the lock, the layers and Space](../verification/2026-12-15-structure-on-the-canvas.md)
 *   **Measured.** [The color picker, the edges and the opacity of the style panel](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)
+*   **Measured.** [The magnet of a connector](../verification/2026-12-15-the-magnet-of-a-connector.md)
