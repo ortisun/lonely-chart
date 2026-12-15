@@ -78,7 +78,7 @@ of `crates/lcl-wasm`, write their schema again with
     ...
     uv run python tools/check_docs_follow.py --range "<base>..HEAD"
     uv run --with ruamel.yaml==0.19.1 python tools/check_fixtures.py --yaml --reference --locations
-    96 fixtures, 83 in XML and 13 in YAML, 105 files of XML located, 0 problems
+    116 fixtures, 103 in XML and 13 in YAML, 125 files of XML located, 0 problems
     cargo run -q -p lonely-chart -- validate libraries
     Checked 1 file: no problems.
     cargo run -q -p lonely-chart -- fmt --check libraries
@@ -351,7 +351,13 @@ carries one version of each ([decision record 12](../architecture/decisions/0012
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The counts of `make fixtures` with the fixture of drill-downs. |
 | 2026-12-13 | The job `typescript` checks the TypeScript type of a proposal against its schema too. |
+| 2026-12-13 | The counts of `make fixtures` with the two fixtures of pictures. |
+| 2026-12-13 | The counts of `make fixtures` with the three fixtures of hooks. |
+| 2026-12-13 | The counts of `make fixtures` with the four fixtures of BPMN views. |
+| 2026-12-13 | The counts of `make fixtures` with the four fixtures of Excalidraw views. |
+| 2026-12-13 | The counts of `make fixtures` with the six fixtures of Draw.io views. |
 | 2026-12-13 | `make fixtures` checks that every file of XML under `tests/` and `examples/` names the XSD of the checkout, and counts the fixtures in each spelling. |
 | 2026-12-13 | An asset set carries its version in its `manifest.xml` ([decision record 45](../architecture/decisions/0045-the-manifest-of-an-asset-set-is-xml-checked-by-an-xsd-of-its-own.md)). |
 | 2026-12-12 | A library of components carries its version in its `library.lcl.xml` ([decision record 43](../architecture/decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |

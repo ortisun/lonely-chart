@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="drawio-reference" title="A delivery pipeline, drawn in Draw.io" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="developer" title="Developer"/>
+      <entity id="repository" title="Repository"/>
+      <entity id="build" title="Build"/>
+      <entity id="registry" title="Image registry"/>
+      <entity id="staging" title="Staging"/>
+      <entity id="production" title="Production"/>
+      <entity id="metrics" title="Metrics"/>
+    </entities>
+    <relations>
+      <relation id="pushes" from="developer" to="repository"/>
+      <relation id="triggers" from="repository" to="build"/>
+      <relation id="deploys" from="registry" to="staging"/>
+      <relation id="promotes" from="staging" to="production"/>
+      <relation id="observes" from="production" to="metrics"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- Every part this document names is bound by a tag written in Draw.io (Edit Data) or by
+         the id of its cell. The lanes, the note, the release text, the logs and the lines no
+         appearance names are the backdrop. -->
+    <drawio id="pipeline" source="diagrams/pipeline.drawio" page="Pipeline">
+      <appearances>
+        <appearance entity="developer" tag="developer"/>
+        <appearance entity="repository" tag="repository"/>
+        <appearance entity="build" tag="build"/>
+        <appearance id="tests" tag="tests"/>
+        <appearance entity="registry" tag="registry"/>
+        <appearance entity="staging" tag="staging"/>
+        <appearance entity="production" tag="production"/>
+        <appearance entity="metrics" tag="metrics"/>
+        <appearance relation="pushes" part="push"/>
+        <appearance relation="triggers" part="trigger"/>
+        <appearance id="published" part="publish"/>
+        <appearance id="rejected" part="reject"/>
+        <appearance relation="deploys" part="deploy"/>
+        <appearance relation="promotes" part="promote"/>
+        <appearance relation="observes" part="observe"/>
+      </appearances>
+    </drawio>
+  </views>
+
+  <stories>
+    <story id="main" audience="new engineer">
+      <objectives>
+        <objective id="follow-a-change">
+          <statement>Say what a change passes through between a push and production.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-push" view="pipeline" covers="follow-a-change">
+          <actions>
+            <reveal target="developer pushes repository"/>
+            <reveal target="triggers build tests"/>
+          </actions>
+        </scene>
+        <scene id="the-gate" covers="follow-a-change">
+          <actions>
+            <reveal target="rejected"/>
+            <reveal target="published registry"/>
+            <spotlight target="tests"/>
+          </actions>
+        </scene>
+        <scene id="the-release" covers="follow-a-change">
+          <actions>
+            <reveal target="deploys staging"/>
+            <reveal target="promotes production"/>
+            <reveal target="observes metrics"/>
+            <spotlight target="production"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

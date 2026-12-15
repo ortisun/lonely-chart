@@ -10,7 +10,7 @@ import { folderSets } from "@lonely-chart/compiler/folder";
 import { FONT_SIZES, STROKE_WIDTHS, keysOf, layerOperations, sharedHex, sharedWord, spokenLayering, styleOperations, styledOf } from "../src/style.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const STYLED = readFileSync(resolve(repository, "tests/fixtures/valid/120-style-of-a-box/document.lcl.xml"), "utf8");
+const STYLED = readFileSync(resolve(repository, "tests/fixtures/valid/140-style-of-a-box/document.lcl.xml"), "utf8");
 let compiler: Compiler;
 
 beforeAll(async () => {

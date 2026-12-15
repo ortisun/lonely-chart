@@ -72,7 +72,7 @@ describe("the template of the offline file", () => {
     expect(page).not.toContain("<!--lonely-chart:");
     // The keys in the order serde_json writes them, the texts sorted by path.
     expect(sourceJson(source)).toBe('{"files":["b.mmd"],"mode":"file","path":"a.lcl","sets":[],"text":"lcl: 1.0\\n# </script><!--\\n","texts":{"b.mmd":"flowchart TD\\n","z.mmd":"z"}}');
-    expect(page.match(/<script/g)).toHaveLength(5);
+    expect(page.match(/<script/g)).toHaveLength(6);
     expect(() => fillPage("<html></html>", { title: "", plan: "{}", source, pictures: "{}", compiler: "" })).toThrow("must hold");
   });
 

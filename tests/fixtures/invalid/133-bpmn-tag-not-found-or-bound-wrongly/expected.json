@@ -1,0 +1,140 @@
+{
+  "summary": "Parts of a BPMN diagram named wrongly: a tag and an id misspelled, a tag on two tasks, a store drawn twice, an entity on a flow, a relation on a task, and a relation whose flow joins other entities",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-R083",
+      "severity": "warning",
+      "message": "Line 34 of `diagrams/money.bpmn`: the element `Store_ledger` is drawn twice, so a document cannot name it.",
+      "span": {
+        "start": {
+          "line": 24,
+          "column": 33
+        },
+        "end": {
+          "line": 24,
+          "column": 52
+        },
+        "text": "diagrams/money.bpmn"
+      }
+    },
+    {
+      "code": "LCL-R088",
+      "severity": "error",
+      "message": "`diagrams/money.bpmn` has no part tagged `reveiw`. Write `review`.",
+      "span": {
+        "start": {
+          "line": 27,
+          "column": 40
+        },
+        "end": {
+          "line": 27,
+          "column": 46
+        },
+        "text": "reveiw"
+      },
+      "fix": {
+        "replacement": "review"
+      }
+    },
+    {
+      "code": "LCL-R088",
+      "severity": "error",
+      "message": "`diagrams/money.bpmn` has no part `Store_ledgr`. Write `Store_ledger`.",
+      "span": {
+        "start": {
+          "line": 28,
+          "column": 50
+        },
+        "end": {
+          "line": 28,
+          "column": 61
+        },
+        "text": "Store_ledgr"
+      },
+      "fix": {
+        "replacement": "Store_ledger"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "The tag `money` marks 2 parts of `diagrams/money.bpmn`, `Task_charge` and `Task_refund`, and an appearance draws one. Name one of them with `part`, or tag one shape alone.",
+      "span": {
+        "start": {
+          "line": 30,
+          "column": 41
+        },
+        "end": {
+          "line": 30,
+          "column": 46
+        },
+        "text": "money"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "Two parts of `diagrams/money.bpmn` have the identifier `Store_ledger`, so it does not say which one this appearance draws. Give one of them another identifier in the drawing's tool, or a tag.",
+      "span": {
+        "start": {
+          "line": 32,
+          "column": 43
+        },
+        "end": {
+          "line": 32,
+          "column": 55
+        },
+        "text": "Store_ledger"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "An entity is drawn by a box, and `Flow_charge` is a line of `diagrams/money.bpmn`: name a box, or write `relation` in place of `entity`.",
+      "span": {
+        "start": {
+          "line": 34,
+          "column": 41
+        },
+        "end": {
+          "line": 34,
+          "column": 52
+        },
+        "text": "Flow_charge"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "A relation is drawn by a line, and `Task_pack` is a box of `diagrams/money.bpmn`: name a line that joins the boxes of its entities.",
+      "span": {
+        "start": {
+          "line": 35,
+          "column": 46
+        },
+        "end": {
+          "line": 35,
+          "column": 55
+        },
+        "text": "Task_pack"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "The line `Flow_charge` joins `Task_review` (the entity `review`) and `Task_charge` (the entity `charge`), but the relation `refunds` goes from `review` to `refund`: bind the two boxes to `review` and `refund`, or draw another relation.",
+      "span": {
+        "start": {
+          "line": 41,
+          "column": 46
+        },
+        "end": {
+          "line": 41,
+          "column": 57
+        },
+        "text": "Flow_charge"
+      }
+    }
+  ]
+}

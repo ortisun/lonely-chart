@@ -36,6 +36,20 @@ export const ASSET_FIXTURES: readonly string[] = ["60-asset-on-a-canvas", "100-p
 export const BINDING_FIXTURES: readonly string[] = ["10-expressions-and-signals"];
 
 /**
+ * The fixtures of the language that the showroom shows in its section Hooks, by folder of
+ * `tests/fixtures/valid/`: an Excalidraw sketch whose tag opens a canvas beside it and whose
+ * other tag dives into a BPMN process (design 30, build step 4a), a sketch whose tags open
+ * pictures beside them (build step 4b), and a BPMN process whose collapsed subprocesses dive
+ * into their own diagrams with no hook written (build step 4c), compiled when the page is
+ * built with the files of their folders.
+ */
+export const HOOK_FIXTURES: readonly string[] = [
+  "134-hooks-open-a-view-and-dive",
+  "137-hook-opens-an-image",
+  "139-bpmn-subprocess-dives-by-itself",
+];
+
+/**
  * The folder of the diagram gallery, from the root of the repository: every folder of it that
  * holds a `document.lcl.xml`, in XML, or a `document.lcl`, in YAML, is a reference the section
  * Diagram gallery shows, compiled when the page is built (design 25).
@@ -103,6 +117,8 @@ const ACTIONS: readonly (readonly [string, string])[] = [
   ["pan", "pan"],
   ["set-state", "states of a component"],
   ["set", "signals"],
+  ["open-hook", "open"],
+  ["close-hook", "close"],
 ];
 
 /**
@@ -116,8 +132,9 @@ function bindingIn(value: PropertyValue): boolean {
 /**
  * The capabilities a plan uses, in a fixed order: `automatic layout` when the compiler placed
  * a box of a view, `routed connectors` when it routed a connector, `groups` when a view has
- * one, `bindings` when a value of an appearance is an expression of signals, then each
- * action its scenes use, then each effect of its transitions, then `checkpoints` and
+ * one, `bindings` when a value of an appearance is an expression of signals, `hooks` when a
+ * view has one, then each action its scenes use, then each effect of its transitions, a
+ * dive and a rise included, then `checkpoints` and
  * `choices` when a scene has them.
  *
  * @example
@@ -130,13 +147,18 @@ export function storyFeatures(plan: Plan): string[] {
   const actions = new Set(steps.map((step) => step.action));
   const effects = new Set(steps.flatMap((step) => (step.action === "transition" ? [step.effect] : [])));
   return [
-    ...(plan.views.some((view) => view.appearances.some((appearance) => appearance.placed)) ? ["automatic layout"] : []),
+    // A drawing's parts are placed by its file, not laid out by the compiler.
+    ...(plan.views.some((view) => view.kind !== "drawio" && view.kind !== "excalidraw" && view.kind !== "bpmn" && view.appearances.some((appearance) => appearance.placed)) ? ["automatic layout"] : []),
     ...(plan.views.some((view) => view.appearances.some((appearance) => appearance.route)) ? ["routed connectors"] : []),
     ...(plan.views.some((view) => view.kind === "mermaid") ? ["Mermaid views"] : []),
+    ...(plan.views.some((view) => view.kind === "drawio") ? ["Draw.io views"] : []),
+    ...(plan.views.some((view) => view.kind === "excalidraw") ? ["Excalidraw views"] : []),
+    ...(plan.views.some((view) => view.kind === "bpmn") ? ["BPMN views"] : []),
     ...(plan.views.some((view) => view.appearances.some((appearance) => appearance.members)) ? ["groups"] : []),
     ...(plan.views.some((view) => view.appearances.some((appearance) => Object.values(appearance.properties).some(bindingIn))) ? ["bindings"] : []),
+    ...(plan.views.some((view) => (view.hooks ?? []).length > 0) ? ["hooks"] : []),
     ...ACTIONS.filter(([action]) => actions.has(action as never)).map(([, words]) => words),
-    ...(["morph", "crossfade", "zoom", "cut"] as const).filter((effect) => effects.has(effect)).map((effect) => (effect === "zoom" ? "zoom between views" : effect)),
+    ...(["morph", "crossfade", "zoom", "cut", "dive", "rise"] as const).filter((effect) => effects.has(effect)).map((effect) => (effect === "zoom" ? "zoom between views" : effect)),
     ...(scenes.some((scene) => scene.checkpoints.length > 0) ? ["checkpoints"] : []),
     ...(scenes.some((scene) => scene.choices.length > 0) ? ["choices"] : []),
     ...(plan.evidence.length > 0 ? ["evidence"] : []),

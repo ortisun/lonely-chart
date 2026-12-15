@@ -3,7 +3,7 @@
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use super::{Asset, Document, Evidence, Model, Plan, Repository, Story, View};
+use super::{Asset, Document, Evidence, Image, Model, Plan, Repository, Story, View};
 
 /// The version of the form of a written plan, in its field `plan`.
 ///
@@ -37,6 +37,10 @@ struct Written<'a> {
     /// does (decision record 35).
     #[serde(default, skip_serializing_if = "<[Asset]>::is_empty")]
     assets: &'a [Asset],
+    /// The images the hooks show, each once, by path: what each is, never its bytes; absent
+    /// when none does (design 30, decision 18).
+    #[serde(default, skip_serializing_if = "<[Image]>::is_empty")]
+    images: &'a [Image],
 }
 
 impl Plan {
@@ -67,6 +71,7 @@ impl Plan {
             views: &self.views,
             stories: &self.stories,
             assets: &self.assets,
+            images: &self.images,
         };
         let mut json =
             serde_json::to_string_pretty(&written).expect("a plan has only strings as keys");

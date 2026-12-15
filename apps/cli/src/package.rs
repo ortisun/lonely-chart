@@ -185,7 +185,7 @@ pub(crate) fn gather(folder: &Path, path: &str) -> Result<Vec<u8>, Refusal> {
             "LCL-R027",
             Some(path),
             format!(
-                "The file `{path}` is of a kind a bundle does not hold: `.mmd`, `.svg` and `.png` files."
+                "The file `{path}` is of a kind a bundle does not hold: `.mmd`, `.drawio`, `.excalidraw`, `.bpmn`, `.bpmn2`, `.bpmn20.xml`, `.svg` and `.png` files."
             ),
         ));
     };

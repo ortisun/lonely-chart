@@ -135,7 +135,7 @@ which the selection already does.
 
 ## 5. Verifications
 
-*   Fixtures 127 and 128 pass the compiler and the XSD.
+*   Fixtures 147 and 148 pass the compiler and the XSD.
 *   The runtime test of groups draws, reveals and moves a container.
 *   The studio's tests of structure cover membership, the lock, the lanes and the space rule.
 *   A session in Chrome draws a frame, drops a box in and out, adds a lane, makes room, locks,

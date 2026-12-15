@@ -203,7 +203,7 @@ Continuous integration installs `xmllint` (libxml2, MIT license) and sets
 
 | Date | What changed |
 |---|---|
-| 2026-12-14 | The `via` of a connector, its bends written as the points of a line, and the simple type `Bends` of the XSD, one point or more ([fixture 123](../guide/language/build-a-plan.md#bend-a-connector-fix-its-sides-and-route-it-around)). |
+| 2026-12-14 | The `via` of a connector, its bends written as the points of a line, and the simple type `Bends` of the XSD, one point or more ([fixture 143](../guide/language/build-a-plan.md#bend-a-connector-fix-its-sides-and-route-it-around)). |
 | 2026-12-14 | The `points` of a line drawn by hand, `x,y` pairs separated by spaces, and the simple type `Points` of the XSD, two points or more. |
 | 2026-12-13 | A capture: `<capture>` with its `<requests>` of `<operation>` elements ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-13 | Correction: the reader read `<view kind="...">` as a view of the kind `view`, and passed over an element nested past the limit a byte at a time, which panicked inside a character of several bytes. The fuzzer found both on the fixtures in XML. |

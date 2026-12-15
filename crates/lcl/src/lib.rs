@@ -21,9 +21,11 @@ pub mod assets;
 pub mod convert;
 pub mod diagnostic;
 pub mod didactic;
+pub mod drawing;
 pub mod evidence;
 pub mod expression;
 pub mod format;
+pub mod image;
 pub mod layers;
 pub mod layout;
 pub mod library;
@@ -125,6 +127,10 @@ pub struct Compilation {
     pub diagnostics: Vec<Diagnostic>,
     /// The plan, when no pass reported an error.
     pub plan: Option<lowering::Plan>,
+    /// The bytes of the images the plan's hooks show, with their metadata removed, by path:
+    /// what travels beside the plan, never inside it (design 30, decision 18). Empty when
+    /// there is no plan, or when the package gives no bytes.
+    pub images: std::collections::BTreeMap<String, Vec<u8>>,
 }
 
 /// Run every pass on a source text and return its diagnostics and, when none is an error,
@@ -198,7 +204,7 @@ pub(crate) fn run_tree(
         .map_or(usize::MAX, |made| made.generated_from);
     let mut later = Vec::new();
     // The Mermaid files of the views, read by the resolution pass once its names hold.
-    let mut sources = mermaid::Sources::default();
+    let sources = std::cell::RefCell::new(mermaid::Sources::default());
     // The libraries of the author's own, read from the package (decision record 31).
     let (shelf, shelved) = library::shelve(tree, package);
     let mut resolve = || {
@@ -206,14 +212,17 @@ pub(crate) fn run_tree(
         found.extend(resolution::check_with(checked, package, &shelf));
         if !diagnostic::has_error(&found) {
             let (read, more) = resolution::mermaid::read(checked, package);
-            sources = read;
+            let mut sources = sources.borrow_mut();
+            *sources = read;
             found.extend(more);
+            found.extend(resolution::drawing::read(checked, package, &mut sources));
+            found.extend(resolution::hooks::check(checked, package, &mut sources));
         }
         found
     };
     let passes: [&mut dyn FnMut() -> Vec<Diagnostic>; 3] = [
         &mut resolve,
-        &mut || semantic::check_with(checked, &shelf),
+        &mut || semantic::check_with(checked, &shelf, &sources.borrow()),
         &mut || didactic::check(checked),
     ];
     for pass in passes {
@@ -222,6 +231,7 @@ pub(crate) fn run_tree(
         }
         later.extend(pass());
     }
+    let sources = sources.into_inner();
     let plan =
         (!diagnostic::has_error(&diagnostics) && !diagnostic::has_error(&later)).then(|| {
             let (plan, lowered) = lowering::lower_in(checked, &sources, &shelf, generated_from);
@@ -237,7 +247,19 @@ pub(crate) fn run_tree(
     }
     diagnostic::sort(&mut diagnostics);
     limit(&mut diagnostics);
-    Compilation { diagnostics, plan }
+    let images = if plan.is_some() {
+        sources
+            .images()
+            .map(|(path, image)| (path.to_owned(), image.bytes.clone()))
+            .collect()
+    } else {
+        std::collections::BTreeMap::new()
+    };
+    Compilation {
+        diagnostics,
+        plan,
+        images,
+    }
 }
 
 /// Keep [`MAX_DIAGNOSTICS`] of sorted diagnostics, and say how many more there are with

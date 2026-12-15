@@ -62,7 +62,13 @@ export function actionLabel(plan: Plan, step: Step): string {
     case "pan":
       return `Pan to ${names}`;
     case "transition":
+      if (step.effect === "dive") return `Dive into the view ${step.to}`;
+      if (step.effect === "rise") return `Rise back to the view ${step.to}`;
       return `Change to the view ${step.to}, by ${step.effect}`;
+    case "open-hook":
+      return `Open the hook ${step.hook}`;
+    case "close-hook":
+      return `Close the hook ${step.hook}`;
     case "set-state":
       return `Set ${nameOf(plan, step.target)} to the state ${step.state}`;
     case "set":

@@ -24,7 +24,7 @@ when Phase 0 shows how long a build step takes from its fixture to its merge.
 | 2. From a repository to a story | 4. A story is generated and stays true | Payment Lifecycle | Started on 2026-12-12, when milestone 3 closed on its side ([design 26](../architecture/designs/26-from-a-repository-to-a-story.md)): the sample repository runs and tests itself, with two traps planted for the analyzers, a story cites the evidence behind its claims, checked by the compiler and carried in the plan ([Cite the evidence behind a story](../guide/language/cite-evidence.md)), `discover` reads the sample into such a story ([Discover a repository](../guide/repository/discover-a-repository.md)), and the player lists what an entity rests on, with a link to the line ([Read what a claim rests on](../guide/player/play-a-story.md#read-what-a-claim-rests-on)) |
 | 3. Domains | 5. Mathematics | Essence of Derivatives | Not started as a milestone. Its drawing and motion are built ahead of it, at the owner's request: the animation engine records timelines of shapes, plots, formulas typeset by MathJax and solids, after Manim, played by the page of timelines ([Animate with a timeline](../guide/engine/animate-with-a-timeline.md), [decision record 13](../architecture/decisions/0013-one-engine-records-timelines-after-manim-in-the-runtime.md)). The language does not hold a timeline yet |
 | | 6. Markets | Market Structure and Trading | Not started |
-| | 7. More notations and tools | BPMN, Excalidraw, Draw.io, documentation mode, video export | Its drawings opened on 2026-12-13, ahead of the rest, at the owner's request ([the brief](briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md)): [design 30](../architecture/designs/30-drawings-with-hooks.md) plans Excalidraw, Draw.io and BPMN files as views, with tags that open hooks; nothing of it is built yet |
+| | 7. More notations and tools | BPMN, Excalidraw, Draw.io, documentation mode, video export | Its drawings opened on 2026-12-13, ahead of the rest, at the owner's request ([the brief](briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md)): [design 30](../architecture/designs/30-drawings-with-hooks.md) plans Excalidraw, Draw.io and BPMN files as views, with tags that open hooks. Draw.io, Excalidraw and BPMN views are built ([Draw.io](../guide/language/draw-a-view-from-a-drawio-file.md), [Excalidraw](../guide/language/draw-a-view-from-an-excalidraw-file.md), [BPMN](../guide/language/draw-a-view-from-a-bpmn-file.md)), and the hooks a story opens beside a drawing, a view or a picture, or dives into ([Open a hook of a drawing](../guide/language/open-a-hook-of-a-drawing.md)); hooks opened by hand are not |
 | 4. Teams | 8. A shared server | Collaboration, permissions, registries, traces | Not started |
 
 The planning pages exist: [the product](../overview/product.md),
@@ -386,8 +386,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     holds a Mermaid flowchart, a Mermaid sequence diagram and a block diagram the compiler
     lays out, each a story an author copies, with a fidelity report a test compares and a
     tile in the showroom ([design 25](../architecture/designs/25-the-diagram-gallery.md),
-    [the reference](../reference/diagram-gallery.md)). C4, state machines and BPMN wait for
-    their readers.
+    [the reference](../reference/diagram-gallery.md)). A Draw.io drawing, an Excalidraw sketch
+    and a BPMN process joined it with their readers on 2026-12-13. C4 and state machines wait
+    for their readers.
 
 ## Phase 2: from a repository to a story
 
@@ -555,7 +556,21 @@ YAML ([the expressions](../reference/expressions.md)).
     each with a fidelity report; tags written in each tool open hooks, an image, a diagram
     or a sub-diagram entered by a dive, as Prezi does
     ([design 30](../architecture/designs/30-drawings-with-hooks.md)); "A refund, from the
-    sketch to the process" tells a story over all three. Opened first, on 2026-12-13.
+    sketch to the process" tells a story over all three. Opened first, on 2026-12-13. Built:
+    Draw.io views, bound by tag or by id (Build step 1, 2026-12-13); Excalidraw views, tagged
+    with a link `#tag` (Build step 2, 2026-12-13); BPMN views, in the notation of BPMN,
+    tagged in an element's documentation, with a view for each diagram of a subprocess
+    (Build step 3, 2026-12-13); hooks that a story opens with `open`, a view in a callout
+    beside the region or a dive into it, and closes with `close` (Build step 4a,
+    2026-12-13); hooks that show a PNG, a JPEG or a WebP picture, checked and cleaned by the
+    compiler and carried by the offline file (Build step 4b, 2026-12-13); a collapsed
+    subprocess whose file has a diagram of its own dives into it by itself, three levels
+    down (Build step 4c, 2026-12-14); a viewer opens every hook by hand, from its mark, the
+    keyboard or the outline, with Escape, the breadcrumb and a sheet on a small screen
+    (Build step 5, 2026-12-14); the golden presentation "A refund, from the sketch to the
+    process" plays in eight scenes, from the sketch through a picture, the services and the
+    process two levels deep, and back (Build step 6, 2026-12-14). Every build step of design
+    30 is built.
 *   Payment Lifecycle gains its BPMN view.
 *   The tools' hosted editors open inside the studio, if the usability sessions ask for it
     (design 30, question 1).
@@ -595,6 +610,9 @@ reason for each is in
 | 2026-12-14 | `explore` asks before it runs a repository's code ([the note](../verification/2026-12-14-explore-asks-first.md)). |
 | 2026-12-14 | The first wave, the style panel, is built, with the main menu. |
 | 2026-12-14 | **Accept** in the studio accepts the proposals of an agent ([the note](../verification/2026-12-14-accept-in-the-studio.md)). |
+| 2026-12-14 | The golden presentation "A refund, from the sketch to the process" is built, Build step 6 of design 30. |
+| 2026-12-14 | Hooks opened by hand are built, Build step 5 of design 30. |
+| 2026-12-14 | The drill-downs of a BPMN view are built, Build step 4c of design 30. |
 | 2026-12-13 | The eight waves of what the drawing tools have proven, under milestone 2 ([the brief](briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md)). |
 | 2026-12-13 | `lonely-chart mcp` serves the tools of design 29 to an agent, and `lonely-chart apply` accepts the proposals it writes ([decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)). |
 | 2026-12-13 | The tools over the canvas, Selection, Box, Arrow and Text, as in Excalidraw; the words of a box placed by `text-align` and `vertical-align` ([the note](../verification/2026-12-13-the-tools-of-the-canvas.md)). |
@@ -604,6 +622,11 @@ reason for each is in
 | 2026-12-13 | The second sample repository, the lending library, has 40 routes over three records. |
 | 2026-12-13 | The analyzers of design 29 are built, and `discover --facts` writes what they read ([the note](../verification/2026-12-13-the-facts-of-a-repository.md)). |
 | 2026-12-13 | The sweep of design 29 is built ([the note](../verification/2026-12-13-the-sweep-of-a-large-repository.md)). |
+| 2026-12-13 | Hooks that show a picture are built, Build step 4b of design 30. |
+| 2026-12-13 | Hooks that open a view or dive are built, Build step 4a of design 30. |
+| 2026-12-13 | BPMN views are built, Build step 3 of design 30. |
+| 2026-12-13 | Excalidraw views are built, Build step 2 of design 30. |
+| 2026-12-13 | Draw.io views are built, Build step 1 of design 30. |
 | 2026-12-13 | Milestone 7's drawings open first: design 30 plans Excalidraw, Draw.io and BPMN views with hooks ([the brief](briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md)). |
 | 2026-12-13 | The language fixtures are in XML but the 13 whose subject is YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |
 | 2026-12-13 | Milestone 4 gains the sweep of a whole repository and the presentation of its flows, with plugins and skills, specified by [design 29](../architecture/designs/29-presentations-of-the-flows.md). |

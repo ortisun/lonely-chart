@@ -116,7 +116,7 @@ what concerns the whole document and the studio, and nothing that does not work 
 | **Theme** | **As the system**, **Light** or **Dark**: the theme of the studio and of its canvas, kept for the next visit. |
 | **Canvas background** | The background of the view on screen, written into the document as `background`; **Default background** removes it. More colors offers every pale color of the theme and a hexadecimal color. |
 
-On 2026-12-14, in the document of [fixture 120](../language/build-a-plan.md), **Dark** gave
+On 2026-12-14, in the document of [fixture 140](../language/build-a-plan.md), **Dark** gave
 the page the class `lc-dark`, and **Pale yellow** said "Canvas background: pale-yellow." and
 wrote `<canvas id="page" size="1920, 1080" background="pale-yellow">`
 ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)):
@@ -466,7 +466,7 @@ and title ([the language](../language/build-a-plan.md#hold-boxes-in-a-container)
     part; its eye hides the part on the canvas while you work, which the file does not keep;
     its lock writes the lock.
 
-On 2026-12-15, in Google Chrome, on a copy of fixture 127, a drag of Take the payment from the
+On 2026-12-15, in Google Chrome, on a copy of fixture 147, a drag of Take the payment from the
 shop into the warehouse said "Moved Take the payment into The warehouse." and wrote
 `members="pick ship pay"` on the warehouse and `members="order"` on the shop. **Frame** and a
 drag around Take the order wrote
@@ -572,7 +572,7 @@ another box of the view goes around it, without a bend
 ([how a route goes around](../language/build-a-plan.md#bend-a-connector-fix-its-sides-and-route-it-around)).
 The inspector shows the same three keys under **Advanced**, where the keyboard reaches them.
 
-On 2026-12-14, a session in Google Chrome opened fixture 123, a firewall between a client and
+On 2026-12-14, a session in Google Chrome opened fixture 143, a firewall between a client and
 a server. The request, an elbow from the client to the server, went over the firewall by
 itself; selected, it showed its two ends and one handle in the middle:
 
@@ -695,7 +695,7 @@ status line says it: "Background: Pale blue, on 2 things." The theme's own value
 key, so the document keeps only what differs from the theme. An option is pressed when the
 things selected share it, and none is when they differ.
 
-On 2026-12-14, in the document of [fixture 120](../language/build-a-plan.md), Queue selected
+On 2026-12-14, in the document of [fixture 140](../language/build-a-plan.md), Queue selected
 and **Dotted**, **Pale vermilion** and **L** said "Stroke style: Dotted.", "Background: Pale
 vermilion." and "Font size: Large, 48.", and its line became
 `<appearance entity="queue" shape="rectangle" at="320, 420" size="480, 240" font-size="48" fill="pale-vermilion" stroke="blue" stroke-width="4" line="dotted"/>`.

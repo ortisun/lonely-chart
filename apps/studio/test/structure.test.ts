@@ -15,7 +15,7 @@ import { containerKeys, droppedIn, dropOperations, frameAddition, innermostConta
 import { editableText } from "../src/text.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const COMPANY = readFileSync(resolve(repository, "tests/fixtures/valid/127-containers-lanes-and-a-lock/document.lcl.xml"), "utf8");
+const COMPANY = readFileSync(resolve(repository, "tests/fixtures/valid/147-containers-lanes-and-a-lock/document.lcl.xml"), "utf8");
 const SCENE = { story: "main", scene: "the-process" };
 
 let plan: Plan;

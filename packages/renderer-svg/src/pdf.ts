@@ -203,7 +203,10 @@ class Writer {
     return out;
   }
 
-  /** The tip of a connector, as SVG draws a marker with `orient="auto"` at the last point. */
+  /**
+   * The tip of a connector, as SVG draws a marker with `orient="auto"` at the last point. A
+   * tip with a stroke, a hollow one, is filled and outlined.
+   */
   private arrow(element: Element, reference: string, points: readonly [number, number][]): string {
     const id = /^url\(#([\w-]+)\)$/.exec(reference)?.[1];
     const marker = id ? this.svg.querySelector(`marker[id="${id}"]`) : null;
