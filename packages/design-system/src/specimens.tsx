@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Banner } from "./banner.tsx";
 import { Button } from "./button.tsx";
 import { DialogBody } from "./dialog.tsx";
+import { PaletteBody } from "./palette.tsx";
 import { ChoiceField } from "./choice-field.tsx";
 import { ChoiceGroup, ColorChoice, QuickChoice } from "./choice-group.tsx";
 import { PopoverButton } from "./popover-button.tsx";
@@ -263,6 +264,34 @@ export const SPECIMENS: readonly Specimen[] = [
           </DialogBody>
         ),
       },
+    ],
+  },
+  {
+    component: "CommandPalette",
+    title: "Command palette",
+    description: "A field over the commands it finds, each with its group and its keys; the arrows mark one and Enter runs it. A command that cannot apply shows why, and cannot be run.",
+    states: [
+      {
+        name: "words typed",
+        element: (
+          <PaletteBody
+            query="zoom"
+            onQueryChange={noop}
+            onRun={noop}
+            onClose={noop}
+            items={[
+              { id: "zoom-in", label: "Zoom in", group: "View", keys: ["+"] },
+              { id: "zoom-out", label: "Zoom out", group: "View", keys: ["-"] },
+              { id: "whole", label: "Zoom to the whole scene", group: "View", keys: ["Shift", "1"] },
+            ]}
+          />
+        ),
+      },
+      {
+        name: "a command that cannot apply",
+        element: <PaletteBody query="group" onQueryChange={noop} onRun={noop} onClose={noop} items={[{ id: "group", label: "Group", group: "Arrange", keys: ["Mod", "G"], reason: "Select two things or more to group them." }]} />,
+      },
+      { name: "nothing found", element: <PaletteBody query="teleport" onQueryChange={noop} onRun={noop} onClose={noop} items={[]} /> },
     ],
   },
   {

@@ -4,13 +4,15 @@
 // state after 300 milliseconds, and its error state, which says what failed and what to do.
 // The other regions arrive with their build steps, so no control here does nothing.
 import type { Plan, Reported } from "@lonely-chart/contracts";
-import { Banner, Button, ModalDialog, ProblemCount, SaveState, type SaveStatus, Splitter, ToolButton, ToolDivider, ToolGroup } from "@lonely-chart/design-system";
-import { Circle, Code, Diamond, Eraser, GalleryHorizontal, Hand, Lock, LockOpen, Minus, MousePointer2, MoveUpRight, Pencil, Shapes, SlidersHorizontal, Square, Type } from "lucide-react";
+import { Banner, Button, CommandPalette, Keys, ModalDialog, ProblemCount, SaveState, type SaveStatus, Splitter, Tip, ToolButton, ToolDivider, ToolGroup } from "@lonely-chart/design-system";
+import { Circle, Code, Diamond, Search, Eraser, GalleryHorizontal, Hand, Lock, LockOpen, Minus, MousePointer2, MoveUpRight, Pencil, Shapes, SlidersHorizontal, Square, Type } from "lucide-react";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Canvas, type CanvasProps, type ClipboardVerb, type MoveSession, type ResizeSession, type RotateSession } from "./canvas.tsx";
+import { type Command, findCommands, remembered } from "./commands.ts";
 import { useRegionKeys } from "./regions.ts";
+import { ShortcutsDialog } from "./shortcuts-dialog.tsx";
 import { LOCK_KEY, type Tool, TOOLS } from "./tools.ts";
 
 /** What the canvas region shows. */
@@ -133,6 +135,8 @@ export interface ShellProps {
   readonly scene?: ScenePlace | null | undefined;
   /** The moment of the scene the canvas shows, chosen in the inspector; the end of the scene when absent. */
   readonly moment?: ShownMoment | null | undefined;
+  /** The command palette and the dialog of the keys, once a document is open. */
+  readonly commands?: CommandsRegion | undefined;
 }
 
 /** A moment of a scene: the time after an action, and the action in words. */
@@ -209,6 +213,22 @@ export interface SelectionRegion {
   readonly onDuplicateMove?: CanvasProps["onDuplicateMove"] | undefined;
   /** Add a text to the view on screen, from the tool Text or a double click on the empty canvas. */
   readonly onAddText?: CanvasProps["onAddText"] | undefined;
+  /** Undo and redo, the buttons at the lower left of the canvas. */
+  readonly history?: CanvasProps["history"] | undefined;
+  /** Filled with what the canvas does for the command palette. */
+  readonly control?: CanvasProps["control"] | undefined;
+  /** Show the keys, asked by `?` on the canvas. */
+  readonly onKeys?: CanvasProps["onKeys"] | undefined;
+}
+
+/** The command palette and the dialog of the keys: the commands, and whether each is open. */
+export interface CommandsRegion {
+  /** Every command, each with why it cannot apply now when it cannot. */
+  readonly list: readonly Command[];
+  readonly paletteOpen: boolean;
+  readonly onPaletteOpenChange: (open: boolean) => void;
+  readonly keysOpen: boolean;
+  readonly onKeysOpenChange: (open: boolean) => void;
 }
 
 /** The tools of the canvas: the one in use, and how to choose another. */
@@ -358,6 +378,9 @@ function CanvasSurface({
           {...(selection?.onTextStart ? { onTextStart: selection.onTextStart } : {})}
           {...(selection?.onTextEnd ? { onTextEnd: selection.onTextEnd } : {})}
           {...(selection?.onDropAsset ? { onDropAsset: selection.onDropAsset } : {})}
+          {...(selection?.history ? { history: selection.history } : {})}
+          {...(selection?.control ? { control: selection.control } : {})}
+          {...(selection?.onKeys ? { onKeys: selection.onKeys } : {})}
           {...(selection?.onAddBox ? { onAddBox: selection.onAddBox } : {})}
           {...(selection?.onAddText ? { onAddText: selection.onAddText } : {})}
           {...(tools ? { tool: tools.tool, onTool: tools.onTool, locked: tools.locked ?? false } : {})}
@@ -375,7 +398,7 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, stylePanel, menu, proposals, tools, scene, moment, overlay }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, stylePanel, menu, proposals, tools, scene, moment, overlay, commands }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -402,6 +425,23 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
     if (focused === null || focused === document.body || !focused.isConnected) canvas.current?.querySelector<HTMLElement>("[data-drawer-toggle] button, button[data-drawer-toggle]")?.focus();
   }, [drawer?.open]);
   const [problemsOpen, setProblemsOpen] = useState(false);
+  // The words of the palette and the commands run last, kept while the page is open.
+  const [query, setQuery] = useState("");
+  const [recent, setRecent] = useState<readonly string[]>([]);
+  const found = commands ? findCommands(commands.list, query, recent) : [];
+  const openPalette = commands?.onPaletteOpenChange;
+  // Ctrl K or Cmd K opens the palette from anywhere, the code included (design 10, decision 12).
+  useEffect(() => {
+    if (!openPalette) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k" || event.defaultPrevented) return;
+      event.preventDefault();
+      setQuery("");
+      openPalette(true);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [openPalette]);
   const plan = surface.kind === "document" ? surface.plan : null;
   const place = plan ? placeOf(plan, scene ?? null) : null;
   const errors = diagnostics.filter((diagnostic) => diagnostic.severity === "error").length;
@@ -420,6 +460,22 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         {/* Retry is offered only after a failed write: in a conflict it would write nothing. */}
         {showsDocument && save ? <SaveState status={save.status} {...(save.failure ? { onRetry: save.onRetry } : {})} /> : null}
         {showsDocument ? <ProblemCount errors={errors} warnings={warnings} onPress={() => setProblemsOpen(true)} /> : null}
+        {showsDocument && commands ? (
+          <Tip label="Search or run a command" keys={["Mod", "K"]}>
+            <Button
+              variant="secondary"
+              aria-label="Search or run a command"
+              onPress={() => {
+                setQuery("");
+                commands.onPaletteOpenChange(true);
+              }}
+            >
+              <Search aria-hidden="true" className="ds-icon" />
+              Search
+              <Keys keys={["Mod", "K"]} />
+            </Button>
+          </Tip>
+        ) : null}
         {showsDocument && code ? <ToolButton label="Code" icon={Code} isSelected={code.open} onChange={code.onOpenChange} /> : null}
         {showsDocument && inspector ? <ToolButton label="Inspector" icon={SlidersHorizontal} isSelected={inspector.open} onChange={inspector.onOpenChange} /> : null}
         {showsDocument && storyboard ? <ToolButton label="Storyboard" icon={GalleryHorizontal} isSelected={storyboard.open} onChange={storyboard.onOpenChange} /> : null}
@@ -563,6 +619,26 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
           <section ref={storyboardRegion} id="studio-storyboard" className="studio-storyboard" tabIndex={-1} aria-label="Storyboard" hidden={!storyboard.open}>
             {storyboard.panel}
           </section>
+        </>
+      ) : null}
+      {commands ? (
+        <>
+          <CommandPalette
+            isOpen={commands.paletteOpen}
+            onOpenChange={commands.onPaletteOpenChange}
+            query={query}
+            onQueryChange={setQuery}
+            items={found.map(({ command, reason }) => ({ id: command.id, label: command.label, group: command.group, keys: command.keys, reason }))}
+            onRun={(id) => {
+              const command = commands.list.find((each) => each.id === id);
+              if (!command || command.unavailable) return;
+              setRecent((now) => remembered(now, id));
+              // After the palette has closed and given the focus back, so that a command that
+              // moves the focus, as Find does, keeps it.
+              window.setTimeout(command.run, 0);
+            }}
+          />
+          <ShortcutsDialog isOpen={commands.keysOpen} onOpenChange={commands.onKeysOpenChange} />
         </>
       ) : null}
       <ModalDialog

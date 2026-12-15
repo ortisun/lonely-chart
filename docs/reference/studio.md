@@ -106,6 +106,7 @@ real compiler and a fake `serve`.
 | **All documents** | Always | A link to [the home page](#the-home-page) |
 | The title, then the scene | With a document | Where you are; a story without a title is named by its scene alone |
 | The save state | With a document | "Saved", "Saving" or "Not saved"; **Retry** beside it after a failed write |
+| **Search** | With a document | Opens [the command palette](#the-command-palette), as Ctrl K does; its tip says "Search or run a command" with the key |
 | The count of problems | With a document | Its name says "No problems" or the numbers of errors and warnings; pressed, it opens the dialog **Problems**, one line a diagnostic with its severity, code, line, column, message and **Show in the code**, which shows the code, puts the cursor on the diagnostic and focuses the code |
 | **Code** | With a document | A toggle, pressed while the code is shown; not pressed when a document opens |
 | **Inspector** | With a document | A toggle, pressed while the inspector is shown; not pressed when the studio is first opened, since [the style panel](#the-style-panel) styles the canvas |
@@ -124,6 +125,7 @@ button. It holds only what works:
 |---|---|---|
 | **All documents** | Always | A link to [the home page](#the-home-page) |
 | **Play** | With no error | A link to `/<secret>/play/<path>` |
+| **Keys** | Always | Closes the menu and opens [the keys](#the-dialog-of-the-keys), as **?** does |
 | **Theme** | Always | **As the system**, **Light**, **Dark**: the class `lc-light` or `lc-dark` on the root of the page, or none, and the tokens the canvas draws with; kept under `lonely-chart.studio.theme` |
 | **Canvas background** | With a canvas view on screen | Writes `background` of the view, as `set`, or removes it for **Default background**; the row offers the theme's own, pale gray, pale yellow, pale blue and pale bluish green, and [the picker](#the-color-picker) every hue in its five shades and a hex code. Says "Canvas background: <word>." |
 
@@ -662,11 +664,75 @@ the whole of it, as the player does, and it goes from `ZOOM_MIN` (25%) to `ZOOM_
 | The wheel with Ctrl or Cmd, or a pinch | Zoom under the pointer: the point of the scene under it stays there | Nothing |
 | Space held, then a drag; or a drag with the middle button | Pan, the hand cursor showing; nothing is selected or moved | Nothing |
 
-While the scene is zoomed or moved, a readout in the lower right corner of the canvas says
-the zoom, "200% Shift 1 shows the whole scene"; it takes no pointer. Every tool follows the
-zoom: a drag moves by the units under the pointer, the snap keeps its 6 pixels, the handles
-and the ports keep their size on screen, and the field of text stands over its box. Space
-does not scroll the page while the canvas has the focus.
+The corner at the lower left of the canvas shows while a scene is on screen
+(`apps/studio/src/corner.tsx`, tested by `apps/studio/test/shell.test.tsx`). Its two groups
+take the pointer; the canvas under them does not.
+
+| Button | Its tip | What it does | Greyed when |
+|---|---|---|---|
+| **Zoom out** | "Zoom out", minus | As minus | The zoom is at `ZOOM_MIN` |
+| The zoom, "400%" | "Zoom to the whole scene", Shift 1 | As Shift 1; its name says the zoom and the action | Never |
+| **Zoom in** | "Zoom in", plus | As plus | The zoom is at `ZOOM_MAX` |
+| **Undo** | "Undo", Ctrl Z | As Ctrl Z | The history has nothing to undo |
+| **Redo** | "Redo", Ctrl Shift Z | As Ctrl Shift Z | The history has nothing to redo |
+
+While the view is zoomed or moved, the minimap stands at the lower right of the canvas,
+`MINIMAP_PIXELS` (200) wide, as tall as the scene's shape asks. It draws the canvas of the
+scene, each box as a rectangle and each connector as a line through its points, in the
+colors of the border and the canvas, and the view in sight as a frame in the color of the
+focus, clipped to the scene. A press puts the middle of the view at the point pressed, and a
+drag keeps doing so until the release; nothing is written. It is hidden from assistive
+technology, since the zoom buttons, Shift 1 and the arrows do the same, and it is gone at the
+whole scene.
+
+Every tool follows the zoom: a drag moves by the units under the pointer, the snap keeps its
+6 pixels, the handles and the ports keep their size on screen, and the field of text stands
+over its box. Space does not scroll the page while the canvas has the focus.
+
+## Find on the canvas
+
+Ctrl F, or Cmd F on a Mac, opens the panel "Find on the canvas" over the top right of the
+canvas, with the focus in its field, when the focus is anywhere but the code; in the code the
+browser's own key stays (`apps/studio/src/find.ts` and `apps/studio/src/find-panel.tsx`,
+tested by `apps/studio/test/find.test.ts` and `apps/studio/test/shell.test.tsx`).
+
+| Part | What it is |
+|---|---|
+| What it searches | The boxes and connectors of the scene on screen, at the moment shown, by their words (the labels the canvas draws) and their key, with capitals and accents folded; not the canvas behind them, nothing the moment does not show (opacity 0), and not the ghost of a move |
+| The order | Reading order: a thing whose top is within 40 units of another's is on its row, and rows go down, each left to right |
+| The count | "3 found" before Enter; "1 of 3" once a thing is chosen; "Nothing on this scene holds these words." when nothing does; read aloud as it changes |
+| The list | The first `FIND_LISTED` (8) things, each a button with the words found marked; the thing shown has `aria-current` |
+| Enter, Shift Enter, **Next**, **Previous** | Go to the next thing or the one before, wrapping |
+| Going to a thing | Selects it, brings it into sight at the same zoom if it is out of sight, and says "1 of 3: Sender." |
+| Escape, **Close** | Closes the panel and gives the focus back to the canvas |
+
+## The command palette
+
+Ctrl K, or Cmd K on a Mac, anywhere in the studio, or **Search** in the top bar, opens the
+command palette, a combobox in a dialog (design 10, decision 13;
+`apps/studio/src/commands.ts`, the `CommandPalette` of [the design system](design-system.md);
+tested by `apps/studio/test/commands.test.ts` and `apps/studio/test/shell.test.tsx`). The
+field says "Search or run a command"; under it the count, "4 commands", and the list, each
+row with the command, its group and its keys.
+
+| Part | What it does |
+|---|---|
+| The groups | Edit, Arrange, Tools, View, Go to and Help |
+| The commands | Undo, Redo, Save now; Copy, Cut, Paste, Duplicate, Delete, Select all; Group, Ungroup, the four layers; Use the tool for each tool; Zoom in, Zoom out, Zoom to the whole scene, Zoom to what is selected, Find on the canvas; Show or Hide the code, the inspector and the storyboard; the light, dark and system theme; Go to the scene for each other scene of the story; Play the story, Go to all documents, Show the keys |
+| Finding | With no words, every command that applies. With words, accents and capitals folded: a command whose name starts with them first, then one whose every word starts a word of its name, then one that holds them among the other words it goes by or its group |
+| The order | Within a rank, the `RECENT_COUNT` (5) commands run last come first, the latest first, then the order of the list |
+| A command that cannot apply | Hidden, unless its whole name is typed; then greyed, saying why, as "Select two things or more to group them." or "Nothing to undo yet." |
+| Enter, a click | Closes the palette and runs the command; the focus goes where the command puts it, or back to where it was |
+| Escape, a press outside | Closes the palette with nothing run |
+
+## The dialog of the keys
+
+**?** on the canvas, **Keys** in the main menu, or Show the keys in the palette opens the
+dialog **Keys** (`apps/studio/src/shortcuts.ts` and `apps/studio/src/shortcuts-dialog.tsx`,
+tested by `apps/studio/test/shell.test.tsx`). It lists the keys of the canvas in four groups,
+Tools, Edit, Arrange and View, each row with what it does and its keys as the computer writes
+them: Ctrl on Windows and Linux, the command sign on a Mac. The list is built from the same
+tables the canvas reads, so a key added to a tool is listed. **Close** or Escape closes it.
 
 ## The text
 
@@ -1216,6 +1282,10 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl Z, Cmd Z on a Mac | Anywhere | Undoes the last entry of the history, whichever part made it |
 | Ctrl Shift Z, Ctrl Y | Anywhere | Redoes |
 | Ctrl S, Cmd S | Anywhere | Saves at once |
+| Ctrl K, Cmd K | Anywhere | Opens [the command palette](#the-command-palette) |
+| Ctrl F, Cmd F | Anywhere but the code | Opens [Find on the canvas](#find-on-the-canvas) |
+| Enter, Shift Enter, Escape | In Find on the canvas | Go to the next thing found, or the one before; close it |
+| ? | On the canvas | Opens [the dialog of the keys](#the-dialog-of-the-keys) |
 | The arrows, Enter | On the divider "Resize the code" | Resize the code by 8 pixels; fold it |
 | The arrows, Enter | On the divider "Resize the inspector" | Resize the inspector by 8 pixels; fold it |
 | The arrows, Enter | On the divider "Resize the storyboard" | Resize the storyboard by 8 pixels; fold it |
@@ -1320,6 +1390,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 | Date | What changed |
 |---|---|
 | 2026-12-15 | The style panel: the color picker, with the colors the document uses, the grid and its keys, the five shades and the hex code; the rows **Edges** and **Opacity** ([the note](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |
+| 2026-12-14 | "The zoom and the pan": the corner of the zoom and the history and the minimap, in place of the readout; "Find on the canvas", "The command palette" and "The dialog of the keys"; **Search** in the top bar, **Keys** in the main menu, and their keys. |
 | 2026-12-14 | "The route of a connector": the handles of its ends, bends and inserts, their gestures, edits and messages; the style of a connector gains **Bends**, **Start side** and **End side** under Advanced. |
 | 2026-12-14 | The proposals of an agent: one that holds text that looks like a secret is refused, its difference not shown ([the note](../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)). |
 | 2026-12-14 | "The tools": the lock, Hand, Rectangle, Diamond, Ellipse, Line, Draw and the Eraser in Excalidraw's order and keys; Add a line and Add a line drawn by hand; Shift and Alt on a drag; the pad changes a box into a diamond too ([the note](../verification/2026-12-14-the-tools-of-drawing.md)). |

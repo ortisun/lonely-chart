@@ -170,6 +170,34 @@ The focus goes to its first command. A command calls `onClose`, then `onAction`.
 <ContextMenu label="Transport" at={[320, 140]} items={[{ id: "copy", label: "Copy", keys: ["Mod", "C"] }, { id: "front", label: "Bring to front", divider: true }]} onAction={run} onClose={close} />
 ```
 
+### `CommandPalette` and `PaletteBody`
+
+The command palette of design 10, decision 13: a combobox in a dialog, over a dimmed page,
+whose field keeps the focus while the arrows move through the commands under it
+(`packages/design-system/src/palette.tsx`, built on `Autocomplete` and `Menu` of React Aria
+Components). The caller finds the commands for the words typed and gives them in the order
+to show; the palette only shows and runs them. `PaletteBody` is the box alone, for a page
+that shows it in place, as the showroom does, and takes `onClose` in place of `isOpen` and
+`onOpenChange`.
+
+| Prop | Type | What it is |
+|---|---|---|
+| `isOpen` | `boolean` | Whether it is open |
+| `onOpenChange` | `(open: boolean) => void` | Called with false by Escape, a press outside and a command run |
+| `query` | `string` | The words in its field, placeholder "Search or run a command" |
+| `onQueryChange` | `(query: string) => void` | Called as the words change |
+| `items` | `readonly PaletteItem[]` | The commands to show: `id`, `label`, `group`, `keys` (as `Keys` takes them) and `reason`, why it cannot run now, or none |
+| `onRun` | `(id: string) => void` | Called with the command chosen, after the palette closes |
+
+Over the list, the count says "4 commands", "1 command" or "No command holds these words.";
+an empty list says "No command holds these words. Try a verb, such as zoom, group or scene."
+A command with a `reason` is shown greyed with the reason under its name, cannot be run, and
+is skipped by the arrows. Each row ends with its group and its keys.
+
+```tsx
+<CommandPalette isOpen={open} onOpenChange={setOpen} query={query} onQueryChange={setQuery} onRun={run} items={[{ id: "zoom-in", label: "Zoom in", group: "View", keys: ["+"] }, { id: "group", label: "Group", group: "Arrange", keys: ["Mod", "G"], reason: "Select two things or more to group them." }]} />
+```
+
 ### `ModalDialog` and `DialogBody`
 
 A modal dialog over a veiled page, and the box of a dialog alone.
@@ -485,6 +513,7 @@ controls.
 | Date | What changed |
 |---|---|
 | 2026-12-15 | `ColorChoice` is the color picker of Excalidraw, with `ColorFamily`, `COLOR_KEYS` and `familyHolding`; `ValueSlider` ([the note](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |
+| 2026-12-14 | `CommandPalette` and `PaletteBody`, the command palette of the studio ([the note](../verification/2026-12-14-finding-the-way.md)). |
 | 2026-12-14 | `ContextMenu`, and `divider` on a command of a menu, for the menu of the right button of the studio ([the note](../verification/2026-12-14-making-from-what-is-selected.md)). |
 | 2026-12-14 | `ChoiceGroup`, `QuickChoice`, `ColorChoice` and `PopoverButton`, for the style panel and the main menu of the studio ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-14 | `ModalDialog`: its veil stands over the floating tools of the canvas, which stood over every dialog before. |

@@ -96,3 +96,29 @@ export function zoomTo(camera: Rect, box: Rect): View {
 export function zoomLabel(view: View): string {
   return `${Math.round(view.zoom * 100)}%`;
 }
+
+/**
+ * The view moved so that its middle is at `at`, a point of the scene, at the same zoom: a press
+ * on the minimap.
+ *
+ * @example
+ * centeredOn({ x: 0, y: 0, width: 1920, height: 1080 }, { zoom: 2, x: 0, y: 0 }, [1460, 540]); // { zoom: 2, x: 500, y: 0 }
+ */
+export function centeredOn(camera: Rect, view: View, at: readonly [number, number]): View {
+  return { zoom: view.zoom, x: at[0] - (camera.x + camera.width / 2), y: at[1] - (camera.y + camera.height / 2) };
+}
+
+/**
+ * The view that brings `box` into sight: the same view when the part shown holds it whole,
+ * otherwise the same zoom centered on it, or the zoom that shows it whole when it is larger
+ * than the part shown. Find on the canvas goes to a thing with it, without a jump of the zoom.
+ *
+ * @example
+ * inSight({ x: 0, y: 0, width: 1920, height: 1080 }, { zoom: 4, x: 0, y: 0 }, { x: 100, y: 100, width: 200, height: 100 }); // { zoom: 4, x: -760, y: -390 }
+ */
+export function inSight(camera: Rect, view: View, box: Rect): View {
+  const shown = viewedCamera(camera, view);
+  if (box.x >= shown.x && box.y >= shown.y && box.x + box.width <= shown.x + shown.width && box.y + box.height <= shown.y + shown.height) return view;
+  if (box.width > shown.width || box.height > shown.height) return zoomTo(camera, box);
+  return centeredOn(camera, view, [box.x + box.width / 2, box.y + box.height / 2]);
+}

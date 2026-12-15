@@ -1,9 +1,9 @@
 // The main menu: the button at the top left of the canvas that opens what concerns the whole
 // document and the studio, as the menu of Excalidraw does (the brief of 2026-12-13, wave 1).
-// It holds only what works: the way home, Play, the theme of the studio, and the background
-// of the view on screen, which is written into the document.
-import { ChoiceGroup, type ChoiceOption, ColorChoice, PopoverButton } from "@lonely-chart/design-system";
-import { FolderOpen, Menu, Monitor, Moon, Play, Sun } from "lucide-react";
+// It holds only what works: the way home, Play, the keys of the studio, the theme of the
+// studio, and the background of the view on screen, which is written into the document.
+import { ChoiceGroup, type ChoiceOption, ColorChoice, Keys, PopoverButton } from "@lonely-chart/design-system";
+import { FolderOpen, Keyboard, Menu, Monitor, Moon, Play, Sun } from "lucide-react";
 
 import { CANVAS_COLORS, QUICK_CANVAS } from "./colors.ts";
 
@@ -44,6 +44,8 @@ export interface MainMenuProps {
   readonly theme?: { readonly value: StudioTheme; readonly onChange: (theme: StudioTheme) => void } | undefined;
   /** The background of the view on screen and what writes another; absent with no canvas view on screen. */
   readonly background?: { readonly value: string; readonly onChange: (word: string) => void } | undefined;
+  /** Show the dialog of the keys; absent where the page has none. */
+  readonly onShowKeys?: (() => void) | undefined;
 }
 
 /**
@@ -52,26 +54,44 @@ export interface MainMenuProps {
  * @example
  * <MainMenu listHref="/studio/" playHref="/play/osi.lcl.xml" theme={{ value: "system", onChange }} />
  */
-export function MainMenu({ listHref, playHref, theme, background }: MainMenuProps) {
+export function MainMenu({ listHref, playHref, theme, background, onShowKeys }: MainMenuProps) {
   const hex = background && background.value.startsWith("#") ? background.value : null;
   return (
     <PopoverButton label="Main menu" icon={Menu} panelClassName="studio-menu-panel">
-      <nav className="studio-menu-links" aria-label="Go to">
-        <a className="studio-menu-link" href={listHref}>
-          <FolderOpen aria-hidden="true" className="ds-icon" />
-          All documents
-        </a>
-        {playHref ? (
-          <a className="studio-menu-link" href={playHref}>
-            <Play aria-hidden="true" className="ds-icon" />
-            Play
-          </a>
-        ) : null}
-      </nav>
-      {theme ? <ChoiceGroup<StudioTheme> label="Theme" value={theme.value} options={THEMES} onChange={theme.onChange} /> : null}
-      {background ? (
-        <ColorChoice label="Canvas background" value={hex ? null : background.value} options={QUICK_CANVAS} more={CANVAS_COLORS} custom={hex} onChange={background.onChange} />
-      ) : null}
+      {(close) => (
+        <>
+          <nav className="studio-menu-links" aria-label="Go to">
+            <a className="studio-menu-link" href={listHref}>
+              <FolderOpen aria-hidden="true" className="ds-icon" />
+              All documents
+            </a>
+            {playHref ? (
+              <a className="studio-menu-link" href={playHref}>
+                <Play aria-hidden="true" className="ds-icon" />
+                Play
+              </a>
+            ) : null}
+            {onShowKeys ? (
+              <button
+                type="button"
+                className="studio-menu-link"
+                onClick={() => {
+                  close();
+                  onShowKeys();
+                }}
+              >
+                <Keyboard aria-hidden="true" className="ds-icon" />
+                Keys
+                <Keys keys={["?"]} />
+              </button>
+            ) : null}
+          </nav>
+          {theme ? <ChoiceGroup<StudioTheme> label="Theme" value={theme.value} options={THEMES} onChange={theme.onChange} /> : null}
+          {background ? (
+            <ColorChoice label="Canvas background" value={hex ? null : background.value} options={QUICK_CANVAS} more={CANVAS_COLORS} custom={hex} onChange={background.onChange} />
+          ) : null}
+        </>
+      )}
     </PopoverButton>
   );
 }

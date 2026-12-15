@@ -17,9 +17,10 @@ import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
 import { Proposals, useProposals } from "./proposals-panel.tsx";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 
-import type { ClipboardVerb, MoveSession, ResizeSession, RotateSession, RouteSession } from "./canvas.tsx";
+import type { CanvasControl, ClipboardVerb, MoveSession, ResizeSession, RotateSession, RouteSession } from "./canvas.tsx";
+import { studioCommands } from "./commands.ts";
 import { movables, moveOperations, movedPlan, placedByMove } from "./move.ts";
-import { appearanceAt, appearanceSize, keyOf } from "@lonely-chart/visual-runtime";
+import { appearanceAt, appearanceSize, keyOf, sceneTitle } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
 import { usedColors } from "./colors.ts";
 import { connectedCopy, type Side, spokenCopy } from "./pad.ts";
@@ -47,7 +48,7 @@ import { AssetDrawer, draggedAsset, drawingKey } from "./asset-drawer.tsx";
 import { placement, viewOfScene } from "./drawer.ts";
 import { type Addition, boxAddition, sceneAddition, textAddition } from "./adding.ts";
 import { type LineTarget, lineAddition, sketchAddition } from "./drawn.ts";
-import { type Tool, toolHint } from "./tools.ts";
+import { type Tool, TOOLS, toolHint } from "./tools.ts";
 import { type FirstStepsState, firstSteps, isBlank, keepFirstSteps, keptFirstSteps } from "./first-steps.ts";
 import { FirstSteps } from "./first-steps-panel.tsx";
 
@@ -126,6 +127,13 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
   const [storyboarding, setStoryboarding] = useState(() => keptRegion(storage, STORYBOARD_PREFERENCE, STORYBOARD_DEFAULT, STORYBOARD_MIN, STORYBOARD_MAX));
   const [selected, setSelected] = useState<readonly string[]>([]);
   const [spoken, setSpoken] = useState("");
+  // Undo and redo as the editor's core allows them, for the buttons at the lower left and the palette.
+  const [undoable, setUndoable] = useState({ canUndo: false, canRedo: false });
+  // The command palette and the dialog of the keys (the brief of 2026-12-13, wave 5), and what
+  // the canvas does when the palette asks.
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const canvasControl = useRef<CanvasControl | null>(null);
   // The scene the canvas shows, chosen in the storyboard; kept in a ref too for the callbacks
   // of the canvas, which read it when a drag starts.
   const [scene, setScene] = useState<ScenePlace | null>(null);
@@ -176,6 +184,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
       setSurface({ kind: "document", plan: state.plan, parses: state.parses });
       setDiagnostics(state.diagnostics);
       setSelected(state.selection);
+      setUndoable((now) => (now.canUndo === state.canUndo && now.canRedo === state.canRedo ? now : { canUndo: state.canUndo, canRedo: state.canRedo }));
       autosave?.edited(state.source);
     };
     const fail = (message: string) => {
@@ -1412,6 +1421,47 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
         }
       : undefined;
 
+  // The commands of the palette, read only while it is open, so each says whether it applies now.
+  const shownStory = plan && place ? plan.stories.find((story) => story.id === place.story) : undefined;
+  const playable = path && editor && !diagnostics.some((each) => each.severity === "error") ? playAddress(root, path) : null;
+  const commandList =
+    editor && paletteOpen
+      ? studioCommands({
+          canUndo: undoable.canUndo,
+          canRedo: undoable.canRedo,
+          undo: keys.undo,
+          redo: keys.redo,
+          save: keys.save,
+          selected: outlined.length,
+          groupable,
+          isGroup,
+          clipboard: (verb) => onClipboard(verb, outlined, viewShown),
+          remove: () => onDelete(outlined, viewShown),
+          group: (ungroup) => onGroup(ungroup, outlined, viewShown),
+          layer: onLayer,
+          tools: TOOLS,
+          chooseTool: (next) => onTool(next as Tool),
+          canvas: place ? canvasControl.current : null,
+          panels: [
+            { name: "code", open: code.open },
+            { name: "inspector", open: inspecting.open },
+            { name: "storyboard", open: storyboarding.open },
+          ],
+          togglePanel: (name) => {
+            if (name === "code") setCode((now) => ({ ...now, open: !now.open }));
+            else if (name === "inspector") setInspecting((now) => ({ ...now, open: !now.open }));
+            else setStoryboarding((now) => ({ ...now, open: !now.open }));
+          },
+          scenes: shownStory ? shownStory.scenes.map((each) => ({ id: each.id, title: sceneTitle(each) })) : [],
+          scene: place?.scene ?? null,
+          goToScene: onChooseScene,
+          showKeys: () => setKeysOpen(true),
+          play: playable ? () => window.location.assign(playable) : null,
+          home: () => window.location.assign(listAddress(root)),
+          theme: theme ? theme.onChange : null,
+        })
+      : [];
+
   return (
     <>
       {lost ? <Banner tone="danger">lonely-chart serve does not answer. Start it again; the studio reads the file as soon as it answers.</Banner> : null}
@@ -1511,6 +1561,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
               listHref={listAddress(root)}
               playHref={path && !diagnostics.some((each) => each.severity === "error") ? playAddress(root, path) : null}
               theme={theme}
+              onShowKeys={() => setKeysOpen(true)}
               background={viewShown && plan?.views.find((each) => each.id === viewShown)?.kind === "canvas" ? { value: String(plan.views.find((each) => each.id === viewShown)?.properties["background"] ?? "default"), onChange: onBackground } : undefined}
             />
           ) : undefined
@@ -1530,7 +1581,8 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
             />
           ) : undefined
         }
-        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRouteStart, onBendRemove, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText, onAddLine: addLine, onAddSketch: addSketch, onDuplicateMove } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRouteStart, onBendRemove, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText, onAddLine: addLine, onAddSketch: addSketch, onDuplicateMove, history: { ...undoable, onUndo: keys.undo, onRedo: keys.redo }, control: canvasControl, onKeys: () => setKeysOpen(true) } : undefined}
+        commands={editor ? { list: commandList, paletteOpen, onPaletteOpenChange: setPaletteOpen, keysOpen, onKeysOpenChange: setKeysOpen } : undefined}
       />
     </>
   );
