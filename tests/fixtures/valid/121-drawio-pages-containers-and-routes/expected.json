@@ -1,0 +1,37 @@
+{
+  "summary": "A Draw.io view of the second page of a file, chosen by its name: two lanes holding shapes, one placed at fractions of its lane, an orthogonal line through a point that leaves from the bottom of a diamond, a label of its own along a line, hollow and round ends, a dotted line, a line with one free end, and the colors and fonts the player drops, with a warning",
+  "diagnostics": [
+    {
+      "code": "LCL-R085",
+      "severity": "warning",
+      "message": "The parts `support-lane` and `finance-lane` of `drawings/refunds.drawio` have colors written in the file: they are drawn in the theme's colors.",
+      "span": {
+        "start": {
+          "line": 26,
+          "column": 34
+        },
+        "end": {
+          "line": 26,
+          "column": 57
+        },
+        "text": "drawings/refunds.drawio"
+      }
+    },
+    {
+      "code": "LCL-R085",
+      "severity": "warning",
+      "message": "The part `note` of `drawings/refunds.drawio` has fonts written in the file: it is drawn in the theme's font.",
+      "span": {
+        "start": {
+          "line": 26,
+          "column": 34
+        },
+        "end": {
+          "line": 26,
+          "column": 57
+        },
+        "text": "drawings/refunds.drawio"
+      }
+    }
+  ]
+}

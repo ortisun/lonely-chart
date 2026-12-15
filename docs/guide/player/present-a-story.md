@@ -176,6 +176,12 @@ remote's, means "go on", and exploring would open a panel that the show hides, l
 story paused for no visible reason. To explore during a talk, end the show with Escape,
 explore, and press Shift+F5 to present again from the same scene.
 
+A hook mark is the one exception. In a view drawn with hooks, the marks show during the show,
+and a click on one opens its hook, a callout or a dive, rather than going to the next slide,
+so you can open a hook live; a click on a name of the breadcrumb rises back
+([Open the hooks of a drawing](play-a-story.md#open-the-hooks-of-a-drawing)). The next click
+on the stage goes on with the story, closing what you opened.
+
 ## Limits
 
 *   **No presenter view.** PowerPoint's view of notes and the next slide on a second screen
@@ -223,5 +229,6 @@ itself, an iPhone and a real pager have not been tried.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | A click on a hook mark opens its hook during the show instead of going to the next slide ([the note](../../verification/2026-12-14-hooks-by-hand.md)). |
 | 2026-12-12 | The show measured in Firefox 162 and WebKit 27.2 ([the note](../../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md)). |
 | 2026-12-12 | First written, with the slide show of the player ([the note](../../verification/2026-12-12-the-slide-show.md)). |

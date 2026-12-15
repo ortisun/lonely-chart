@@ -42,11 +42,20 @@ export class PlanIndex {
   private readonly assets = new Map<string, Asset>();
   private readonly stories = new Map<string, Story>();
 
-  constructor(plan: Plan) {
+  /** The addresses of the images the page carries, by path; see {@link PlanIndex.imageAddress}. */
+  private readonly images: ReadonlyMap<string, string>;
+
+  /**
+   * @param options.images The `data:` address of each image the page carries, by its path,
+   *   which the player made from bytes it checked: never an address a plan wrote
+   *   (design 30, decision 18).
+   */
+  constructor(plan: Plan, options: { readonly images?: ReadonlyMap<string, string> } = {}) {
     if (plan.plan !== PLAN_VERSION) {
       throw new PlanVersionError(plan.plan);
     }
     this.plan = plan;
+    this.images = options.images ?? new Map();
     for (const view of plan.views) {
       this.views.set(view.id, view);
       this.appearances.set(view.id, new Map(view.appearances.map((a) => [a.name, a])));
@@ -56,6 +65,12 @@ export class PlanIndex {
     for (const component of plan.model.components) this.components.set(component.id, component);
     for (const asset of plan.assets ?? []) this.assets.set(asset.id, asset);
     for (const story of plan.stories) this.stories.set(story.id, story);
+  }
+
+
+  /** The address of the image at `path` that the page carries, or undefined without it. */
+  imageAddress(path: string): string | undefined {
+    return this.images.get(path);
   }
 
   view(id: string | null | undefined): View | undefined {

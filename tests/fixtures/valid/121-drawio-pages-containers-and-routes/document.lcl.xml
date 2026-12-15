@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="refund-path" title="How a refund is decided" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="request" title="Refund request"/>
+      <entity id="check" title="The check of the date"/>
+      <entity id="payment" title="The payment back"/>
+      <entity id="ledger" title="Ledger"/>
+    </entities>
+    <relations>
+      <relation id="asks" from="request" to="check"/>
+      <relation id="approves" from="check" to="payment"/>
+      <relation id="records" from="payment" to="ledger"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- The second page of the file, chosen by its name. Its two lanes, the note and the
+         line from the note are the backdrop; the lanes' colors and the note's font are
+         dropped, with a warning. -->
+    <drawio id="refunds" source="drawings/refunds.drawio" page="Refunds">
+      <appearances>
+        <appearance entity="request" tag="request"/>
+        <appearance entity="check" tag="check"/>
+        <appearance entity="payment" tag="refund"/>
+        <appearance entity="ledger" part="ledger"/>
+        <appearance relation="asks" part="asks"/>
+        <appearance relation="approves" part="approves"/>
+        <appearance relation="records" part="records"/>
+      </appearances>
+    </drawio>
+  </views>
+
+  <stories>
+    <story id="main" audience="support agent">
+      <objectives>
+        <objective id="decide-a-refund">
+          <statement>Say when a refund is paid and where it is written down.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-request" view="refunds" covers="decide-a-refund">
+          <actions>
+            <reveal target="request asks check"/>
+          </actions>
+        </scene>
+        <scene id="the-payment" covers="decide-a-refund">
+          <actions>
+            <reveal target="approves payment"/>
+            <reveal target="records ledger"/>
+            <spotlight target="payment"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

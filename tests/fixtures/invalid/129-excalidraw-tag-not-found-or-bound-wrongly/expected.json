@@ -1,0 +1,108 @@
+{
+  "summary": "Appearances of an Excalidraw view that name a tag or an id the sketch does not have, a tag of two parts, an entity on an arrow, and a relation on an arrow whose ends are other entities",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-R088",
+      "severity": "error",
+      "message": "`drawings/services.excalidraw` has no part tagged `gatway`. Write `gateway`.",
+      "span": {
+        "start": {
+          "line": 27,
+          "column": 36
+        },
+        "end": {
+          "line": 27,
+          "column": 42
+        },
+        "text": "gatway"
+      },
+      "fix": {
+        "replacement": "gateway"
+      }
+    },
+    {
+      "code": "LCL-R088",
+      "severity": "error",
+      "message": "`drawings/services.excalidraw` has no part tagged `billing`. Its tags are `gateway`, `payments`, `money` and `ledger`.",
+      "span": {
+        "start": {
+          "line": 28,
+          "column": 39
+        },
+        "end": {
+          "line": 28,
+          "column": 46
+        },
+        "text": "billing"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "The tag `money` marks 2 parts of `drawings/services.excalidraw`, `payments` and `ledger`, and an appearance draws one. Name one of them with `part`, or tag one shape alone.",
+      "span": {
+        "start": {
+          "line": 29,
+          "column": 37
+        },
+        "end": {
+          "line": 29,
+          "column": 42
+        },
+        "text": "money"
+      }
+    },
+    {
+      "code": "LCL-R088",
+      "severity": "error",
+      "message": "`drawings/services.excalidraw` has no part `ledgr`. Write `ledger`.",
+      "span": {
+        "start": {
+          "line": 30,
+          "column": 43
+        },
+        "end": {
+          "line": 30,
+          "column": 48
+        },
+        "text": "ledgr"
+      },
+      "fix": {
+        "replacement": "ledger"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "An entity is drawn by a box, and `writes` is a line of `drawings/services.excalidraw`: name a box, or write `relation` in place of `entity`.",
+      "span": {
+        "start": {
+          "line": 31,
+          "column": 43
+        },
+        "end": {
+          "line": 31,
+          "column": 49
+        },
+        "text": "writes"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "The line `routes` joins `gateway` (the entity `gateway`) and `payments` (the entity `payments`), but the relation `records` goes from `payments` to `ledger`: bind the two boxes to `payments` and `ledger`, or draw another relation.",
+      "span": {
+        "start": {
+          "line": 32,
+          "column": 46
+        },
+        "end": {
+          "line": 32,
+          "column": 52
+        },
+        "text": "routes"
+      }
+    }
+  ]
+}

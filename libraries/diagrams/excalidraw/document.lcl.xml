@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="excalidraw-reference" title="A support ticket, sketched in Excalidraw" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="customer" title="Customer"/>
+      <entity id="ticket" title="Ticket"/>
+      <entity id="on-call" title="On-call engineer"/>
+      <entity id="queue" title="Support queue"/>
+      <entity id="fix" title="Fix"/>
+    </entities>
+    <relations>
+      <relation id="opens" from="customer" to="ticket"/>
+      <relation id="pages" from="ticket" to="on-call"/>
+      <relation id="fixes" from="on-call" to="fix"/>
+      <relation id="picks" from="queue" to="fix"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- Every shape is bound by a tag written as its link in Excalidraw (#customer), and every
+         arrow by its id. The title, its stroke, the frame, the note on the hour, the
+         customer's confirmation, the check mark and the arrows no appearance names are the
+         backdrop. -->
+    <excalidraw id="support" source="diagrams/ticket.excalidraw">
+      <appearances>
+        <appearance entity="customer" tag="customer"/>
+        <appearance entity="ticket" tag="ticket"/>
+        <appearance id="triage" tag="triage"/>
+        <appearance entity="on-call" tag="on-call"/>
+        <appearance entity="queue" tag="queue"/>
+        <appearance entity="fix" tag="fix"/>
+        <appearance relation="opens" part="opens"/>
+        <appearance id="triaged" part="triages"/>
+        <appearance id="paged" part="pages"/>
+        <appearance id="queued" part="queues"/>
+        <appearance relation="fixes" part="fixes"/>
+        <appearance relation="picks" part="picks"/>
+      </appearances>
+    </excalidraw>
+  </views>
+
+  <stories>
+    <story id="main" audience="new support agent">
+      <objectives>
+        <objective id="follow-a-ticket">
+          <statement>Say how a ticket reaches the person who fixes it.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-ticket" view="support" covers="follow-a-ticket">
+          <actions>
+            <reveal target="customer opens ticket"/>
+            <reveal target="triaged triage"/>
+          </actions>
+        </scene>
+        <scene id="urgent" covers="follow-a-ticket">
+          <actions>
+            <reveal target="paged on-call"/>
+            <reveal target="fixes fix"/>
+            <spotlight target="on-call"/>
+          </actions>
+        </scene>
+        <scene id="not-urgent" covers="follow-a-ticket">
+          <actions>
+            <reveal target="queued queue"/>
+            <reveal target="picks"/>
+            <spotlight target="queue"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

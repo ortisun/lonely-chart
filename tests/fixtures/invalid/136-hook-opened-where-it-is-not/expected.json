@@ -1,0 +1,70 @@
+{
+  "summary": "Hooks opened wrongly: a close with nothing open, an open of a hook of another view, dives that go round, and a chain of dives four deep",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-V025",
+      "severity": "error",
+      "message": "The dives of this document go round: `class-view` dives into `service-view`, `service-view` dives into `module-view` and `module-view` back into `class-view`. A viewer who dives along them never comes back up: remove one of these dives, or show the view beside with `view`.",
+      "span": {
+        "start": {
+          "line": 41,
+          "column": 33
+        },
+        "end": {
+          "line": 41,
+          "column": 43
+        },
+        "text": "class-view"
+      }
+    },
+    {
+      "code": "LCL-V026",
+      "severity": "error",
+      "message": "This dive is the fourth of a chain, `system-view` to `service-view` to `module-view` to `class-view` to `method-view`, and a chain goes at most 3 dives down: a viewer that deep has lost the overview. Dive into `method-view` from a view higher up, or show it beside with `view`.",
+      "span": {
+        "start": {
+          "line": 49,
+          "column": 32
+        },
+        "end": {
+          "line": 49,
+          "column": 43
+        },
+        "text": "method-view"
+      }
+    },
+    {
+      "code": "LCL-V024",
+      "severity": "error",
+      "message": "Nothing is open here to close: `close` closes a view opened beside the drawing by `open`, or rises from a view the story dived into.",
+      "span": {
+        "start": {
+          "line": 71,
+          "column": 14
+        },
+        "end": {
+          "line": 71,
+          "column": 19
+        },
+        "text": "close"
+      }
+    },
+    {
+      "code": "LCL-V023",
+      "severity": "error",
+      "message": "The view `system-view`, on screen here, has no hook `service`. `service` is a hook of `service-view`: open it once the story is in that view. Its hooks are `system`.",
+      "span": {
+        "start": {
+          "line": 73,
+          "column": 25
+        },
+        "end": {
+          "line": 73,
+          "column": 32
+        },
+        "text": "service"
+      }
+    }
+  ]
+}

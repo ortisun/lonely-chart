@@ -120,9 +120,43 @@ positions.
     part bound to `h` follows `h` at every time and a seek gives the same place. A value that
     is not a finite number is left out, as if the part did not write it
     ([the expressions](../reference/expressions.md#in-the-player)).
-6.  **Reduced motion.** With reduced motion, each step plays its `reduced` form, which the
+6.  **Hooks.** `open-hook` frames the hook's region and its callout with the camera and
+    raises the callout's progress; `close-hook` lowers it, and the camera stays. The state
+    keeps one callout, which a change of view or a scene that does not open it again closes.
+    A dive and a rise are transitions that carry an `anchor`, the region they pass through.
+    At the end of a dive the state pushes the view it left and its camera onto `dives`; a
+    rise pops them and returns to that camera; any other change of view empties `dives`.
+    While a dive or a rise plays, the frame draws both views at once: the view entered placed
+    inside the region by a `place` on each of its nodes, `[scale, dx, dy]`, the camera
+    zooming between the two at an even rate (`zoomRect`), and an entity both show moved from
+    one place to the other, as a morph moves it
+    ([a hook in a story](../reference/player.md#a-hook-in-a-story)). A hook of kind `image`
+    opens as a callout of a view does; its panel holds an image mark from the address
+    `PlanIndex.imageAddress` gives for the path, or the words "The image is not with this
+    plan." when the page gave none.
+7.  **Reduced motion.** With reduced motion, each step plays its `reduced` form, which the
     compiler wrote: a cut or a short crossfade, and a highlight of the matched nodes that
-    lasts as long as the motion it replaces.
+    lasts as long as the motion it replaces. A callout fades in where it stands, without
+    growing out of its region.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "in a view" as view
+    state "a callout open" as callout
+    state "dived, one level deeper" as dived
+    [*] --> view
+    view --> callout: open-hook
+    callout --> view: close-hook, the next scene, a change of view
+    callout --> callout: open-hook of another hook
+    view --> dived: transition dive, push the view and its camera
+    dived --> view: transition rise, pop them
+    dived --> dived: a dive inside a dive
+```
+
+The diagram shows what a hook changes in the state: a callout is open or not, and each dive
+pushes the view it left onto a stack that each rise pops, so `close` always knows the way
+back.
 
 A spotlight dims what it does not name, apart from its opacity: each `NodeFrame` carries
 `dimmed`, from 0 to 1, and the renderer takes half of the shape's opacity at 1
@@ -164,6 +198,25 @@ ends stand still, otherwise from edge to edge, as a relation is. The **backdrop*
 the document does not name, is drawn at full opacity from the first frame, and a backdrop
 link takes the opacity of the fainter of its ends, so a message appears with its
 participants ([design 23](designs/23-mermaid-views.md)).
+
+A part of a Draw.io view is drawn the same way, with what Draw.io adds. A box may also be a
+`cylinder`, a store drawn as a path, a `text` with no box, or a `frame` whose label stands at
+its top, as a lane's title does (`titled`). Its rounded corners are 15% of its shorter side
+(`rounding`), as Draw.io draws them, not a pill's. Its label is wrapped between words to its
+box, keeping the breaks the drawing wrote (`wrap`). A line may be `dotted`, has a tip at its
+start as well as at its end (`tail`), from twelve kinds of which three are hollow, and its
+label stands where the drawing put it (`labelAt`), on a halo of the canvas color. The places
+come from the file, so the player lays nothing out
+([design 30](designs/30-drawings-with-hooks.md)). A part of an Excalidraw view is drawn the
+same way, with corners of a quarter of a rounded box's shorter side, as Excalidraw rounds
+them, and in the theme's clean lines and font rather than Excalidraw's hand-drawn ones. A
+part of a BPMN view adds the notation of BPMN: a `circle` for an event, a `page` for a data
+object and a `bracket` for an annotation; an outline (`border`) thin, thick, double, dashed,
+dotted or dashed and double, as an event's outline says where it stands; the `markers` of an
+event's definition, a gateway, a task's kind and a loop, which the renderer draws as paths
+over the box; a pool's or a lane's title along its left side (`titleSide`); and the label of
+an event, a gateway or a data element under it (`labelAt`). Its rounded corners are an
+eighth of the shorter side, and its pools and closed pools are square.
 
 ```mermaid
 flowchart LR
@@ -233,7 +286,11 @@ the frame gives it. A path keeps its data, a text its matrix and its letters, an
 renderer resolves the paints of each with the color tokens of the theme. A text that is
 being written shows its first letters and keeps the rest in place, unseen. An image is
 drawn only from the page itself or from a `data:image` address, so a frame cannot make
-the page fetch anything ([the animation engine](animation-engine.md)).
+the page fetch anything ([the animation engine](animation-engine.md)). A story's frame has
+marks too while a hook is open: the region's outline, the leader line and the caption, in
+`color.focus` and `color.text`, and the picture of a hook of kind `image`. A node with a `place` is drawn inside the matrix of its
+place, so the nodes of a callout or of a view a dive enters keep their own size and labels
+and are moved all at once.
 
 ## The themes
 
@@ -318,10 +375,12 @@ changes, and filled by the binary each time a document is built. `pnpm offline:c
 `make check`, builds the player again and fails when the committed template differs, so the
 binary always carries the player that the tests run.
 
-The template holds six markers, each once and in this order: `<!--lonely-chart:policy-->`
+The template holds seven markers, each once and in this order: `<!--lonely-chart:policy-->`
 after the hash of the script in the policy, `<!--lonely-chart:title-->` in `<title>`,
 `<!--lonely-chart:plan-->` in `<script id="lc-plan" type="application/json">`,
-`<!--lonely-chart:edit-->` in `<script id="lc-edit" type="application/json">`,
+`<!--lonely-chart:images-->` in `<script id="lc-images" type="application/json">`, the
+pictures of the hooks by path, `<!--lonely-chart:edit-->` in
+`<script id="lc-edit" type="application/json">`,
 `<!--lonely-chart:pictures-->` in `<script id="lc-pictures" type="application/json">` and
 `<!--lonely-chart:compiler-->` in `<script id="lc-compiler" type="application/wasm">`.
 The command line replaces them with the rest of the policy for the kind of page, the title,
@@ -333,8 +392,9 @@ the type `application/json`, so the plan is data in the page and nothing else.
 
 The page's content security policy names the script and the style sheet by their SHA-256 and
 allows nothing more but the compilation of the WebAssembly module it carries
-(`'wasm-unsafe-eval'`, left out with `--play-only`) and images at the `blob:` addresses the
-page makes itself, which draw the PNG of **Export frame**: `default-src 'none'` and
+(`'wasm-unsafe-eval'`, left out with `--play-only`), images at the `blob:` addresses the
+page makes itself, which draw the PNG of **Export frame**, and the pictures of hooks at the
+`data:` addresses the page carries: `default-src 'none'` and
 `connect-src 'none'`. The page makes no request, so it plays without a
 network, and a plan's text could not load anything even if it reached the markup. The
 renderer sets no `style` attribute, which is what lets the policy leave out
@@ -395,6 +455,47 @@ Boxes are values; the diamond is the check that decides whether a link is made. 
 says "Cited as source-backed", never "verified", since the compiler checks how a record is
 written and not whether it holds, and it writes every text of a record as text, never as
 markup, since a record comes from a repository the author may not control.
+
+### Hooks opened by hand
+
+A viewer opens the hooks of a drawing by hand ([design 30](designs/30-drawings-with-hooks.md),
+decision 16), and that is exploring too: an exploration also holds the hook whose callout is
+open and the dives that led to its view, and its entity may be null when the viewer selected
+nothing. Each action is a pure function from one exploration to the next, so the position of
+the story stays as it was, and the frame on return is the frame that was left:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Story: paused, the marks show
+    Story --> Callout: openHook, an image or a view
+    Story --> Dived: openHook, a dive
+    Callout --> Dived: openHook, a dive
+    Dived --> Dived: openHook, one level deeper
+    Dived --> Callout: openHook, an image or a view
+    Callout --> Story: closeInnermost (Escape)
+    Dived --> Story: closeInnermost or riseTo,<br/>back to the first view
+    Story --> [*]: Escape, Return to the story
+```
+
+The states are those of the exploration; Story is the view the story showed when the viewer
+paused, with what it had open, which `storyHooks` gives. `openHook`, `closeInnermost` and
+`riseTo` give the next exploration, and `trail` the breadcrumb of its dives.
+
+The motion between two explorations, a callout growing or a dive zooming, plays on a clock of
+the player's own, apart from the story's clock, which is stopped. The player asks for
+`exploreFrame` with a `HandMotion`, `{ from, progress }`, and the runtime draws it as it
+draws the story's own `open`, `close`, dive and rise: the same callout, and the same
+transition with the hook's region as its anchor, which a `DiveState` now keeps so that a
+rise by hand shrinks back into the region the viewer dived through. So a hook looks the same
+whoever opened it, and the frame is still a function of what is given: the plan, the
+position, the exploration and the progress.
+
+The marks and the breadcrumb are a layer of the player, HTML over the canvas in screen
+pixels, not part of the frame: they are buttons a pointer, a finger and a screen reader can
+reach, and an exported frame does not hold them. So is the sheet of a small stage: the
+player passes the stage's proportions as `FrameOptions.sheet`, and `compose` places the
+callout over the lower half of a camera that frames the region in the upper half. The plan
+does not change with the size of the screen.
 
 ## The golden playthrough
 
@@ -792,8 +893,14 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | Hooks opened by hand: the exploration's callout and dives, the motion on the player's own clock, the marks and the breadcrumb as a layer of the player, and the sheet of a small stage (design 30, build step 5). |
 | 2026-12-13 | "The line between two boxes": the outline of each shape, the elbow from the facing sides, the gap before the end, `line`, `head` and `tail` of a canvas, and the ghosts of a frame for the editor ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-13 | The offline file carries the pictures of captures in a sixth marker, `lc-pictures` ([decision record 48](decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
+| 2026-12-13 | The pictures of hooks: the element `lc-images`, its marker, `img-src data:`, the player's second reading of each picture's first bytes, and the image mark of a callout (design 30, build step 4b). |
+| 2026-12-13 | Hooks: the callout, the dives of the state, the frame of a dive or a rise, and the marks of a story ([design 30](designs/30-drawings-with-hooks.md), build step 4a). |
+| 2026-12-13 | The parts of a BPMN view, in the notation of BPMN ([design 30](designs/30-drawings-with-hooks.md)). |
+| 2026-12-13 | The parts of an Excalidraw view, with Excalidraw's corners ([design 30](designs/30-drawings-with-hooks.md)). |
+| 2026-12-13 | The parts of a Draw.io view: the store, the text, the titled frame, Draw.io's rounding, wrapped labels, dotted lines, tips at both ends and labels where the drawing puts them ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-12 | The storages give the editor the asset sets a document imports, which the compiler no longer holds ([decision record 42](decisions/0042-asset-sets-reach-the-browser-as-bundles-loaded-on-demand.md)). |
 | 2026-12-12 | The golden presentations are written in XML, `document.lcl.xml` ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |
 | 2026-12-12 | Editing a presentation: the five markers of the template, the policy of each kind of page, the panel and its two storages, and the player loading the compiler on **Edit** ([design 28](designs/28-edit-a-presentation.md)). |

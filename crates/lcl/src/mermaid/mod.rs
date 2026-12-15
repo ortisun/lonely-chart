@@ -31,7 +31,8 @@ pub(crate) mod label;
 mod place;
 mod sequence;
 
-pub use place::{Head, Line, Part, PartKind, Placed, place};
+pub use crate::drawing::{Head, Line, Part, PartKind, Placed, Shape};
+pub use place::place;
 
 /// The largest Mermaid file the compiler reads, in bytes: the same as a bundle holds.
 pub const MAX_BYTES: usize = 1024 * 1024;
@@ -92,35 +93,6 @@ pub struct Node {
     pub label: Option<String>,
     /// The shape it is drawn with.
     pub shape: Shape,
-}
-
-/// The shapes of the parts of a diagram, as the player draws them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Shape {
-    /// `id`, `[text]`, and the shapes the player does not draw, such as `[[text]]`.
-    Rectangle,
-    /// `(text)` and `([text])`.
-    Rounded,
-    /// `((text))`, and an `actor`.
-    Ellipse,
-    /// `{text}`, a decision.
-    Diamond,
-    /// A note of a sequence diagram.
-    Note,
-}
-
-impl Shape {
-    /// The word the plan writes for it.
-    #[must_use]
-    pub const fn word(self) -> &'static str {
-        match self {
-            Self::Rectangle => "rectangle",
-            Self::Rounded => "rounded",
-            Self::Ellipse => "ellipse",
-            Self::Diamond => "diamond",
-            Self::Note => "note",
-        }
-    }
 }
 
 /// An edge of a flowchart.
@@ -304,6 +276,30 @@ impl Problem {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Sources {
     views: std::collections::HashMap<String, Source>,
+    /// The images the hooks show, checked and cleaned, by path (design 30, decision 17).
+    images: std::collections::BTreeMap<String, crate::image::Image>,
+    /// The hooks no line of the document writes: a collapsed subprocess of a BPMN view that
+    /// dives into its own diagram, parents before their children (design 30, decision 12).
+    drills: Vec<Drill>,
+}
+
+/// A hook of a BPMN view that no line of the document writes: a collapsed subprocess whose
+/// file has a diagram for it dives into a view drawn from that diagram (design 30, decision
+/// 12). The view is named `<view>.<subprocess>` and has no appearance of its own; its parts
+/// are in [`Sources::get`] under that name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Drill {
+    /// The view the subprocess is drawn in: a view of the document, or the view of another
+    /// drill-down.
+    pub view: String,
+    /// The address of the subprocess, which is also the hook's name.
+    pub part: String,
+    /// The view it dives into, `<view of the document>.<subprocess>`.
+    pub target: String,
+    /// The name of the subprocess, the title of the view it dives into.
+    pub title: String,
+    /// The `source` of the view of the document the file is read for.
+    pub span: crate::span::Span,
 }
 
 /// What became of the Mermaid file of one view.
@@ -325,6 +321,33 @@ impl Sources {
 
     pub(crate) fn insert(&mut self, view: &str, source: Source) {
         self.views.insert(view.to_owned(), source);
+    }
+
+    /// The image at `path` that a hook shows, checked and cleaned, if it was read.
+    #[must_use]
+    pub fn image(&self, path: &str) -> Option<&crate::image::Image> {
+        self.images.get(path)
+    }
+
+    /// Every image read, by path.
+    pub fn images(&self) -> impl Iterator<Item = (&str, &crate::image::Image)> {
+        self.images
+            .iter()
+            .map(|(path, image)| (path.as_str(), image))
+    }
+
+    pub(crate) fn insert_image(&mut self, path: &str, image: crate::image::Image) {
+        self.images.insert(path.to_owned(), image);
+    }
+
+    /// The hooks of the drill-downs of BPMN views, parents before their children.
+    #[must_use]
+    pub fn drills(&self) -> &[Drill] {
+        &self.drills
+    }
+
+    pub(crate) fn push_drill(&mut self, drill: Drill) {
+        self.drills.push(drill);
     }
 }
 

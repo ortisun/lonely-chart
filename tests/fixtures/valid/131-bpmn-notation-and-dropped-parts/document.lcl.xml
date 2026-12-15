@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="bpmn-notation" title="The notation of BPMN, every marker" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="rule" title="The score of the risk"/>
+      <entity id="script" title="The computation"/>
+      <entity id="payment" title="The payment"/>
+    </entities>
+    <relations>
+      <relation id="scores" from="rule" to="script"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- Every event, gateway, task and activity of the notation, written with no prefix. The
+         reader warns of the colors of one task, an id a document cannot write, a store drawn
+         twice and a tag too long; the properties of Camunda are skipped without a word. -->
+    <bpmn id="notation" source="diagrams/notation.bpmn">
+      <appearances>
+        <appearance entity="rule" part="Task_rule"/>
+        <appearance entity="script" part="Task_script"/>
+        <appearance entity="payment" part="Transaction_pay"/>
+        <appearance relation="scores" part="Flow_condition"/>
+      </appearances>
+    </bpmn>
+  </views>
+
+  <stories>
+    <story id="main" audience="process analyst">
+      <objectives>
+        <objective id="read-the-notation">
+          <statement>Read every marker of a BPMN diagram.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-markers" view="notation" covers="read-the-notation">
+          <actions>
+            <reveal target="rule scores script"/>
+          </actions>
+        </scene>
+        <scene id="the-payment" covers="read-the-notation">
+          <actions>
+            <reveal target="payment"/>
+            <spotlight target="payment"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

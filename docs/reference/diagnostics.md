@@ -51,7 +51,8 @@ Each entry has the code and its title, one sentence of what it means, a table, t
 for the rule, an example and what to do. The example shows a document and, under it, what
 the compiler reports when it compiles the example alone in an empty folder, one diagnostic a
 line, in this form. When an `mmd` block comes before the document, it is the text of the
-Mermaid file the document names:
+Mermaid file the document names; when a block titled with a path comes before it, such as
+`xml title="drawings/flow.drawio"`, it is the one file of the folder, at that path:
 
 ```text
 <severity> <code> at <line>:<column>: <message>
@@ -2251,7 +2252,7 @@ A file is not `manifest.yaml`, the document, `document.lcl.xml` or `document.lcl
 **Why.** A bundle holds the files a story can show and nothing that could run. A file renamed to look like an image, such as an archive called `photo.png`, is refused by its bytes, and a small PNG that asks for gigabytes of pixels is refused by its header.
 
 ```text
-error[LCL-R027]: The entry `run.exe` is of a kind a bundle does not hold. A bundle holds `manifest.yaml`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`.
+error[LCL-R027]: The entry `run.exe` is of a kind a bundle does not hold. A bundle holds `manifest.yaml`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.drawio`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`.
   --> r027.lcpkg: run.exe
 ```
 
@@ -3229,6 +3230,743 @@ error LCL-R071 at 7:33: `sqr` is not a function of an expression. Did you mean `
 
 **What to do.** Call one of the [functions of an expression](expressions.md#the-functions), or write the value with the operators.
 
+### `LCL-R080` The file of a drawn view cannot be read as text
+
+The file a Draw.io, an Excalidraw or a BPMN view names is in the package but cannot be read as its text: it is larger than its limit, 8 MiB for a Draw.io or a BPMN file and 16 MiB for an Excalidraw file, whose pasted images make it large, it is not UTF-8, it holds a NUL byte, it is not a regular file, a part of its path is a symbolic link, or a part of its path is written in another case than the folder writes it.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 122](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/122-drawio-file-cannot-be-read) |
+| **Since** | 2026-12-13 |
+
+**Why.** The compiler reads a foreign file as data, and no more than its limit, before anything reads its XML. 8 MiB is far above a drawing of the 2,000 parts a page may have, and stops a hostile folder from making the compiler read a large file. It follows no link and reads each part of the path in the folder's case, as for a Mermaid file ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 7).
+
+**What to do.** Save the file from its tool, which writes UTF-8, keep it under its limit, and put the file itself in the folder in place of a link. Fixture 122 gives:
+
+```text
+error[LCL-R080]: The Draw.io file `drawings/latin1.drawio` cannot be read: it is not UTF-8 from byte 26 on; save it as UTF-8.
+```
+
+### `LCL-R081` A drawing holds something its reader does not read
+
+The file holds something the reader of its kind does not read and whose loss would change the drawing: for a Draw.io file, a page saved compressed, or an element among the cells of a page that is neither a cell nor a cell's wrapper; for an Excalidraw file, a library in place of a drawing, a version of the format other than 2, or an element of a type the reader does not draw; for a BPMN file, a model with no diagram, so nothing in it has a place, a choreography or a conversation, or a shape of an element the reader does not draw, as a message.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 122](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/122-drawio-file-cannot-be-read), [fixture 128](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/128-excalidraw-file-cannot-be-read), [fixture 132](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/132-bpmn-file-cannot-be-read) |
+| **Since** | 2026-12-13 |
+
+**Why.** A compressed page is the page's XML deflated and encoded in Base64. Reading it would bring a decompressor into the compiler and a way for a small file to expand without bound; Draw.io writes the page plain when told to, so the compiler asks for that instead ([decision record 47](../architecture/decisions/0047-drawings-are-read-by-readers-in-the-compiler-and-open-hooks.md)).
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="page-1">7VZNj5swEP01HCNhIJAcs2m6PbTSSnvo2YsHsBZsZJyQ9Nd3DCZAsmm3Uqqqh0oI2W/GH/PemwFiP+fdTPHmZK4F5i3jLc5wUCI5syyB0Zyw</diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio"/>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R081 at 5:31: Line 2 of `drawings/flow.drawio` holds a compressed page, which this reader does not read: in Draw.io, choose File, then Properties, turn off Compressed, and save the file again.
+```
+
+**What to do.** In Draw.io, choose File, then Properties, turn off Compressed, and save the file again. For an Excalidraw file, save the drawing, not a library, from a current Excalidraw, and draw an element the reader refuses with a shape it draws. Fixture 128 gives:
+
+```text
+error[LCL-R081]: Line 76 of `drawings/selection.excalidraw` holds an element of type `selection`, which this reader does not draw.
+```
+
+A BPMN file that a process engine or a generator wrote holds a model with no diagram: open it in a BPMN modeler, which lays it out, and save it. A choreography or a conversation is refused, since the reader draws processes and collaborations; draw the exchange as pools joined by message flows. Fixture 132 gives:
+
+```text
+error[LCL-R081]: `diagrams/placeless.bpmn` holds no diagram, no `<BPMNDiagram>`, so nothing in it has a place: open it in a BPMN modeler, which lays it out, and save it.
+error[LCL-R081]: Line 3 of `diagrams/choreography.bpmn` holds a `<choreography>`, part of a choreography or a conversation, which this reader does not draw.
+```
+
+### `LCL-R082` A drawing or the page it names cannot be read
+
+The file is not a drawing its reader can read: its XML or its JSON is broken, an Excalidraw file writes a key twice in one object or is not of `"type": "excalidraw"`, it declares a document type, its root element is not one of the kind, a cell names a parent that does not exist, or the page the view names with `page` is not in the file, or two pages share that name. For a BPMN file: its root is not `definitions` in the namespace of BPMN 2.0, whatever its prefix, a shape or an edge draws an element the model does not hold, or the diagram the view names with `diagram` is neither the `id` of a diagram nor the element a diagram's plane draws.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 122](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/122-drawio-file-cannot-be-read), [fixture 128](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/128-excalidraw-file-cannot-be-read), [fixture 132](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/132-bpmn-file-cannot-be-read) |
+| **Since** | 2026-12-13 |
+
+**Why.** The reader takes the places, labels and links of a drawing as the file gives them, so a part it cannot read would leave a hole in the drawing or a line to nowhere. A document type is refused, since its entities can make a small file expand without bound or read other files of the machine, and Draw.io never writes one. A page is found by its id, then by its name; a name two pages share does not say which page is meant.
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Overview" id="overview"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram>
+  <diagram name="Detail" id="detail"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio" page="Details"/>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R082 at 5:59: `drawings/flow.drawio` cannot be read: it has no page `Details`; its pages are `Overview` and `Detail`.
+```
+
+**What to do.** Name a page the message lists, by its name or, when two pages share a name, by its id. For a file whose XML or JSON is broken, open it in its tool and save it again. Fixture 128 gives, for a key written twice:
+
+```text
+error[LCL-R082]: Line 6 of `drawings/twice.excalidraw` cannot be read: it writes the key `x` twice in one object.
+```
+
+A BPMN file names its elements by their namespace, so `bpmn:`, `bpmn2:` and no prefix read the same, and a file of BPMN 1 or a prefix bound to another namespace is refused. A view whose `diagram` names nothing gets the list of the file's diagrams, each with the element it draws. Fixture 132 gives:
+
+```text
+error[LCL-R082]: Line 2 of `diagrams/prefix.bpmn` cannot be read: it is not a BPMN 2.0 file: its root element is `<bpmn:definitions>`, and a BPMN file's is `<definitions>` in the namespace `http://www.omg.org/spec/BPMN/20100524/MODEL`.
+error[LCL-R082]: `diagrams/one.bpmn` cannot be read: it has no diagram `Diagram_2`; its diagrams are `Diagram_1`, of `Process_1`.
+```
+
+### `LCL-R083` A part or a tag of a drawing cannot be named
+
+A part is drawn, but a document cannot name it: its id has a character other than a letter, a digit, `_`, `.`, `:` and `-`, is longer than 128 bytes, or is shared with another part, as a BPMN element drawn by two shapes; or a tag written on it is not an identifier of LCL or is longer than 64 bytes.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | [fixture 124](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/124-drawio-parts-bound-twice-or-wrongly), [fixture 127](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/127-excalidraw-labels-strokes-and-dropped-parts), [fixture 131](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/131-bpmn-notation-and-dropped-parts) |
+| **Since** | 2026-12-13 |
+
+**Why.** A drawing's ids are written by its tool, not by the author, and the document names a part by them. A part that cannot be named still belongs to the drawing, so it is drawn as backdrop, and the warning says why no appearance can reach it ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 6).
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Flow" id="flow"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <UserObject label="API" tags="api Public_API" id="api">
+      <mxCell style="rounded=1;" vertex="1" parent="1"><mxGeometry width="120" height="60" as="geometry"/></mxCell>
+    </UserObject>
+  </root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio"/>
+  </views>
+</lcl>
+```
+
+```text
+warning LCL-R083 at 5:31: Line 3 of `drawings/flow.drawio`: `Public_API` is not a tag a document can name: a tag has letters, digits and hyphens, and starts with a letter.
+```
+
+**What to do.** In Draw.io, give the part an id of letters, digits and `-` with Edit Data, or write its tags in lowercase with `-` between words. In Excalidraw, two elements share an id after a paste between files: tag the one you mean with a link `#tag`, and name it by its tag. In a BPMN modeler, rename the element in its properties panel; an element drawn twice, as a data store shown in two lanes, is named by the second shape's address, its id and `~2`, or by a tag. Fixture 131 gives:
+
+```text
+warning[LCL-R083]: Line 193 of `diagrams/notation.bpmn`: the element `Tâche_1` is drawn, but a document cannot name it: an address has letters, digits, `_`, `.`, `:` and `-`, at most 128 bytes.
+warning[LCL-R083]: Line 184 of `diagrams/notation.bpmn`: the element `Store_orders` is drawn twice, so a document cannot name it.
+```
+
+### `LCL-R084` A drawing passes a limit of its reader
+
+The file passes a limit of its reader: 50,000 elements of XML, 2,000 shapes and lines a page or a diagram or elements a sketch, 64 pages or diagrams, 500 points a line, 10,000 points a stroke drawn by hand before it is thinned to 500, 20,000 points in all, 500 characters a label and 2,000 a BPMN annotation, cells nested 32 deep, elements in 32 groups inside one another, or subprocesses and lanes 32 deep, or a number farther than 1,000,000 from zero or not a number.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 125](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/125-drawio-past-a-limit), [fixture 128](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/128-excalidraw-file-cannot-be-read), [fixture 132](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/132-bpmn-file-cannot-be-read) |
+| **Since** | 2026-12-13 |
+
+**Why.** Every limit is far above what a page a person reads holds, and each one stops a hostile file from making the compiler, the studio or the player work without bound. The limits are counted while the file is read, so a file of many small elements builds nothing past the limit ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 7).
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Map" id="map"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="there" value="There" vertex="1" parent="1"><mxGeometry x="2500000" width="120" height="60" as="geometry"/></mxCell>
+  </root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio"/>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R084 at 5:31: Line 3 of `drawings/flow.drawio`: the cell `there` has `x="2500000"`, which is not a number within 1000000 of zero.
+```
+
+**What to do.** Split the drawing into pages, each a view of its own, move the shape nearer, or shorten the label. A BPMN process too large for one diagram is split by collapsing a subprocess, whose own diagram is a view of its own. Fixture 132 gives:
+
+```text
+error[LCL-R084]: Line 9 of `diagrams/nan.bpmn`: the part `Task_1` has `x` = `NaN`, which is not a number within 1000000 of zero.
+```
+
+### `LCL-R085` Parts of a drawing have something the player draws otherwise
+
+Parts of the drawing have something the player does not draw as the file does: colors and fonts, which the theme replaces; a shadow, a rotation or a flip; a curved line, drawn straight; a shape or an end of a line the reader does not draw; a style of connector it does not route; a second label of a line; a link, a tooltip or properties of a cell, kept out of the player; or a line with an end that joins nothing. For an Excalidraw file: colors other than its black and transparent, an opacity, an angle, an arrow curved through three points or more, an image or an embedded page, drawn as an empty box, an arrowhead the reader does not draw, and a link that is more than tags. Excalidraw's hand-drawn look, its fill patterns and its font are its style, and are drawn in the theme without a warning. For a BPMN file: the colors a modeler writes, with the attributes of `bioc:` or `color:`; what a process engine reads, as the extensions of Camunda or Zeebe, conditions and scripts, is not part of the drawing and is skipped without a warning; a collapsed subprocess whose diagram of its own lies more than three levels below the view is drawn collapsed and opens nothing, since a viewer dives at most three levels. The warning is given once for each kind in a view, with the number of parts and up to three of them.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | [fixture 121](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/121-drawio-pages-containers-and-routes), [fixture 127](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/127-excalidraw-labels-strokes-and-dropped-parts), [fixture 131](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/valid/131-bpmn-notation-and-dropped-parts) |
+| **Since** | 2026-12-13 |
+
+**Why.** A story draws every view in its theme, so the same entity looks the same in a drawing and on a canvas, and a morph between them keeps it. What is dropped does not change what the drawing says; what would is refused with `LCL-R081`. One warning a kind keeps a drawing of many colored parts from burying the other diagnostics ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 5).
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Flow" id="flow"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="api" value="API" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry width="120" height="60" as="geometry"/></mxCell>
+    <mxCell id="db" value="Store" style="shape=cylinder3;fillColor=#d5e8d4;" vertex="1" parent="1"><mxGeometry x="200" width="80" height="80" as="geometry"/></mxCell>
+  </root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio"/>
+  </views>
+</lcl>
+```
+
+```text
+warning LCL-R085 at 5:31: The parts `api` and `db` of `drawings/flow.drawio` have colors written in the file: they are drawn in the theme's colors.
+```
+
+**What to do.** Nothing, if the view reads well in the theme. To silence the warning, remove what it names in the drawing's tool. Fixture 131 gives, for a task colored in bpmn.io:
+
+```text
+warning[LCL-R085]: The part `element~42` of `diagrams/notation.bpmn` has colors written in the file: it is drawn in the theme's colors.
+```
+
+### `LCL-R087` The file of a drawn view was not given to the compiler
+
+The compiler was given the path of a Draw.io, an Excalidraw or a BPMN file and not its text, as a browser that listed the files of a folder without reading them, so the view is drawn as a note and its `part` and `tag` are not checked.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | None: the test `a_drawio_view_whose_file_was_not_read_is_drawn_as_a_note_with_a_warning` in [`crates/lcl/tests/resolution.rs`](https://github.com/ortisun/lonely-chart/blob/develop/crates/lcl/tests/resolution.rs) |
+| **Since** | 2026-12-13 |
+
+**Why.** A studio shows a plan while it loads, and the command line, which reads every file, checks the bindings. The warning says why the drawing is missing, and the plan keeps the written appearances in a row so the story still plays.
+
+**What to do.** Give the compiler the file's text: the command line reads it, and `compile(source, files, texts)` of `@lonely-chart/compiler` takes it in the browser ([the guide](../guide/language/compile-in-the-browser.md)).
+
+```text
+warning[LCL-R087]: The Draw.io file `services.drawio` was not read here: this compiler was given its path and not its text, so the view is drawn as a note and its `part` and `tag` are not checked. `lonely-chart validate` reads it.
+```
+
+### `LCL-R088` An appearance names a part or a tag its drawing does not have
+
+An appearance of a drawn view names with `part` an id no part of the file has, or with `tag` a tag no part carries.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 123](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/123-drawio-part-or-tag-not-found), [fixture 129](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/129-excalidraw-tag-not-found-or-bound-wrongly), [fixture 133](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/133-bpmn-tag-not-found-or-bound-wrongly) |
+| **Since** | 2026-12-13 |
+
+**Why.** A story reveals and points at what its appearances name, so a name that binds nothing would leave a scene acting on nothing. The message offers the nearest tag or id when one is close, says when a tag was written with `part` or an id with `tag`, and lists the drawing's tags when it has ten or fewer.
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Flow" id="flow"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <UserObject label="API gateway" tags="gateway" id="gw">
+      <mxCell style="rounded=1;" vertex="1" parent="1"><mxGeometry width="120" height="60" as="geometry"/></mxCell>
+    </UserObject>
+  </root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="gateway" title="API gateway"/>
+    </entities>
+  </model>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio">
+      <appearances>
+        <appearance entity="gateway" tag="gatway"/>
+      </appearances>
+    </drawio>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R088 at 12:43: `drawings/flow.drawio` has no part tagged `gatway`. Write `gateway`.
+  fix: replace it with `gateway`
+```
+
+**What to do.** Accept the fix, or write a tag or an id the drawing has. Draw.io shows a shape's id and tags in Edit Data, Control-M on a selected shape; Excalidraw shows a shape's tags as its link, Control-K on a selected shape; a BPMN modeler shows an element's id and its documentation, which holds its tags, in its properties panel. Fixture 133 gives:
+
+```text
+error[LCL-R088]: `diagrams/money.bpmn` has no part tagged `reveiw`. Write `review`.
+error[LCL-R088]: `diagrams/money.bpmn` has no part `Store_ledgr`. Write `Store_ledger`.
+```
+
+### `LCL-R089` An appearance binds a part of its drawing wrongly
+
+An appearance binds a part of a drawn view in a way the view cannot draw: a tag that marks several parts, an id two parts share, an entity on a line, a relation on a box, a part another appearance draws already, a relation whose line joins boxes that are not its entities, a line with a free end bound to a relation, both `part` and `tag` or neither, or no `entity`, `relation` or `id`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 124](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/124-drawio-parts-bound-twice-or-wrongly), [fixture 129](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/129-excalidraw-tag-not-found-or-bound-wrongly), [fixture 133](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/133-bpmn-tag-not-found-or-bound-wrongly) |
+| **Since** | 2026-12-13 |
+
+**Why.** An appearance draws one part, an entity is a box and a relation a line between the boxes of its entities, either way round, so a morph carries each to its place in another view. A tag that marks several parts is a region, which a later step of [design 30](../architecture/designs/30-drawings-with-hooks.md) uses to open a hook, and not one thing an appearance can draw. A line whose box failed to bind is not checked against its relation, which would only repeat the first error.
+
+```xml title="drawings/flow.drawio"
+<mxfile host="app.diagrams.net">
+  <diagram name="Flow" id="flow"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <UserObject label="Payments" tags="money" id="payments">
+      <mxCell vertex="1" parent="1"><mxGeometry width="120" height="60" as="geometry"/></mxCell>
+    </UserObject>
+    <UserObject label="Ledger" tags="money" id="ledger">
+      <mxCell style="shape=cylinder3;" vertex="1" parent="1"><mxGeometry x="200" width="80" height="80" as="geometry"/></mxCell>
+    </UserObject>
+  </root></mxGraphModel></diagram>
+</mxfile>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="ledger" title="Ledger"/>
+    </entities>
+  </model>
+  <views>
+    <drawio id="flow" source="drawings/flow.drawio">
+      <appearances>
+        <appearance entity="ledger" tag="money"/>
+      </appearances>
+    </drawio>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R089 at 12:42: The tag `money` marks 2 parts of `drawings/flow.drawio`, `payments` and `ledger`, and an appearance draws one. Name one of them with `part`, or tag one shape alone.
+```
+
+**What to do.** Name one part with `part`, or tag one shape alone; draw entities with boxes and relations with lines between their boxes, once each.
+
+In a BPMN file, an entity is drawn by an event, an activity, a gateway, a data element, a pool, a lane, a group or an annotation, and a relation by a flow; a data association joins its data element and the activity that holds it. Fixture 133 gives:
+
+```text
+error[LCL-R089]: The tag `money` marks 2 parts of `diagrams/money.bpmn`, `Task_charge` and `Task_refund`, and an appearance draws one. Name one of them with `part`, or tag one shape alone.
+error[LCL-R089]: The line `Flow_charge` joins `Task_review` (the entity `review`) and `Task_charge` (the entity `charge`), but the relation `refunds` goes from `review` to `refund`: bind the two boxes to `review` and `refund`, or draw another relation.
+```
+
+### `LCL-R090` A hook hangs on nothing
+
+A hook names a tag or a part its drawing does not have, writes `tag` or `part` on a view that is not drawn from a file, or hangs `on` an appearance its view does not have.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 135](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/135-hook-hangs-on-nothing-or-opens-nothing) |
+| **Since** | 2026-12-13 |
+
+**Why.** A hook opens its view from a region of the drawing, the smallest rectangle around what it hangs on, and a name that matches nothing gives no region. Only a drawn view has tags and parts; any view has appearances, so a canvas, a Mermaid view or an image view hangs a hook `on` one of them ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 11).
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="windw" view="summary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R090 at 16:19: The view `policy` has no appearance `windw` to hang this hook on. Write `window`.
+  fix: replace it with `window`
+```
+
+**What to do.** Write the tag, the part or the appearance as the drawing or the view writes it; the message offers the nearest name when one is close. On a view that is not drawn from a file, hang the hook `on` an appearance.
+
+### `LCL-R091` A hook opens no other view
+
+A hook's `view` or `dive` names a view the document does not have, or the hook's own view.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 135](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/135-hook-hangs-on-nothing-or-opens-nothing) |
+| **Since** | 2026-12-13 |
+
+**Why.** A hook shows another view beside the region or dives into it; a view that does not exist cannot be drawn, and a view that opens itself would draw itself inside itself.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="window" view="sumary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R091 at 16:33: The document has no view `sumary` to open. Write `summary`.
+  fix: replace it with `summary`
+```
+
+**What to do.** Name another view of the document; the message offers the nearest identifier when one is close.
+
+### `LCL-R092` A hook is written wrongly
+
+A hook writes both `tag` and `part`, or two of `tag`, `part` and `on`, or none of them; two of `image`, `view` and `dive`, or none; the same name as another hook of its view; or its view has more than 64 hooks. A hook that shows an `image` writes no `caption`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 135](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/135-hook-hangs-on-nothing-or-opens-nothing) |
+| **Since** | 2026-12-13 |
+
+**Why.** A hook hangs on one thing and opens one view or picture in one way, so a story that opens it means one thing. `open` names a hook by its `id`, or by the tag, part or appearance it hangs on, so two hooks of a view cannot share a name. 64 hooks are more than a viewer can tell apart on one drawing. The caption of a picture is its text alternative, which a screen reader and the outline read (WCAG 2.2, success criterion 1.1.1).
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="window" view="summary" dive="summary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R092 at 16:9: This hook writes both `view` and `dive`, and a hook opens one thing: keep one of them.
+```
+
+**What to do.** Keep one of `tag`, `part` and `on`, and one of `image`, `view` and `dive`; give one of two hooks of the same name another `id`; split a view of more than 64 hooks; write what a picture shows in its `caption`.
+
+### `LCL-R093` A hook hangs on an appearance that moves
+
+A hook hangs `on` an appearance that a `move` of some scene moves, or whose `at`, `size`,
+`from` or `to` is an expression of signals.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 135](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/135-hook-hangs-on-nothing-or-opens-nothing) |
+| **Since** | 2026-12-13 |
+
+**Why.** The compiler works out the region of a hook, and the place of its callout beside it, once, from where the appearance is written; an appearance that moves, by a `move` or by a signal while the story plays, would leave its hook and its callout behind.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="window" dive="summary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main">
+      <objectives>
+        <objective id="see"><statement>See the window.</statement></objective>
+      </objectives>
+      <scenes>
+        <scene id="one" view="policy" covers="see">
+          <actions>
+            <reveal target="window"/>
+            <move target="window" to="900, 400"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
+```
+
+```text
+error LCL-R093 at 16:19: The appearance `window` moves in a scene, so the place this hook hangs on is not known when compiling. Hang the hook on an appearance that stands still.
+```
+
+**What to do.** Hang the hook on an appearance that stands still, such as the frame of a group, or move a copy of the appearance and hang the hook on the one that stays.
+
+### `LCL-R094` An image cannot be shown
+
+The picture a hook shows cannot be read, is not a PNG, a JPEG or a WebP file, has the bytes
+of another type than its name says, has more than 2 MiB, 8,192 pixels a side or 16,777,216
+pixels, is animated, is a JPEG whose EXIF orientation is not 1, or takes the images of the
+document past 16 MiB or 67,108,864 pixels together.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | resolution |
+| **Fixture** | [fixture 138](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/138-image-refused-or-cleaned) |
+| **Since** | 2026-12-13 |
+
+**Why.** A picture enters a story that others open, so the compiler reads its bytes as
+hostile ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 17). An SVG
+can hold a script and links, so a drawing enters as an asset of a set, which is sanitized.
+The type comes from the bytes, never from the name alone, so one file cannot pass for
+another. The limits keep a plan that a browser can decode, 4 bytes a pixel. An animation
+would play on the browser's clock, outside the story's and past reduced motion. The plan's
+copy leaves EXIF out, so a turned JPEG would be drawn turned.
+
+```xml title="screens/diagram.svg"
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100"/></svg>
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="form" title="The form"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="journey">
+      <appearances>
+        <appearance entity="form" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="form" image="screens/diagram.svg" caption="The form as drawn"/>
+      </hooks>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-R094 at 15:32: The image `screens/diagram.svg` cannot be shown: it is an SVG drawing, and a drawing enters a story as an asset of a set, which is sanitized: export it as a PNG, or add it to a set.
+```
+
+**What to do.** Do what the message says: export the picture as a PNG, a JPEG or a WebP
+file, save one frame of an animation, save a photograph upright, make it smaller, or show
+fewer pictures.
+
+### `LCL-R095` An image carries metadata the plan leaves out
+
+The picture a hook shows carries EXIF, XMP, a text chunk, a comment, Photoshop's data or
+bytes after its end, which the copy in the plan leaves out.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | [fixture 138](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/138-image-refused-or-cleaned) |
+| **Since** | 2026-12-13 |
+
+**Why.** A photograph's EXIF can hold where and when it was taken and with what camera, and
+a text chunk the name of its author: a story that is shared should not carry them without
+the author knowing ([design 30](../architecture/designs/30-drawings-with-hooks.md),
+decision 18). The compiler shows a copy without them, and says what it left out. The bytes
+of this example's picture are written in base 64: a PNG of 2 by 1 pixels whose text chunk
+names an author.
+
+```base64 title="screens/form.png"
+iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAEHRFWHRBdXRob3IAQS4gV3JpdGVyTKstdwAAAA9JREFUeJxj+P//PwMDAwAO+AL+yYuD9QAAAABJRU5ErkJggg==
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="form" title="The form"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="journey">
+      <appearances>
+        <appearance entity="form" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="form" image="screens/form.png" caption="The form the customer fills in"/>
+      </hooks>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+warning LCL-R095 at 15:32: The image `screens/form.png` carries the text chunk `tEXt`, which the plan's copy leaves out, so a picture does not carry where, when and with what it was made.
+```
+
+**What to do.** Nothing, if the copy is what you want. To quiet the warning, save the
+picture without its metadata, for example by exporting it again with the metadata option
+off.
+
+### `LCL-R096` An image was not read here
+
+The compiler was given the path of a picture a hook shows and not its bytes, as the studio
+gives the paths of a folder: the picture is not checked, the callout takes the proportions
+of 16 by 9, and the plan lists no image for it.
+
+| | |
+|---|---|
+| **Severity** | warning |
+| **Pass** | resolution |
+| **Fixture** | none: every fixture is compiled with its folder, which gives the bytes; `crates/lcl/tests/images.rs` compiles a package that lists a picture and gives none of it |
+| **Since** | 2026-12-13 |
+
+**Why.** A compiler in a page reads only what the page gives it. The story still plays: the
+callout shows the caption, and says "The image is not with this plan." where the picture
+would be ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 20). The
+warning says why the picture is missing, so an author does not look for a fault in the
+document. The block before the example names a file the folder lists without giving what it
+holds.
+
+```listed title="screens/form.png"
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="form" title="The form"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="journey">
+      <appearances>
+        <appearance entity="form" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="form" image="screens/form.png" caption="The form the customer fills in"/>
+      </hooks>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+warning LCL-R096 at 15:32: The image `screens/form.png` was not read here: this compiler was given its path and not its bytes, so its callout shows the caption and says the image is not with the plan. `lonely-chart validate` reads it.
+```
+
+**What to do.** Nothing in the document. Play it from the offline file of
+`lonely-chart build --html` or from `lonely-chart serve`, which carry the picture.
+
 ## Semantic: `LCL-V`
 
 The semantic pass checks what holds across the document once its references are bound:
@@ -3714,6 +4452,256 @@ error LCL-V022 at 8:29: This expression costs 527 operations with the signals it
 
 **What to do.** Write the expression more simply, or read a derived signal fewer times: a value read in several places costs each time it is read.
 
+### `LCL-V023` An open names no hook of the view on screen
+
+`open` names a hook that the view on screen at that moment of the story does not have, along some path of the story.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 136](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/136-hook-opened-where-it-is-not) |
+| **Since** | 2026-12-13 |
+
+**Why.** A hook belongs to its view: the story opens what the viewer can see, the region the callout or the dive starts from. The semantic pass follows the view on screen along every path, through each transition, dive and rise, and reports `open` only where every path agrees on the view.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="window" view="summary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main">
+      <objectives>
+        <objective id="see"><statement>See the window.</statement></objective>
+      </objectives>
+      <scenes>
+        <scene id="one" view="policy" covers="see">
+          <actions>
+            <reveal target="window"/>
+            <open hook="receipt"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
+```
+
+```text
+error LCL-V023 at 34:25: The view `policy`, on screen here, has no hook `receipt`. Its hooks are `window`.
+```
+
+A BPMN view has hooks no line writes, its drill-downs, named by the `id` of each collapsed subprocess whose diagram the file holds; the message lists them with the others. An `open` in a BPMN view whose file this compiler was given only by its path is not reported, since its drill-downs are not known there.
+
+**What to do.** Open the hook once the story is in its view, or name a hook of the view on screen; the message lists them, and the views that have a hook of that name.
+
+### `LCL-V024` A close has nothing open to close
+
+`close` comes where no callout is open and the story has not dived into a view, along some path of the story.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 136](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/136-hook-opened-where-it-is-not) |
+| **Since** | 2026-12-13 |
+
+**Why.** `close` closes the callout open, otherwise rises out of the last dive. With neither, it would do nothing, and an action that does nothing misleads the author reading the story.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="window" title="Thirty days"/>
+      <entity id="receipt" title="A receipt"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="policy">
+      <appearances>
+        <appearance entity="window" at="160, 400"/>
+      </appearances>
+      <hooks>
+        <hook on="window" view="summary"/>
+      </hooks>
+    </canvas>
+    <canvas id="summary">
+      <appearances>
+        <appearance entity="receipt" at="160, 400"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main">
+      <objectives>
+        <objective id="see"><statement>See the window.</statement></objective>
+      </objectives>
+      <scenes>
+        <scene id="one" view="policy" covers="see">
+          <actions>
+            <reveal target="window"/>
+            <close/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>
+```
+
+```text
+error LCL-V024 at 34:14: Nothing is open here to close: `close` closes a view opened beside the drawing by `open`, or rises from a view the story dived into.
+```
+
+**What to do.** Remove the `close`, or open a hook before it. A callout closes by itself at the end of its scene.
+
+### `LCL-V025` The dives of a document go round
+
+The views a document dives into form a cycle: a view dives, through one or more views, back into itself.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 136](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/136-hook-opened-where-it-is-not) |
+| **Since** | 2026-12-13 |
+
+**Why.** A dive goes down into a view, and `close` rises back up the same way. A cycle of dives has no top: a story could dive forever, and the viewer loses where they are. The pass reports each cycle once, at the dive that closes it.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="system" title="System"/>
+      <entity id="service" title="Service"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="system-view">
+      <appearances>
+        <appearance entity="system" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="system" dive="service-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="service-view">
+      <appearances>
+        <appearance entity="service" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="service" dive="system-view"/>
+      </hooks>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-V025 at 16:33: The dives of this document go round: `service-view` dives into `system-view` and `system-view` back into `service-view`. A viewer who dives along them never comes back up: remove one of these dives, or show the view beside with `view`.
+```
+
+**What to do.** Remove one of the dives of the cycle, or open that view beside the drawing with `view`, which does not go down.
+
+### `LCL-V026` A chain of dives is too deep
+
+A view is reached by more than 3 dives from a view no dive enters. A drill-down of a BPMN view counts as a dive, and is reported at the view's `source`.
+
+| | |
+|---|---|
+| **Severity** | error |
+| **Pass** | semantic |
+| **Fixture** | [fixture 136](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/136-hook-opened-where-it-is-not) |
+| **Since** | 2026-12-13 |
+
+**Why.** Each dive takes the viewer one level further from the overview, and each `close` climbs one level back. The limit of 3 keeps the way back to the overview short; [design 30](../architecture/designs/30-drawings-with-hooks.md), decision 14, sets it.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="example" title="An example"/>
+  <model>
+    <entities>
+      <entity id="system" title="System"/>
+      <entity id="service" title="Service"/>
+      <entity id="module" title="Module"/>
+      <entity id="component" title="Component"/>
+      <entity id="function" title="Function"/>
+    </entities>
+  </model>
+  <views>
+    <canvas id="system-view">
+      <appearances>
+        <appearance entity="system" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="system" dive="service-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="service-view">
+      <appearances>
+        <appearance entity="service" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="service" dive="module-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="module-view">
+      <appearances>
+        <appearance entity="module" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="module" dive="component-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="component-view">
+      <appearances>
+        <appearance entity="component" at="760, 440"/>
+      </appearances>
+      <hooks>
+        <hook on="component" dive="function-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="function-view">
+      <appearances>
+        <appearance entity="function" at="760, 440"/>
+      </appearances>
+    </canvas>
+  </views>
+</lcl>
+```
+
+```text
+error LCL-V026 at 43:36: This dive is the fourth of a chain, `system-view` to `service-view` to `module-view` to `component-view` to `function-view`, and a chain goes at most 3 dives down: a viewer that deep has lost the overview. Dive into `function-view` from a view higher up, or show it beside with `view`.
+```
+
+**What to do.** Dive into the deepest view from a view higher up, or show it beside its parent with `view`.
+
 ## Didactic: `LCL-D`
 
 The didactic pass checks what a story teaches, without a model: that each objective is
@@ -4169,8 +5157,14 @@ the layout, so giving boxes `at` helps only when every box has one: then nothing
 | Date | What changed |
 |---|---|
 | 2026-12-14 | The example of `LCL-S006` lists the shape `diamond`; a `points` of one point is `LCL-S006` too (fixture 122). |
+| 2026-12-14 | `LCL-V023` names the drill-downs of a BPMN view and is given in a document with no hook; `LCL-R085` and `LCL-V026` cover drill-downs ([design 30](../architecture/designs/30-drawings-with-hooks.md), decision 12). |
 | 2026-12-13 | `LCL-S017` names `line`, `head` and `tail` too, the keys of the style of a line. |
 | 2026-12-13 | `LCL-V016` takes the kind `capture` and the class `observed`; `LCL-R003` and `LCL-R004` check the picture of a capture; `LCL-S006` says when a list is empty ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
+| 2026-12-13 | `LCL-R090` to `LCL-R093` and `LCL-V023` to `LCL-V026`, for the hooks of a view and `open` and `close`, with fixtures 135 and 136 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
+| 2026-12-13 | `LCL-R094` to `LCL-R096`, for the pictures of hooks, with fixture 138; `LCL-R092` also refuses a picture with no caption. |
+| 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089` cover views drawn from a BPMN file, with fixtures 130 to 133 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
+| 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089` cover views drawn from an Excalidraw file, with fixtures 126 to 129 ([design 30](../architecture/designs/30-drawings-with-hooks.md)). |
+| 2026-12-13 | `LCL-R080` to `LCL-R085` and `LCL-R087` to `LCL-R089`, for views drawn from a Draw.io file ([design 30](../architecture/designs/30-drawings-with-hooks.md)); a bundle holds `.drawio` files, which the message of `LCL-R027` names. |
 | 2026-12-13 | The examples of `LCL-S004` and `LCL-S009`, which quote fixtures 21 and 23, are in XML, as the fixtures are now written; the fixtures linked from every entry are in XML but those whose error is one of YAML ([the note](../verification/2026-12-13-the-fixtures-in-xml.md)). |
 | 2026-12-13 | The examples of `LCL-S040`, `LCL-R070`, `LCL-R071` and `LCL-V020` to `LCL-V022` are in XML, and a diagnostic of an expression in XML points at its part; `LCL-R070` says where to declare a signal in the document's spelling; `LCL-S015` is given only in YAML. |
 | 2026-12-12 | `LCL-R061` calls a logo of `lonely-chart/logos`, whose owner is not recorded, "the mark of a product" ([decision record 44](../architecture/decisions/0044-the-logos-of-products-are-held-as-trademarks-outside-the-projects-licenses.md)). |

@@ -123,9 +123,17 @@ export type Step1 =
   | {
       action: "transition";
       /**
+       * For a dive or a rise, the region of the hook, `[x, y, width, height]` in scene
+       * units of the view the dive starts from and the rise returns to.
+       *
+       * @minItems 4
+       * @maxItems 4
+       */
+      anchor?: [number, number, number, number] | null;
+      /**
        * How the change is drawn.
        */
-      effect: "morph" | "crossfade" | "zoom" | "cut";
+      effect: "morph" | "crossfade" | "zoom" | "cut" | "dive" | "rise";
       /**
        * The view before, when it is known when compiling.
        */
@@ -139,6 +147,28 @@ export type Step1 =
        * The view after.
        */
       to: string;
+    }
+  | {
+      action: "open-hook";
+      /**
+       * The hook.
+       */
+      hook: string;
+      /**
+       * The view the hook belongs to.
+       */
+      view: string;
+    }
+  | {
+      action: "close-hook";
+      /**
+       * The hook.
+       */
+      hook: string;
+      /**
+       * The view the hook belongs to.
+       */
+      view: string;
     }
   | {
       action: "set-state";
@@ -191,7 +221,7 @@ export type Easing = "linear" | "ease-in" | "ease-out" | "ease-in-out";
  * This interface was referenced by `Plan`'s JSON-Schema
  * via the `definition` "Effect".
  */
-export type Effect = "morph" | "crossfade" | "zoom" | "cut";
+export type Effect = "morph" | "crossfade" | "zoom" | "cut" | "dive" | "rise";
 /**
  * What a record of evidence points at.
  *
@@ -199,6 +229,13 @@ export type Effect = "morph" | "crossfade" | "zoom" | "cut";
  * via the `definition` "EvidenceKind".
  */
 export type EvidenceKind = "source" | "interface" | "test" | "document" | "capture";
+/**
+ * How a hook opens its view.
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "HookKind".
+ */
+export type HookKind = "image" | "view" | "dive";
 
 /**
  * The compiled plan of a Lonely Chart Language document: the scene description and the execution plan.
@@ -214,6 +251,11 @@ export interface Plan {
    * The records of evidence that entities and relations cite, in the order written.
    */
   evidence: Evidence[];
+  /**
+   * The images the hooks show, each once, by path: what each is, never its bytes; absent
+   * when none does (design 30, decision 18).
+   */
+  images?: Image[];
   model: Model;
   /**
    * The version of the form of the plan.
@@ -488,6 +530,31 @@ export interface Evidence {
    * The names of a test, from the outermost group to the test.
    */
   test?: string[] | null;
+}
+/**
+ * An image a hook shows: its path in the package, its type and its size in pixels, read
+ * from its header by the compiler (design 30, decision 17).
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Image".
+ */
+export interface Image {
+  /**
+   * Its height, in pixels.
+   */
+  height: number;
+  /**
+   * The path of the file, relative to the document's folder, as the hook writes it.
+   */
+  path: string;
+  /**
+   * Its type: `image/png`, `image/jpeg` or `image/webp`.
+   */
+  type: string;
+  /**
+   * Its width, in pixels.
+   */
+  width: number;
 }
 /**
  * The entities, relations and components that the views show.
@@ -796,7 +863,7 @@ export interface Reduced {
   /**
    * [`Effect::Cut`] or [`Effect::Crossfade`].
    */
-  effect: "morph" | "crossfade" | "zoom" | "cut";
+  effect: "morph" | "crossfade" | "zoom" | "cut" | "dive" | "rise";
   /**
    * The entities to highlight in the new view.
    */
@@ -815,6 +882,11 @@ export interface View {
    * links, each either an appearance the document wrote or a part of the backdrop.
    */
   appearances: Appearance[];
+  /**
+   * The hooks of the view, in the order written (design 30, decision 11): what `open`
+   * opens on it. Absent when it has none.
+   */
+  hooks?: Hook[];
   /**
    * The identifier of the view.
    */
@@ -862,8 +934,8 @@ export interface Appearance {
    */
   name: string;
   /**
-   * The part of a Mermaid file it draws (design 23). Absent for every appearance of a
-   * canvas or an image view.
+   * The part of a Mermaid file or of a drawing it draws (designs 23 and 30). Absent for
+   * every appearance of a canvas or an image view.
    */
   part?: DiagramPart | null;
   /**
@@ -893,17 +965,18 @@ export interface Appearance {
   route?: [number, number][] | null;
 }
 /**
- * The part of a Mermaid file an appearance draws (design 23): what it is, its address in
- * the file, and how it is drawn. Its place is in [`Appearance::placed`] for a box, and in
- * [`Appearance::route`] for a link.
+ * The part of a Mermaid file or of a drawing an appearance draws (designs 23 and 30): what
+ * it is, its address in the file, and how it is drawn. Its place is in
+ * [`Appearance::placed`] for a box, and in [`Appearance::route`] for a link.
  *
  * This interface was referenced by `Plan`'s JSON-Schema
  * via the `definition` "DiagramPart".
  */
 export interface DiagramPart {
   /**
-   * Its address in the file: the name of a node or a participant, `from>to` or
-   * `from>to#n` for an edge or a message, `note-n` for the n-th note.
+   * Its address in the file: in a Mermaid file the name of a node or a participant,
+   * `from>to` or `from>to#n` for an edge or a message, `note-n` for the n-th note; in a
+   * drawing the identifier its file gives it.
    */
   address: string;
   /**
@@ -913,7 +986,14 @@ export interface DiagramPart {
    */
   backdrop: boolean;
   /**
-   * For a link, what its end is drawn with: `arrow`, `open`, `cross` or `none`.
+   * For a box whose notation gives its outline a meaning, as BPMN does: `thin`, `thick`,
+   * `double`, `dashed`, `dotted` or `dashed-double`; absent for the theme's outline.
+   */
+  border?: string | null;
+  /**
+   * For a link, what its last end is drawn with: `arrow`, `open`, `triangle`,
+   * `hollow-triangle`, `diamond`, `hollow-diamond`, `circle`, `hollow-circle`, `bar`,
+   * `slash`, `cross` or `none`.
    */
   head?: string | null;
   /**
@@ -928,22 +1008,49 @@ export interface DiagramPart {
    */
   kind: string;
   /**
+   * For a link of a drawing whose label stands along it, or a BPMN event, gateway or data
+   * whose label stands under it, the box of its label.
+   */
+  label?: Placed | null;
+  /**
    * For a participant, the length of its lifeline under its box, in scene units.
    */
   lifeline?: number | null;
   /**
-   * For a link, how its line is drawn: `solid`, `dashed` or `thick`.
+   * For a link, how its line is drawn: `solid`, `dashed`, `dotted` or `thick`.
    */
   line?: string | null;
   /**
-   * The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond` or `note`.
+   * The markers of BPMN the part carries, in the order they are drawn, such as
+   * `message-catch`, `exclusive`, `user-task` or `collapsed`; absent when it has none.
+   */
+  markers?: string[];
+  /**
+   * The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond`, `note`, `text`,
+   * `frame`, `cylinder`, `circle`, `page` or `bracket`.
    */
   shape?: string | null;
+  /**
+   * The tags the drawing gives the part, in lowercase (design 30, decision 8); absent
+   * when it has none.
+   */
+  tags?: string[];
+  /**
+   * For a link of a drawing, what its first end is drawn with, in the words of `head`;
+   * absent when it is drawn with nothing.
+   */
+  tail?: string | null;
   /**
    * The text it shows: its label in the file, cleaned, otherwise its name. Absent for a
    * link with no label.
    */
   text?: string | null;
+  /**
+   * For a frame of a BPMN view, where it writes its title: `left`, along its left side, as
+   * a pool or a lane, or `top`, as an expanded subprocess or a group, at the size of the
+   * diagram's other labels. Absent for a frame of another drawing, titled at its top.
+   */
+  title?: string | null;
 }
 /**
  * The place and the size automatic layout gave a box (design 8), in scene units.
@@ -966,6 +1073,48 @@ export interface Placed {
    * @maxItems 2
    */
   size: [number, number];
+}
+/**
+ * A hook of a view: a region of it that opens another view, beside it in a callout or by a
+ * dive into it (design 30, decisions 11 and 14).
+ *
+ * This interface was referenced by `Plan`'s JSON-Schema
+ * via the `definition` "Hook".
+ */
+export interface Hook {
+  /**
+   * For a hook of kind `image` or `view`, where its callout stands, `[x, y, width, height]`
+   * in scene units of its view, at the proportions of the image or the view it shows
+   * (design 30, decision 15).
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  callout?: [number, number, number, number] | null;
+  /**
+   * The words written over the callout, if any.
+   */
+  caption?: string | null;
+  /**
+   * Its name, which `open` writes: its `id`, or the tag, part or appearance it hangs on.
+   */
+  id: string;
+  /**
+   * How it opens its view.
+   */
+  kind: "image" | "view" | "dive";
+  /**
+   * The region it hangs on, `[x, y, width, height]` in scene units of its view: the
+   * smallest rectangle that holds every part it names.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  region: [number, number, number, number];
+  /**
+   * The view it opens, or for a hook of kind `image` the path of the image it shows.
+   */
+  target: string;
 }
 /**
  * What the document is: its identifier, its title and its language.
@@ -1056,7 +1205,7 @@ export interface Reduced1 {
   /**
    * [`Effect::Cut`] or [`Effect::Crossfade`].
    */
-  effect: "morph" | "crossfade" | "zoom" | "cut";
+  effect: "morph" | "crossfade" | "zoom" | "cut" | "dive" | "rise";
   /**
    * The entities to highlight in the new view.
    */

@@ -480,6 +480,82 @@ fn build_html_writes_the_offline_file_beside_the_plan() {
     assert_eq!(std::fs::read_to_string(&page).unwrap(), html);
 }
 
+/// The text of the element `id` of a page, as written.
+fn element_of<'a>(html: &'a str, id: &str) -> &'a str {
+    let start = html
+        .find(&format!(r#"<script id="{id}" type="application/json">"#))
+        .expect("the element");
+    let from = start + html[start..].find('>').unwrap() + 1;
+    &html[from..from + html[from..].find("</script>").unwrap()]
+}
+
+#[test]
+fn an_offline_file_carries_each_image_of_its_hooks_without_its_metadata() {
+    let folder = copy_fixture("valid/137-hook-opens-an-image", "image-hooks-offline");
+    // The receipt is replaced by a JPEG that carries a location in its EXIF.
+    std::fs::copy(
+        root().join("tests/fixtures/invalid/138-image-refused-or-cleaned/screens/located.jpg"),
+        folder.join("screens/receipt.jpg"),
+    )
+    .unwrap();
+    assert!(
+        std::fs::read(folder.join("screens/receipt.jpg"))
+            .unwrap()
+            .windows(4)
+            .any(|window| window == b"Exif")
+    );
+    let file = folder.join("document.lcl.xml");
+    let file = file.to_str().unwrap();
+    for (flags, element) in [
+        (&["build", "--html", "--play-only", file][..], "lc-images"),
+        (&["build", "--html", file][..], "lc-edit"),
+    ] {
+        let output = run(flags);
+        assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+        assert!(stdout(&output).contains("warning[LCL-R095]"));
+        let html = std::fs::read_to_string(folder.join("document.html")).unwrap();
+        let json: serde_json::Value = serde_json::from_str(element_of(&html, element)).unwrap();
+        let images = if element == "lc-edit" {
+            &json["texts"]
+        } else {
+            &json
+        };
+        for (path, kind) in [
+            ("screens/refund-form.png", "image/png"),
+            ("screens/receipt.jpg", "image/jpeg"),
+            ("screens/ledger.webp", "image/webp"),
+        ] {
+            let address = images[path].as_str().expect(path);
+            assert!(
+                address.starts_with(&format!("data:{kind};base64,")),
+                "{address:.40}"
+            );
+        }
+        // The copy of the receipt in the page is the picture without its EXIF.
+        let receipt = images["screens/receipt.jpg"].as_str().unwrap();
+        let bytes = decode(receipt.split_once(',').unwrap().1);
+        assert_eq!(&bytes[..3], [0xFF, 0xD8, 0xFF]);
+        assert!(!bytes.windows(4).any(|window| window == b"Exif"));
+    }
+}
+
+/// The bytes of a text in base 64 with padding.
+fn decode(text: &str) -> Vec<u8> {
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut bytes = Vec::new();
+    let (mut bits, mut count) = (0u32, 0);
+    for character in text.bytes().filter(|&c| c != b'=') {
+        let value = ALPHABET.iter().position(|&a| a == character).unwrap();
+        bits = (bits << 6) | u32::try_from(value).unwrap();
+        count += 6;
+        if count >= 8 {
+            count -= 8;
+            bytes.push(u8::try_from((bits >> count) & 0xFF).unwrap());
+        }
+    }
+    bytes
+}
+
 #[test]
 fn build_html_play_only_writes_a_file_without_the_text_or_the_compiler() {
     let file = scratch(

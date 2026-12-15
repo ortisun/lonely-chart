@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { beforeAll, describe, expect, inject, test } from "vitest";
 
@@ -9,6 +11,9 @@ import { folderSets } from "../src/folder.ts";
 
 let compiler: Compiler;
 
+/** The folder of the repository, from which a fixture's path is written. */
+const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
+
 beforeAll(async () => {
   compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });
 });
@@ -16,9 +21,9 @@ beforeAll(async () => {
 describe("the compiler in WebAssembly", () => {
   test("gives the native answer on every fixture and on the OSI Model", () => {
     const documents = inject("documents");
-    // The 102 fixtures, most in XML and 13 in YAML, the twin of XML of fixture 2, and the OSI
+    // The 122 fixtures, most in XML and 13 in YAML, the twin of XML of fixture 2, and the OSI
     // Model.
-    expect(documents).toHaveLength(104);
+    expect(documents).toHaveLength(124);
     for (const document of documents) {
       const compiled = compiler.compile(document.source, document.files, document.texts);
       expect(compiled, document.path).toStrictEqual(JSON.parse(document.native.compile));
@@ -67,6 +72,33 @@ describe("the compiler in WebAssembly", () => {
     const unread = compiler.compile(fixture.source, fixture.files);
     expect(unread.diagnostics.map((diagnostic) => [diagnostic.code, diagnostic.severity])).toEqual([["LCL-R042", "warning"]]);
     expect(unread.plan).not.toBeNull();
+  });
+
+  test("shows a hook's picture from the data: address the page gives, as the command line does", () => {
+    const fixture = inject("documents").find((document) => document.path.includes("137-hook-opens-an-image"));
+    if (!fixture) throw new Error("no fixture 137");
+    // Without the bytes, the compiler warns for each picture, and the plan lists none.
+    const unread = compiler.compile(fixture.source, fixture.files, fixture.texts);
+    expect(unread.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["LCL-R096", "LCL-R096", "LCL-R096"]);
+    expect(unread.plan?.images ?? []).toEqual([]);
+    // With them, as the offline file gives them: the plan of `lonely-chart build`.
+    const folder = join(fixture.path, "..");
+    const pictures: Record<string, string> = {};
+    for (const [path, type] of [["screens/refund-form.png", "image/png"], ["screens/receipt.jpg", "image/jpeg"], ["screens/ledger.webp", "image/webp"]] as const) {
+      pictures[path] = `data:${type};base64,${readFileSync(join(repositoryRoot, folder, path)).toString("base64")}`;
+    }
+    const read = compiler.compile(fixture.source, fixture.files, { ...fixture.texts, ...pictures });
+    expect(read.diagnostics).toEqual([]);
+    expect(read.plan?.images).toEqual([
+      { path: "screens/ledger.webp", type: "image/webp", width: 720, height: 400 },
+      { path: "screens/receipt.jpg", type: "image/jpeg", width: 560, height: 420 },
+      { path: "screens/refund-form.png", type: "image/png", width: 800, height: 520 },
+    ]);
+    const form = read.plan?.views[0]?.hooks?.find((hook) => hook.id === "the-form");
+    expect(form?.callout).toEqual([920, 193, 960, 624]);
+    // An address that is not base 64 is refused as unreadable.
+    const broken = compiler.compile(fixture.source, fixture.files, { ...fixture.texts, ...pictures, "screens/ledger.webp": "data:image/webp;base64,@@@" });
+    expect(broken.diagnostics.map((diagnostic) => diagnostic.message)).toEqual(["The image `screens/ledger.webp` cannot be read: its address is not base 64 of RFC 4648."]);
   });
 
   test("formats a document, or gives the errors that prevent it", () => {

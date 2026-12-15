@@ -197,6 +197,49 @@ describe("the PDF export", () => {
     expect(file).toMatch(/ rg\n[^Q]*f\nQ/);
   });
 
+  test("draws a store, a dotted line and the tips at both ends of a line of a drawing", () => {
+    const nodes = [
+      box("ledger", "Ledger", { shape: "cylinder", x: 600, width: 200, height: 240 }),
+      box("records", "records", {
+        shape: "connector",
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        points: [
+          [200, 300],
+          [600, 300],
+        ],
+        line: "dotted",
+        head: "hollow-diamond",
+        tail: "circle",
+      }),
+    ];
+    const svg = exportSvg(frame(nodes), theme, { title: "Draw.io", description: "" });
+    const file = text(pdfFromSvg(svg, { title: "Draw.io", producer: "test" }));
+    // The store's curves, the hollow diamond filled and outlined (B), and the filled circle at the start (f).
+    expect(file).toMatch(/ c\n/);
+    expect(file).toMatch(/ RG\n[^Q]*B\nQ/);
+    expect(file.match(/ rg\n[^Q]*f\nQ/g)?.length).toBeGreaterThanOrEqual(1);
+  });
+
+  test("draws the notation of BPMN: an event's circles and marker, and a pool's title turned upright", () => {
+    const nodes = [
+      box("pool", "Shop", { shape: "frame", width: 900, height: 400, titled: true, titleSide: "left" }),
+      box("timer", "2 days", { shape: "circle", x: 200, y: 100, width: 72, height: 72, border: "dashed-double", markers: ["timer-catch"], labelAt: [236, 200] }),
+      box("end", "Closed", { shape: "circle", x: 400, y: 100, width: 72, height: 72, border: "thick", markers: ["message-throw"] }),
+      box("check", "Check", { shape: "rounded", x: 600, y: 80, width: 200, height: 160, rounding: 0.125, markers: ["user-task", "collapsed"], wrap: true }),
+    ];
+    const svg = exportSvg(frame(nodes), theme, { title: "BPMN", description: "" });
+    const file = text(pdfFromSvg(svg, { title: "BPMN", producer: "test" }));
+    // The circles are curves, the inner one dashed; the thrown envelope is filled (f).
+    expect(file).toMatch(/ c h/);
+    expect(file).toMatch(/\[10 6\] 0 d/);
+    expect(file.match(/ rg\n[^Q]*f\nQ/g)?.length).toBeGreaterThanOrEqual(1);
+    // The pool's title is turned a quarter, so its matrix holds a sine of 1.
+    expect(file).toMatch(/0 -1 1 0 /);
+  });
+
   test("is the same file each time", () => {
     const make = () => text(pdfFromSvg(exportSvg(osiFrame(), theme, words), { title: words.title, producer: "test" }));
     expect(make()).toBe(make());
@@ -233,6 +276,24 @@ describe("the PDF export", () => {
     const turned = parseTransform("translate(100 100) rotate(90 50 25)");
     expect(turned.map((value) => Math.round(value * 1000) / 1000)).toEqual([0, 1, -1, 0, 175, 75]);
     expect(() => parseTransform("skewX(30)")).toThrow(/skewX/);
+  });
+
+  test("draws an open callout: the view it shows placed by its own matrix, the region's outline and the caption", () => {
+    const index = new PlanIndex(JSON.parse(inject("plans")["hooks"] as string) as Plan);
+    const open = frameAt(index, { story: "main", path: ["the-request", "the-policy"], timeMs: 1300 });
+    const svg = exportSvg(open, theme, { title: "A refund", description: "" });
+    // A box of the policy: placed at a scale of 0.375 from the corner of the callout, then at
+    // its own place in the policy.
+    const transforms = [...svg.querySelectorAll("g")].map((group) => group.getAttribute("transform"));
+    expect(transforms).toContain("matrix(0.375 0 0 0.375 720 610) translate(160 400)");
+    expect(transforms).toContain("matrix(0.375 0 0 0.375 720 610) translate(1060 400)");
+    expect(svg.textContent).toContain("The refund policy");
+    const file = text(pdfFromSvg(svg, { title: "A refund", producer: "test" }));
+    // The two transforms of the box as one matrix: 720 + 0.375 × 160 and 610 + 0.375 × 400.
+    expect(file).toContain("0.375 0 0 0.375 780 760 cm");
+    // The caption, written in the hexadecimal of its bytes.
+    const caption = [..."The refund policy"].map((letter) => letter.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+    expect(file.toLowerCase()).toContain(`<${caption}> tj`);
   });
 
   test("carries Adobe's notice of the metrics", () => {

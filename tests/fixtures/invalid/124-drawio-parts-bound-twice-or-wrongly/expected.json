@@ -1,0 +1,182 @@
+{
+  "summary": "Appearances of a Draw.io view that bind its parts wrongly: a tag of two parts, an id two cells share, an entity on a line, a relation on a box, a part bound twice, a relation whose ends differ, both part and tag, neither, and no name",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-R083",
+      "severity": "warning",
+      "message": "Line 28 of `drawings/checkout.drawio`: two cells have the `id` `routes`, so a document cannot name either.",
+      "span": {
+        "start": {
+          "line": 23,
+          "column": 35
+        },
+        "end": {
+          "line": 23,
+          "column": 59
+        },
+        "text": "drawings/checkout.drawio"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "The tag `money` marks 2 parts of `drawings/checkout.drawio`, `payments` and `ledger-db`, and an appearance draws one. Name one of them with `part`, or tag one shape alone.",
+      "span": {
+        "start": {
+          "line": 29,
+          "column": 37
+        },
+        "end": {
+          "line": 29,
+          "column": 42
+        },
+        "text": "money"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "Two parts of `drawings/checkout.drawio` have the identifier `routes`, so it does not say which one this appearance draws. Give one of them another identifier in the drawing's tool, or a tag.",
+      "span": {
+        "start": {
+          "line": 31,
+          "column": 38
+        },
+        "end": {
+          "line": 31,
+          "column": 44
+        },
+        "text": "routes"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "An entity is drawn by a box, and `calls` is a line of `drawings/checkout.drawio`: name a box, or write `relation` in place of `entity`.",
+      "span": {
+        "start": {
+          "line": 34,
+          "column": 44
+        },
+        "end": {
+          "line": 34,
+          "column": 49
+        },
+        "text": "calls"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "A relation is drawn by a line, and `ledger-db` is a box of `drawings/checkout.drawio`: name a line that joins the boxes of its entities.",
+      "span": {
+        "start": {
+          "line": 35,
+          "column": 43
+        },
+        "end": {
+          "line": 35,
+          "column": 52
+        },
+        "text": "ledger-db"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "The part `gateway` of `drawings/checkout.drawio` is drawn by another appearance already: one part is drawn once.",
+      "span": {
+        "start": {
+          "line": 37,
+          "column": 45
+        },
+        "end": {
+          "line": 37,
+          "column": 52
+        },
+        "text": "gateway"
+      },
+      "related": [
+        {
+          "message": "It is drawn here first.",
+          "span": {
+            "start": {
+              "line": 25,
+              "column": 44
+            },
+            "end": {
+              "line": 25,
+              "column": 51
+            },
+            "text": "gateway"
+          }
+        }
+      ]
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "The line `calls` joins `shopper` (the entity `shopper`) and `gateway` (the entity `gateway`), but the relation `records` goes from `payments` to `ledger`: bind the two boxes to `payments` and `ledger`, or draw another relation.",
+      "span": {
+        "start": {
+          "line": 39,
+          "column": 46
+        },
+        "end": {
+          "line": 39,
+          "column": 51
+        },
+        "text": "calls"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "This appearance names a part both by `part` and by `tag`: write one of them.",
+      "span": {
+        "start": {
+          "line": 41,
+          "column": 52
+        },
+        "end": {
+          "line": 41,
+          "column": 60
+        },
+        "text": "payments"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "This appearance names no part of `drawings/checkout.drawio`: give it `part`, the identifier of a part in the file, or `tag`, a tag written on a part in the drawing's tool.",
+      "span": {
+        "start": {
+          "line": 42,
+          "column": 9
+        },
+        "end": {
+          "line": 42,
+          "column": 35
+        },
+        "text": "<appearance id=\"neither\"/>"
+      }
+    },
+    {
+      "code": "LCL-R089",
+      "severity": "error",
+      "message": "This appearance of `records` has no name, so no action can reach it: give it `entity`, `relation` or `id`.",
+      "span": {
+        "start": {
+          "line": 43,
+          "column": 9
+        },
+        "end": {
+          "line": 43,
+          "column": 37
+        },
+        "text": "<appearance part=\"records\"/>"
+      }
+    }
+  ]
+}

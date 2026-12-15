@@ -168,7 +168,7 @@ pub const TEXT_ALIGNS: &[&str] = &["left", "center", "right"];
 /// of an asset.
 pub const VERTICAL_ALIGNS: &[&str] = &["top", "middle", "bottom"];
 pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
-pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "image"];
+pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "drawio", "excalidraw", "bpmn", "image"];
 /// The kinds of evidence (decision record 32).
 pub const EVIDENCE_KINDS: &[&str] = &["source", "interface", "test", "document", "capture"];
 /// How strong a claim is (decision record 32); which classes fit which kind is a rule of the
@@ -439,6 +439,7 @@ pub static CANVAS: ObjectSchema = ObjectSchema {
         optional("background", Type::Color).basic(),
         optional("layout", Type::Choice(LAYOUT_DIRECTIONS)),
         optional("appearances", Type::List(&Type::Object(&CANVAS_APPEARANCE))),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
     ],
 };
 
@@ -504,6 +505,7 @@ pub static MERMAID: ObjectSchema = ObjectSchema {
             "appearances",
             Type::List(&Type::Object(&MERMAID_APPEARANCE)),
         ),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
     ],
 };
 
@@ -521,6 +523,80 @@ pub static MERMAID_APPEARANCE: ObjectSchema = ObjectSchema {
     ],
 };
 
+/// A view drawn from a Draw.io file (design 30): `source` names the file, `page` one of its
+/// pages by its name or its `id`, the first page when it writes none.
+pub static DRAWIO: ObjectSchema = ObjectSchema {
+    name: "view",
+    fields: &[
+        required("id", Type::Identifier),
+        required("kind", Type::Choice(VIEW_KINDS)),
+        required("source", Type::Path),
+        optional("page", Type::Text),
+        optional("appearances", Type::List(&Type::Object(&DRAWN_APPEARANCE))),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
+    ],
+};
+
+/// A view drawn from an Excalidraw file (design 30): `source` names the file, whose one
+/// canvas it draws.
+pub static EXCALIDRAW: ObjectSchema = ObjectSchema {
+    name: "view",
+    fields: &[
+        required("id", Type::Identifier),
+        required("kind", Type::Choice(VIEW_KINDS)),
+        required("source", Type::Path),
+        optional("appearances", Type::List(&Type::Object(&DRAWN_APPEARANCE))),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
+    ],
+};
+
+/// A view drawn from a BPMN 2.0 file (design 30): `source` names the file, and `diagram` one
+/// of its diagrams by the `id` of its `BPMNDiagram` or of the element its plane draws, the
+/// first by default.
+pub static BPMN: ObjectSchema = ObjectSchema {
+    name: "view",
+    fields: &[
+        required("id", Type::Identifier),
+        required("kind", Type::Choice(VIEW_KINDS)),
+        required("source", Type::Path),
+        optional("diagram", Type::Text),
+        optional("appearances", Type::List(&Type::Object(&DRAWN_APPEARANCE))),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
+    ],
+};
+
+/// An appearance of a view drawn from a drawing binds one part of its file (design 30,
+/// decision 10): `part` names it by the file's own identifier, `tag` by a tag written in the
+/// drawing's tool. `id` names a part that shows no entity or relation.
+pub static DRAWN_APPEARANCE: ObjectSchema = ObjectSchema {
+    name: "appearance",
+    fields: &[
+        optional("entity", Type::Reference),
+        optional("relation", Type::Reference),
+        optional("id", Type::Identifier),
+        optional("part", Type::Text),
+        optional("tag", Type::Identifier),
+    ],
+};
+
+/// A hook of a view (design 30, decision 11): what it hangs on, `tag` or `part` of a drawn
+/// view or `on`, the name of an appearance of any view, and what it opens, `view`, another
+/// view drawn whole in a callout beside it, or `dive`, another view entered by a zoom into it.
+/// `id` names it for `open`, its `tag`, `part` or `on` when absent.
+pub static HOOK: ObjectSchema = ObjectSchema {
+    name: "hook",
+    fields: &[
+        optional("id", Type::Text),
+        optional("tag", Type::Identifier),
+        optional("part", Type::Text),
+        optional("on", Type::Identifier),
+        optional("view", Type::Reference),
+        optional("dive", Type::Reference),
+        optional("image", Type::Path),
+        optional("caption", Type::Text),
+    ],
+};
+
 pub static IMAGE: ObjectSchema = ObjectSchema {
     name: "view",
     fields: &[
@@ -528,6 +604,7 @@ pub static IMAGE: ObjectSchema = ObjectSchema {
         required("kind", Type::Choice(VIEW_KINDS)),
         required("source", Type::Path),
         optional("appearances", Type::List(&Type::Object(&IMAGE_APPEARANCE))),
+        optional("hooks", Type::List(&Type::Object(&HOOK))),
     ],
 };
 
@@ -677,6 +754,23 @@ pub static ACTIONS: &[ActionSchema] = &[
         ],
     ),
     action(
+        "open",
+        Some("hook"),
+        &[
+            required("hook", Type::Text),
+            optional("duration", Type::Duration),
+            optional("easing", Type::Choice(EASINGS)),
+        ],
+    ),
+    action(
+        "close",
+        None,
+        &[
+            optional("duration", Type::Duration),
+            optional("easing", Type::Choice(EASINGS)),
+        ],
+    ),
+    action(
         "set-state",
         None,
         &[
@@ -727,6 +821,9 @@ pub fn view_schema(kind: &str) -> Option<&'static ObjectSchema> {
     match kind {
         "canvas" => Some(&CANVAS),
         "mermaid" => Some(&MERMAID),
+        "drawio" => Some(&DRAWIO),
+        "excalidraw" => Some(&EXCALIDRAW),
+        "bpmn" => Some(&BPMN),
         "image" => Some(&IMAGE),
         _ => None,
     }

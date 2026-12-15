@@ -1,0 +1,295 @@
+{
+  "views": [
+    {
+      "appearances": [
+        {
+          "draws": "entity developer",
+          "name": "developer",
+          "part": {
+            "address": "developer",
+            "kind": "node",
+            "shape": "ellipse",
+            "tags": [
+              "developer"
+            ],
+            "text": "Developer"
+          }
+        },
+        {
+          "draws": "entity repository",
+          "name": "repository",
+          "part": {
+            "address": "repository",
+            "kind": "node",
+            "shape": "rounded",
+            "tags": [
+              "repository"
+            ],
+            "text": "Repository"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~ci",
+          "part": {
+            "address": "ci",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "frame",
+            "text": "Continuous integration"
+          }
+        },
+        {
+          "draws": "entity build",
+          "name": "build",
+          "part": {
+            "address": "build",
+            "kind": "node",
+            "shape": "rectangle",
+            "tags": [
+              "build"
+            ],
+            "text": "Build the image"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "tests",
+          "part": {
+            "address": "tests",
+            "kind": "node",
+            "shape": "diamond",
+            "tags": [
+              "tests"
+            ],
+            "text": "Tests pass?"
+          }
+        },
+        {
+          "draws": "entity registry",
+          "name": "registry",
+          "part": {
+            "address": "registry",
+            "kind": "node",
+            "shape": "cylinder",
+            "tags": [
+              "registry"
+            ],
+            "text": "Image registry"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~cd",
+          "part": {
+            "address": "cd",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "frame",
+            "text": "Delivery"
+          }
+        },
+        {
+          "draws": "entity staging",
+          "name": "staging",
+          "part": {
+            "address": "staging",
+            "kind": "node",
+            "shape": "rounded",
+            "tags": [
+              "staging"
+            ],
+            "text": "Staging"
+          }
+        },
+        {
+          "draws": "entity production",
+          "name": "production",
+          "part": {
+            "address": "production",
+            "kind": "node",
+            "shape": "rounded",
+            "tags": [
+              "production"
+            ],
+            "text": "Production"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~rule",
+          "part": {
+            "address": "rule",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "note",
+            "text": "Only a green build\nis shipped."
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~version",
+          "part": {
+            "address": "version",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "text",
+            "text": "Release 2.4"
+          }
+        },
+        {
+          "draws": "entity metrics",
+          "name": "metrics",
+          "part": {
+            "address": "metrics",
+            "kind": "node",
+            "shape": "rectangle",
+            "tags": [
+              "metrics"
+            ],
+            "text": "Metrics"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~logs",
+          "part": {
+            "address": "logs",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "rectangle",
+            "tags": [
+              "logs"
+            ],
+            "text": "Logs"
+          }
+        },
+        {
+          "draws": "relation pushes",
+          "name": "pushes",
+          "part": {
+            "address": "push",
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid",
+            "text": "push"
+          }
+        },
+        {
+          "draws": "relation triggers",
+          "name": "triggers",
+          "part": {
+            "address": "trigger",
+            "head": "triangle",
+            "kind": "edge",
+            "line": "solid",
+            "text": "trigger"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~check",
+          "part": {
+            "address": "check",
+            "backdrop": true,
+            "head": "open",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "published",
+          "part": {
+            "address": "publish",
+            "head": "hollow-triangle",
+            "kind": "edge",
+            "line": "solid",
+            "text": "yes"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "rejected",
+          "part": {
+            "address": "reject",
+            "head": "cross",
+            "kind": "edge",
+            "line": "dashed",
+            "text": "no"
+          }
+        },
+        {
+          "draws": "relation deploys",
+          "name": "deploys",
+          "part": {
+            "address": "deploy",
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "relation promotes",
+          "name": "promotes",
+          "part": {
+            "address": "promote",
+            "head": "arrow",
+            "kind": "edge",
+            "line": "thick",
+            "text": "promote"
+          }
+        },
+        {
+          "draws": "relation observes",
+          "name": "observes",
+          "part": {
+            "address": "observe",
+            "head": "hollow-diamond",
+            "kind": "edge",
+            "line": "dotted",
+            "tail": "circle"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~record",
+          "part": {
+            "address": "record",
+            "backdrop": true,
+            "head": "diamond",
+            "kind": "edge",
+            "line": "solid",
+            "tail": "bar"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~correlate",
+          "part": {
+            "address": "correlate",
+            "backdrop": true,
+            "head": "hollow-circle",
+            "kind": "edge",
+            "line": "solid",
+            "tail": "hollow-circle"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~remark",
+          "part": {
+            "address": "remark",
+            "backdrop": true,
+            "head": "none",
+            "kind": "edge",
+            "line": "dashed"
+          }
+        }
+      ],
+      "id": "pipeline",
+      "kind": "drawio",
+      "source": "diagrams/pipeline.drawio"
+    }
+  ]
+}

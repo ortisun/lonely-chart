@@ -100,9 +100,151 @@ body {
 }
 
 .lc-stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   background: var(--lc-canvas);
+}
+
+/*
+ * The hook marks (design 30, decision 16): round buttons over the canvas, in screen pixels,
+ * at the top-right corner of each region. White on the focus color is 5.9:1 in the light
+ * theme, and the dark theme's text on its focus color 8.0:1; the focus color against the
+ * canvas is 5.5:1 and 7.8:1.
+ */
+.lc-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lc-marks[hidden],
+.lc-breadcrumb[hidden] {
+  display: none;
+}
+
+.lc-mark {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--lc-canvas);
+  border-radius: 50%;
+  background: var(--lc-focus);
+  color: var(--lc-on-accent);
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+}
+
+.lc-mark[hidden] {
+  display: none;
+}
+
+.lc-mark svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.lc-mark .lc-mark-glyph {
+  width: 18px;
+  height: 18px;
+}
+
+/* Opened: a tick beside the glyph, so what was explored shows by shape. */
+.lc-mark .lc-mark-tick {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border: 1px solid var(--lc-focus);
+  border-radius: 50%;
+  background: var(--lc-canvas);
+  color: var(--lc-focus);
+  stroke-width: 3;
+}
+
+/* Its callout is open: a second ring. */
+.lc-mark[aria-expanded="true"] {
+  box-shadow: 0 0 0 2px var(--lc-canvas), 0 0 0 5px var(--lc-focus);
+}
+
+.lc-mark.lc-cursor,
+.lc-mark:focus-visible {
+  outline: 3px solid var(--lc-text);
+  outline-offset: 4px;
+}
+
+/* A finger needs 44 pixels (WCAG 2.5.8, and Apple's and Google's guidance). */
+@media (pointer: coarse) {
+  .lc-mark {
+    width: 44px;
+    height: 44px;
+  }
+
+  .lc-mark .lc-mark-glyph {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* The breadcrumb of a view entered by dives, at the top-left of the stage. */
+.lc-breadcrumb {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  padding: 4px 8px;
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  background: var(--lc-panel);
+}
+
+.lc-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lc-breadcrumb li + li::before {
+  padding: 0 8px;
+  color: var(--lc-muted);
+  content: "›";
+}
+
+.lc-breadcrumb button {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--lc-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lc-breadcrumb [aria-current] {
+  padding: 4px 8px;
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .lc-breadcrumb button {
+    min-height: 44px;
+  }
 }
 
 .lc-stage svg {
@@ -586,7 +728,19 @@ button[aria-pressed="true"]:not(.lc-primary) {
 /* On a narrow screen the outline goes below the canvas (design 2, question 4). */
 @media (max-width: 800px) {
   .lc-main {
-    grid-template-columns: 1fr;
+    display: block;
+    overflow-y: auto;
+  }
+
+  /* The page scrolls, and the stage keeps most of the screen's height above the controls. */
+  .lc-stage {
+    flex: none;
+    height: 62vh;
+  }
+
+  .lc-presenting .lc-stage {
+    flex: 1;
+    height: auto;
   }
 
   .lc-side {

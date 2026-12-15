@@ -1,0 +1,477 @@
+{
+  "views": [
+    {
+      "appearances": [
+        {
+          "draws": "its own",
+          "name": "~Participant_customer",
+          "part": {
+            "address": "Participant_customer",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "rectangle",
+            "text": "Customer"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Participant_shop",
+          "part": {
+            "address": "Participant_shop",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "frame",
+            "text": "Shop",
+            "title": "left"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Lane_sales",
+          "part": {
+            "address": "Lane_sales",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "frame",
+            "text": "Sales",
+            "title": "left"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Lane_warehouse",
+          "part": {
+            "address": "Lane_warehouse",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "frame",
+            "text": "Warehouse",
+            "title": "left"
+          }
+        },
+        {
+          "draws": "entity order",
+          "name": "order",
+          "part": {
+            "address": "Start_order",
+            "border": "thin",
+            "kind": "node",
+            "markers": [
+              "message-catch"
+            ],
+            "shape": "circle",
+            "tags": [
+              "order"
+            ],
+            "text": "Order received"
+          }
+        },
+        {
+          "draws": "entity check",
+          "name": "check",
+          "part": {
+            "address": "Task_check",
+            "kind": "node",
+            "markers": [
+              "user-task"
+            ],
+            "shape": "rounded",
+            "tags": [
+              "check"
+            ],
+            "text": "Check the order"
+          }
+        },
+        {
+          "draws": "entity stock",
+          "name": "stock",
+          "part": {
+            "address": "Gateway_stock",
+            "kind": "node",
+            "markers": [
+              "exclusive"
+            ],
+            "shape": "diamond",
+            "tags": [
+              "stock"
+            ],
+            "text": "In stock?"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~End_sorry",
+          "part": {
+            "address": "End_sorry",
+            "backdrop": true,
+            "border": "thick",
+            "kind": "node",
+            "markers": [
+              "message-throw"
+            ],
+            "shape": "circle",
+            "text": "Out of stock"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Gateway_split",
+          "part": {
+            "address": "Gateway_split",
+            "backdrop": true,
+            "kind": "node",
+            "markers": [
+              "parallel"
+            ],
+            "shape": "diamond"
+          }
+        },
+        {
+          "draws": "entity payment",
+          "name": "payment",
+          "part": {
+            "address": "Task_charge",
+            "kind": "node",
+            "markers": [
+              "service-task"
+            ],
+            "shape": "rounded",
+            "tags": [
+              "payment"
+            ],
+            "text": "Charge the card"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Gateway_join",
+          "part": {
+            "address": "Gateway_join",
+            "backdrop": true,
+            "kind": "node",
+            "markers": [
+              "parallel"
+            ],
+            "shape": "diamond"
+          }
+        },
+        {
+          "draws": "entity billing",
+          "name": "billing",
+          "part": {
+            "address": "Call_bill",
+            "border": "thick",
+            "kind": "node",
+            "shape": "rounded",
+            "tags": [
+              "billing"
+            ],
+            "text": "Send the invoice"
+          }
+        },
+        {
+          "draws": "entity shipping",
+          "name": "shipping",
+          "part": {
+            "address": "Task_ship",
+            "kind": "node",
+            "markers": [
+              "send-task"
+            ],
+            "shape": "rounded",
+            "tags": [
+              "shipping"
+            ],
+            "text": "Ship the parcel"
+          }
+        },
+        {
+          "draws": "entity delivery",
+          "name": "delivery",
+          "part": {
+            "address": "End_delivered",
+            "border": "thick",
+            "kind": "node",
+            "shape": "circle",
+            "tags": [
+              "delivered"
+            ],
+            "text": "Delivered"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Note_both",
+          "part": {
+            "address": "Note_both",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "bracket",
+            "text": "Both happen at once"
+          }
+        },
+        {
+          "draws": "entity packing",
+          "name": "packing",
+          "part": {
+            "address": "Task_pack",
+            "kind": "node",
+            "markers": [
+              "manual-task"
+            ],
+            "shape": "rounded",
+            "tags": [
+              "packing"
+            ],
+            "text": "Pack the parcel"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Timer_day",
+          "part": {
+            "address": "Timer_day",
+            "backdrop": true,
+            "border": "double",
+            "kind": "node",
+            "markers": [
+              "timer-catch"
+            ],
+            "shape": "circle",
+            "text": "1 day"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~End_late",
+          "part": {
+            "address": "End_late",
+            "backdrop": true,
+            "border": "thick",
+            "kind": "node",
+            "markers": [
+              "escalation-throw"
+            ],
+            "shape": "circle",
+            "text": "Escalated"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Store_stock",
+          "part": {
+            "address": "Store_stock",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "cylinder",
+            "text": "Stock"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Data_order",
+          "part": {
+            "address": "Data_order",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "page",
+            "text": "Order"
+          }
+        },
+        {
+          "draws": "relation starts",
+          "name": "starts",
+          "part": {
+            "address": "Flow_start",
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "relation decides",
+          "name": "decides",
+          "part": {
+            "address": "Flow_checked",
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Flow_yes",
+          "part": {
+            "address": "Flow_yes",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid",
+            "text": "yes"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Flow_no",
+          "part": {
+            "address": "Flow_no",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid",
+            "tail": "slash",
+            "text": "no"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Flow_to_charge",
+          "part": {
+            "address": "Flow_to_charge",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Flow_to_pack",
+          "part": {
+            "address": "Flow_to_pack",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Flow_charged",
+          "part": {
+            "address": "Flow_charged",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Flow_packed",
+          "part": {
+            "address": "Flow_packed",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Flow_late",
+          "part": {
+            "address": "Flow_late",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Flow_bill",
+          "part": {
+            "address": "Flow_bill",
+            "backdrop": true,
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "relation bills",
+          "name": "bills",
+          "part": {
+            "address": "Flow_ship",
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "relation ends",
+          "name": "ends",
+          "part": {
+            "address": "Flow_done",
+            "head": "arrow",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Input_order",
+          "part": {
+            "address": "Input_order",
+            "backdrop": true,
+            "head": "open",
+            "kind": "edge",
+            "line": "dotted"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Output_stock",
+          "part": {
+            "address": "Output_stock",
+            "backdrop": true,
+            "head": "open",
+            "kind": "edge",
+            "line": "dotted"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Association_both",
+          "part": {
+            "address": "Association_both",
+            "backdrop": true,
+            "head": "none",
+            "kind": "edge",
+            "line": "dotted"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Message_order",
+          "part": {
+            "address": "Message_order",
+            "backdrop": true,
+            "head": "hollow-triangle",
+            "kind": "edge",
+            "line": "dashed",
+            "tail": "hollow-circle",
+            "text": "order"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~Message_parcel",
+          "part": {
+            "address": "Message_parcel",
+            "backdrop": true,
+            "head": "hollow-triangle",
+            "kind": "edge",
+            "line": "dashed",
+            "tail": "hollow-circle",
+            "text": "parcel"
+          }
+        }
+      ],
+      "id": "process",
+      "kind": "bpmn",
+      "source": "diagrams/order.bpmn"
+    }
+  ]
+}

@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_refund" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_refund">
+    <bpmn:participant id="Participant_shop" name="Shop" processRef="Process_refund" />
+    <bpmn:participant id="Participant_customer" name="Customer" />
+    <bpmn:messageFlow id="Flow_request" name="refund request" sourceRef="Participant_customer" targetRef="StartEvent_request" />
+    <bpmn:messageFlow id="Flow_notice" sourceRef="Task_notify" targetRef="Participant_customer" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_refund" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_support" name="Support">
+        <bpmn:flowNodeRef>StartEvent_request</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_eligible</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_notify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_closed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_reminder</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_finance" name="Finance">
+        <bpmn:flowNodeRef>SubProcess_return</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_pay</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="StartEvent_request" name="Request received">
+      <bpmn:documentation>#request A customer asks for money back.</bpmn:documentation>
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_1" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_review" name="Review the request" camunda:assignee="support">
+      <bpmn:documentation>#review</bpmn:documentation>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="Event_reminder" name="2 days" cancelActivity="false" attachedToRef="Task_review">
+      <bpmn:timerEventDefinition id="TimerEventDefinition_1">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P2D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="Gateway_eligible" name="Eligible?" default="Flow_no">
+      <bpmn:documentation>#decision</bpmn:documentation>
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_yes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_no</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="SubProcess_return" name="Check the return">
+      <bpmn:documentation>#return</bpmn:documentation>
+      <bpmn:incoming>Flow_yes</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+      <bpmn:startEvent id="StartEvent_parcel" name="Parcel arrives" />
+      <bpmn:task id="Task_inspect" name="Inspect the item" />
+      <bpmn:subProcess id="SubProcess_photos" name="Compare the photos">
+        <bpmn:startEvent id="StartEvent_photos" name="Photos taken" />
+        <bpmn:task id="Task_match" name="Match them to the order" />
+        <bpmn:endEvent id="EndEvent_matched" name="Matched" />
+        <bpmn:sequenceFlow id="Flow_p1" sourceRef="StartEvent_photos" targetRef="Task_match" />
+        <bpmn:sequenceFlow id="Flow_p2" sourceRef="Task_match" targetRef="EndEvent_matched" />
+      </bpmn:subProcess>
+      <bpmn:endEvent id="EndEvent_checked" name="Checked" />
+      <bpmn:sequenceFlow id="Flow_r1" sourceRef="StartEvent_parcel" targetRef="Task_inspect" />
+      <bpmn:sequenceFlow id="Flow_r2" sourceRef="Task_inspect" targetRef="SubProcess_photos" />
+      <bpmn:sequenceFlow id="Flow_r3" sourceRef="SubProcess_photos" targetRef="EndEvent_checked" />
+    </bpmn:subProcess>
+    <bpmn:serviceTask id="Task_pay" name="Pay back" camunda:type="external" camunda:topic="payments">
+      <bpmn:documentation>#payment #money Sends the money back.</bpmn:documentation>
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOutputAssociation_1">
+        <bpmn:targetRef>DataStoreReference_ledger</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="Task_notify" name="Tell the customer">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:incoming>Flow_no</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="EndEvent_closed" name="Closed">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="DataStoreReference_ledger" name="Ledger" />
+    <bpmn:textAnnotation id="TextAnnotation_policy">
+      <bpmn:text>Within 30 days of delivery</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_policy" sourceRef="Gateway_eligible" targetRef="TextAnnotation_policy" />
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_request" targetRef="Task_review" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_review" targetRef="Gateway_eligible" />
+    <bpmn:sequenceFlow id="Flow_yes" name="yes" sourceRef="Gateway_eligible" targetRef="SubProcess_return">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${eligible}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_no" name="no" sourceRef="Gateway_eligible" targetRef="Task_notify" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="SubProcess_return" targetRef="Task_pay" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_pay" targetRef="Task_notify" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_notify" targetRef="EndEvent_closed" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_refund">
+      <bpmndi:BPMNShape id="Participant_customer_di" bpmnElement="Participant_customer" isHorizontal="true">
+        <dc:Bounds x="160" y="40" width="880" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_shop_di" bpmnElement="Participant_shop" isHorizontal="true">
+        <dc:Bounds x="160" y="140" width="880" height="360" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_support_di" bpmnElement="Lane_support" isHorizontal="true">
+        <dc:Bounds x="190" y="140" width="850" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_finance_di" bpmnElement="Lane_finance" isHorizontal="true">
+        <dc:Bounds x="190" y="320" width="850" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_request_di" bpmnElement="StartEvent_request">
+        <dc:Bounds x="232" y="212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="208" y="255" width="85" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_review_di" bpmnElement="Task_review">
+        <dc:Bounds x="320" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_eligible_di" bpmnElement="Gateway_eligible" isMarkerVisible="true">
+        <dc:Bounds x="475" y="205" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="478" y="181" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SubProcess_return_di" bpmnElement="SubProcess_return" isExpanded="false">
+        <dc:Bounds x="450" y="370" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_pay_di" bpmnElement="Task_pay">
+        <dc:Bounds x="620" y="370" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_notify_di" bpmnElement="Task_notify">
+        <dc:Bounds x="780" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_closed_di" bpmnElement="EndEvent_closed">
+        <dc:Bounds x="952" y="212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="953" y="255" width="34" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataStoreReference_ledger_di" bpmnElement="DataStoreReference_ledger">
+        <dc:Bounds x="855" y="385" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="863" y="442" width="34" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_policy_di" bpmnElement="TextAnnotation_policy">
+        <dc:Bounds x="560" y="150" width="160" height="30" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_reminder_di" bpmnElement="Event_reminder">
+        <dc:Bounds x="372" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="413" y="290" width="32" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="268" y="230" />
+        <di:waypoint x="320" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="420" y="230" />
+        <di:waypoint x="475" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_yes_di" bpmnElement="Flow_yes">
+        <di:waypoint x="500" y="255" />
+        <di:waypoint x="500" y="370" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="506" y="300" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_no_di" bpmnElement="Flow_no">
+        <di:waypoint x="525" y="230" />
+        <di:waypoint x="780" y="230" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="645" y="212" width="14" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="550" y="410" />
+        <di:waypoint x="620" y="410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4">
+        <di:waypoint x="720" y="410" />
+        <di:waypoint x="750" y="410" />
+        <di:waypoint x="750" y="250" />
+        <di:waypoint x="780" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5">
+        <di:waypoint x="880" y="230" />
+        <di:waypoint x="952" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_1_di" bpmnElement="DataOutputAssociation_1">
+        <di:waypoint x="720" y="420" />
+        <di:waypoint x="855" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_policy_di" bpmnElement="Association_policy">
+        <di:waypoint x="514" y="216" />
+        <di:waypoint x="560" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_request_di" bpmnElement="Flow_request">
+        <di:waypoint x="250" y="100" />
+        <di:waypoint x="250" y="212" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="256" y="150" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_notice_di" bpmnElement="Flow_notice">
+        <di:waypoint x="830" y="190" />
+        <di:waypoint x="830" y="100" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_return">
+    <bpmndi:BPMNPlane id="BPMNPlane_return" bpmnElement="SubProcess_return">
+      <bpmndi:BPMNShape id="StartEvent_parcel_di" bpmnElement="StartEvent_parcel">
+        <dc:Bounds x="180" y="160" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="164" y="203" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_inspect_di" bpmnElement="Task_inspect">
+        <dc:Bounds x="270" y="138" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SubProcess_photos_di" bpmnElement="SubProcess_photos" isExpanded="false">
+        <dc:Bounds x="430" y="138" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_checked_di" bpmnElement="EndEvent_checked">
+        <dc:Bounds x="592" y="160" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="588" y="203" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_r1_di" bpmnElement="Flow_r1">
+        <di:waypoint x="216" y="178" />
+        <di:waypoint x="270" y="178" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_r2_di" bpmnElement="Flow_r2">
+        <di:waypoint x="370" y="178" />
+        <di:waypoint x="430" y="178" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_r3_di" bpmnElement="Flow_r3">
+        <di:waypoint x="530" y="178" />
+        <di:waypoint x="592" y="178" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_photos">
+    <bpmndi:BPMNPlane id="BPMNPlane_photos" bpmnElement="SubProcess_photos">
+      <bpmndi:BPMNShape id="StartEvent_photos_di" bpmnElement="StartEvent_photos">
+        <dc:Bounds x="180" y="160" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="166" y="203" width="64" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_match_di" bpmnElement="Task_match">
+        <dc:Bounds x="270" y="138" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_matched_di" bpmnElement="EndEvent_matched">
+        <dc:Bounds x="432" y="160" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="428" y="203" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_p1_di" bpmnElement="Flow_p1">
+        <di:waypoint x="216" y="178" />
+        <di:waypoint x="270" y="178" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_p2_di" bpmnElement="Flow_p2">
+        <di:waypoint x="370" y="178" />
+        <di:waypoint x="432" y="178" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

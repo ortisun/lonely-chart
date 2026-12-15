@@ -5,13 +5,18 @@
 declare module "virtual:golden-stories" {
   import type { Plan } from "@lonely-chart/contracts";
   import type { Finding } from "./showroom/stories.ts";
-  /** A story compiled when the page was built, with what the didactic pass found in it and the pictures of its captures. */
+  /**
+   * A story compiled when the page was built, with what the didactic pass found in it, the
+   * pictures of its captures, and in `images` the `data:` address of each picture its hooks
+   * show, by path.
+   */
   type Compiled = {
     readonly id: string;
     readonly title: string;
     readonly plan: Plan;
     readonly findings: readonly Finding[];
     readonly pictures: Readonly<Record<string, string>>;
+    readonly images: Readonly<Record<string, string>>;
   };
   /** Every golden presentation of `examples/golden/`, compiled when the page was built. */
   export const STORIES: ReadonlyArray<Compiled>;
@@ -25,6 +30,8 @@ declare module "virtual:golden-stories" {
   export const PLACED: ReadonlyArray<Compiled>;
   /** The canvases whose places are expressions of signals, `BINDING_FIXTURES`, compiled with the stories. */
   export const BOUND: ReadonlyArray<Compiled>;
+  /** The drawings whose hooks open views and pictures beside them and dive into them, `HOOK_FIXTURES`, compiled with the stories. */
+  export const HOOKED: ReadonlyArray<Compiled>;
 }
 
 declare module "virtual:studio-controls" {

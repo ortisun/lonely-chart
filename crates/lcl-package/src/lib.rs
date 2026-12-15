@@ -227,6 +227,13 @@ impl lcl::resolution::Package for Bundle {
             _ => lcl::resolution::Text::Refused("the bundle holds no such file".to_owned()),
         }
     }
+
+    fn bytes(&self, path: &str, limit: usize) -> lcl::resolution::Bytes {
+        match self.files.get(path) {
+            Some(bytes) if path != self.main() => lcl::resolution::Bytes::of(bytes, limit),
+            _ => lcl::resolution::Bytes::Refused("the bundle holds no such file".to_owned()),
+        }
+    }
 }
 
 /// What [`read`] gave: the bundle when no refusal is an error, and every refusal and
@@ -440,7 +447,7 @@ fn check_file(path: &str, bytes: &[u8], refusals: &mut Vec<Refusal>) {
             "LCL-R027",
             Some(path),
             format!(
-                "The file `{path}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`."
+                "The file `{path}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.drawio`, `.excalidraw`, `.bpmn`, `.bpmn2`, `.bpmn20.xml`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`."
             ),
         ));
         return;
@@ -778,7 +785,7 @@ fn names<'a>(raws: &[zip::Raw<'a>]) -> Result<Vec<&'a str>, Vec<Refusal>> {
             refusals.push(Refusal::error(
                 "LCL-R027",
                 Some(name),
-                format!("The entry `{name}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`."),
+                format!("The entry `{name}` is of a kind a bundle does not hold. A bundle holds `{MANIFEST}`, its document, `document.lcl.xml` or `document.lcl`, `.mmd`, `.drawio`, `.excalidraw`, `.bpmn`, `.bpmn2`, `.bpmn20.xml`, `.svg` and `.png` files, libraries at `libraries/<owner>/<name>/library.lcl.xml` or `library.lcl`, and generated layers at `generated/<repository>.lcl.xml` or `.lcl`."),
             ));
             continue;
         };

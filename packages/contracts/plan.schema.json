@@ -22,6 +22,13 @@
         "$ref": "#/$defs/Evidence"
       }
     },
+    "images": {
+      "description": "The images the hooks show, each once, by path: what each is, never its bytes; absent\nwhen none does (design 30, decision 18).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Image"
+      }
+    },
     "model": {
       "description": "The entities, relations and components that the views show.",
       "$ref": "#/$defs/Model"
@@ -90,7 +97,7 @@
           "type": "string"
         },
         "part": {
-          "description": "The part of a Mermaid file it draws (design 23). Absent for every appearance of a\ncanvas or an image view.",
+          "description": "The part of a Mermaid file or of a drawing it draws (designs 23 and 30). Absent for\nevery appearance of a canvas or an image view.",
           "anyOf": [
             {
               "$ref": "#/$defs/DiagramPart"
@@ -445,19 +452,26 @@
       ]
     },
     "DiagramPart": {
-      "description": "The part of a Mermaid file an appearance draws (design 23): what it is, its address in\nthe file, and how it is drawn. Its place is in [`Appearance::placed`] for a box, and in\n[`Appearance::route`] for a link.",
+      "description": "The part of a Mermaid file or of a drawing an appearance draws (designs 23 and 30): what\nit is, its address in the file, and how it is drawn. Its place is in\n[`Appearance::placed`] for a box, and in [`Appearance::route`] for a link.",
       "type": "object",
       "properties": {
         "address": {
-          "description": "Its address in the file: the name of a node or a participant, `from>to` or\n`from>to#n` for an edge or a message, `note-n` for the n-th note.",
+          "description": "Its address in the file: in a Mermaid file the name of a node or a participant,\n`from>to` or `from>to#n` for an edge or a message, `note-n` for the n-th note; in a\ndrawing the identifier its file gives it.",
           "type": "string"
         },
         "backdrop": {
           "description": "True for a part no appearance of the document names: it is drawn from the first frame\nof its view, and no action reaches it. A part the document names starts hidden, as\nany appearance does, until a scene reveals it.",
           "type": "boolean"
         },
+        "border": {
+          "description": "For a box whose notation gives its outline a meaning, as BPMN does: `thin`, `thick`,\n`double`, `dashed`, `dotted` or `dashed-double`; absent for the theme's outline.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "head": {
-          "description": "For a link, what its end is drawn with: `arrow`, `open`, `cross` or `none`.",
+          "description": "For a link, what its last end is drawn with: `arrow`, `open`, `triangle`,\n`hollow-triangle`, `diamond`, `hollow-diamond`, `circle`, `hollow-circle`, `bar`,\n`slash`, `cross` or `none`.",
           "type": [
             "string",
             "null"
@@ -479,6 +493,17 @@
           "description": "`node`, `edge`, `participant`, `message` or `note`.",
           "type": "string"
         },
+        "label": {
+          "description": "For a link of a drawing whose label stands along it, or a BPMN event, gateway or data\nwhose label stands under it, the box of its label.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Placed"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "lifeline": {
           "description": "For a participant, the length of its lifeline under its box, in scene units.",
           "type": [
@@ -488,14 +513,35 @@
           "format": "int64"
         },
         "line": {
-          "description": "For a link, how its line is drawn: `solid`, `dashed` or `thick`.",
+          "description": "For a link, how its line is drawn: `solid`, `dashed`, `dotted` or `thick`.",
           "type": [
             "string",
             "null"
           ]
         },
+        "markers": {
+          "description": "The markers of BPMN the part carries, in the order they are drawn, such as\n`message-catch`, `exclusive`, `user-task` or `collapsed`; absent when it has none.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "shape": {
-          "description": "The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond` or `note`.",
+          "description": "The shape of a box: `rectangle`, `rounded`, `ellipse`, `diamond`, `note`, `text`,\n`frame`, `cylinder`, `circle`, `page` or `bracket`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "description": "The tags the drawing gives the part, in lowercase (design 30, decision 8); absent\nwhen it has none.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tail": {
+          "description": "For a link of a drawing, what its first end is drawn with, in the words of `head`;\nabsent when it is drawn with nothing.",
           "type": [
             "string",
             "null"
@@ -503,6 +549,13 @@
         },
         "text": {
           "description": "The text it shows: its label in the file, cleaned, otherwise its name. Absent for a\nlink with no label.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "For a frame of a BPMN view, where it writes its title: `left`, along its left side, as\na pool or a lane, or `top`, as an expanded subprocess or a group, at the size of the\ndiagram's other labels. Absent for a frame of another drawing, titled at its top.",
           "type": [
             "string",
             "null"
@@ -620,6 +673,16 @@
           "description": "The new view replaces the old one at once.",
           "type": "string",
           "const": "cut"
+        },
+        {
+          "description": "The camera dives into the region of a hook, out of which the new view grows. Opened\nby `open` on a hook of kind `dive`, never written as an effect.",
+          "type": "string",
+          "const": "dive"
+        },
+        {
+          "description": "The reverse of a dive: the view shrinks back into the region of its hook in the view\nit was entered from. Played by `close` after a dive.",
+          "type": "string",
+          "const": "rise"
         }
       ]
     },
@@ -883,6 +946,112 @@
             "args"
           ]
         }
+      ]
+    },
+    "Hook": {
+      "description": "A hook of a view: a region of it that opens another view, beside it in a callout or by a\ndive into it (design 30, decisions 11 and 14).",
+      "type": "object",
+      "properties": {
+        "callout": {
+          "description": "For a hook of kind `image` or `view`, where its callout stands, `[x, y, width, height]`\nin scene units of its view, at the proportions of the image or the view it shows\n(design 30, decision 15).",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxItems": 4,
+          "minItems": 4
+        },
+        "caption": {
+          "description": "The words written over the callout, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Its name, which `open` writes: its `id`, or the tag, part or appearance it hangs on.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "How it opens its view.",
+          "$ref": "#/$defs/HookKind"
+        },
+        "region": {
+          "description": "The region it hangs on, `[x, y, width, height]` in scene units of its view: the\nsmallest rectangle that holds every part it names.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxItems": 4,
+          "minItems": 4
+        },
+        "target": {
+          "description": "The view it opens, or for a hook of kind `image` the path of the image it shows.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "target",
+        "region"
+      ]
+    },
+    "HookKind": {
+      "description": "How a hook opens its view.",
+      "oneOf": [
+        {
+          "description": "An image of the package is shown in a callout beside the region.",
+          "type": "string",
+          "const": "image"
+        },
+        {
+          "description": "The view is drawn whole in a callout beside the region, over the view on screen.",
+          "type": "string",
+          "const": "view"
+        },
+        {
+          "description": "The camera dives into the region, and the view grows out of it to fill the screen.",
+          "type": "string",
+          "const": "dive"
+        }
+      ]
+    },
+    "Image": {
+      "description": "An image a hook shows: its path in the package, its type and its size in pixels, read\nfrom its header by the compiler (design 30, decision 17).",
+      "type": "object",
+      "properties": {
+        "height": {
+          "description": "Its height, in pixels.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "path": {
+          "description": "The path of the file, relative to the document's folder, as the hook writes it.",
+          "type": "string"
+        },
+        "type": {
+          "description": "Its type: `image/png`, `image/jpeg` or `image/webp`.",
+          "type": "string"
+        },
+        "width": {
+          "description": "Its width, in pixels.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path",
+        "type",
+        "width",
+        "height"
       ]
     },
     "Mark": {
@@ -1430,6 +1599,19 @@
               "type": "string",
               "const": "transition"
             },
+            "anchor": {
+              "description": "For a dive or a rise, the region of the hook, `[x, y, width, height]` in scene\nunits of the view the dive starts from and the rise returns to.",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "maxItems": 4,
+              "minItems": 4
+            },
             "effect": {
               "description": "How the change is drawn.",
               "$ref": "#/$defs/Effect"
@@ -1463,6 +1645,52 @@
             "effect",
             "matched",
             "reduced"
+          ]
+        },
+        {
+          "description": "Open the callout of a hook of kind `view`: the view it names, drawn whole beside the\nregion, with the camera framing both (design 30, decision 15). Written `open` in a\ndocument.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "open-hook"
+            },
+            "hook": {
+              "description": "The hook.",
+              "type": "string"
+            },
+            "view": {
+              "description": "The view the hook belongs to.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "view",
+            "hook"
+          ]
+        },
+        {
+          "description": "Close the callout of a hook: it shrinks back into its region, and the camera stays.\nWritten `close` in a document.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "close-hook"
+            },
+            "hook": {
+              "description": "The hook.",
+              "type": "string"
+            },
+            "view": {
+              "description": "The view the hook belongs to.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "view",
+            "hook"
           ]
         },
         {
@@ -1555,6 +1783,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/Appearance"
+          }
+        },
+        "hooks": {
+          "description": "The hooks of the view, in the order written (design 30, decision 11): what `open`\nopens on it. Absent when it has none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hook"
           }
         },
         "id": {

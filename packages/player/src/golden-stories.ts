@@ -8,21 +8,24 @@ import { dirname, join } from "node:path";
 
 import type { Plugin } from "vite";
 
-import { ASSET_FIXTURES, BINDING_FIXTURES, DIAGRAM_GALLERY, type Finding, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings } from "./showroom/stories.ts";
+import { ASSET_FIXTURES, BINDING_FIXTURES, HOOK_FIXTURES, DIAGRAM_GALLERY, type Finding, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings } from "./showroom/stories.ts";
 
 /** The name of the module that gives the page the compiled golden presentations. */
 export const GOLDEN_MODULE = "virtual:golden-stories";
 
 /**
  * A golden presentation, compiled: the name of its folder, its title, its plan as JSON, what
- * the didactic pass found in it, and the pictures its captures name, by path, as `data:`
- * addresses, as the offline file carries them (decision record 48).
+ * the didactic pass found in it, the pictures its captures name, by path, as `data:`
+ * addresses, as the offline file carries them (decision record 48), and the pictures its hooks
+ * show, each a `data:` address of its bytes with their metadata removed, by path (none when it
+ * shows none).
  */
 export interface CompiledStory {
   readonly id: string;
   readonly title: string;
   readonly plan: string;
   readonly findings: readonly Finding[];
+  readonly images?: Readonly<Record<string, string>>;
   readonly pictures?: Readonly<Record<string, string>>;
 }
 
@@ -117,6 +120,11 @@ export function bindingDocuments(repository: string): string[] {
   return BINDING_FIXTURES.map((name) => fixtureDocument(repository, name));
 }
 
+/** The documents of the fixtures the section Hooks plays, in the order of `HOOK_FIXTURES`. */
+export function hookDocuments(repository: string): string[] {
+  return HOOK_FIXTURES.map((name) => fixtureDocument(repository, name));
+}
+
 /** The documents of the section Repositories, in the order of `REPOSITORY_DOCUMENTS`. */
 export function repositoryDocuments(repository: string): string[] {
   return REPOSITORY_DOCUMENTS.map((document) => join(repository, ...document.split("/")));
@@ -188,12 +196,24 @@ export function compileDocuments(repository: string, documents: readonly string[
       });
       const output = execFileSync(program, ["build", target], { cwd: repository, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
       const plan = readFileSync(join(target, "document.plan.json"), "utf8");
-      const title = (JSON.parse(plan) as { document: { title: string } }).document.title;
-      return { id, title, plan, findings: didacticFindings(output), pictures: picturesOf(target, plan) };
+      const read = JSON.parse(plan) as { document: { title: string }; images?: unknown[] };
+      const found = { id, title: read.document.title, plan, findings: didacticFindings(output), pictures: picturesOf(target, plan) };
+      if (!read.images?.length) return found;
+      // The pictures of the hooks, cleaned as an offline file carries them: the command line
+      // writes them in the element `lc-images` of the file that only plays.
+      execFileSync(program, ["build", "--html", "--play-only", target], { cwd: repository, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
+      return { ...found, images: imagesOfPage(readFileSync(join(target, "document.html"), "utf8")) };
     });
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+}
+
+/** The images an offline file that only plays carries, from its element `lc-images`. */
+function imagesOfPage(html: string): Record<string, string> {
+  const found = /<script id="lc-images" type="application\/json">([^<]*)<\/script>/.exec(html)?.[1];
+  if (found === undefined) throw new Error("The offline file has no element lc-images.");
+  return JSON.parse(found) as Record<string, string>;
 }
 
 /**
@@ -209,15 +229,16 @@ export function goldenModule(
   repositories: readonly CompiledStory[] = [],
   placed: readonly CompiledStory[] = [],
   bound: readonly CompiledStory[] = [],
+  hooked: readonly CompiledStory[] = [],
 ): string {
   const entries = (list: readonly CompiledStory[]) =>
     list
       .map(
         (story) =>
-          `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan}, findings: ${JSON.stringify(story.findings)}, pictures: ${JSON.stringify(story.pictures ?? {})} }`,
+          `{ id: ${JSON.stringify(story.id)}, title: ${JSON.stringify(story.title)}, plan: ${story.plan}, findings: ${JSON.stringify(story.findings)}, pictures: ${JSON.stringify(story.pictures ?? {})}, images: ${JSON.stringify(story.images ?? {})} }`,
       )
       .join(",\n");
-  return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\nexport const DIAGRAMS = [${entries(diagrams)}];\nexport const REPOSITORIES = [${entries(repositories)}];\nexport const PLACED = [${entries(placed)}];\nexport const BOUND = [${entries(bound)}];\n`;
+  return `export const STORIES = [${entries(stories)}];\nexport const LAYOUTS = [${entries(layouts)}];\nexport const DIAGRAMS = [${entries(diagrams)}];\nexport const REPOSITORIES = [${entries(repositories)}];\nexport const PLACED = [${entries(placed)}];\nexport const BOUND = [${entries(bound)}];\nexport const HOOKED = [${entries(hooked)}];\n`;
 }
 
 /**
@@ -238,7 +259,8 @@ export function goldenStories(repository: string): Plugin {
       const repositories = repositoryDocuments(repository);
       const placed = assetDocuments(repository);
       const bound = bindingDocuments(repository);
-      for (const document of [...goldenDocuments(repository), ...layoutDocuments(repository), ...diagrams, ...repositories, ...placed, ...bound]) {
+      const hooked = hookDocuments(repository);
+      for (const document of [...goldenDocuments(repository), ...layoutDocuments(repository), ...diagrams, ...repositories, ...placed, ...bound, ...hooked]) {
         for (const file of filesBeside(document)) this.addWatchFile(file);
       }
       return goldenModule(
@@ -248,6 +270,7 @@ export function goldenStories(repository: string): Plugin {
         compileDocuments(repository, repositories),
         compileDocuments(repository, placed),
         compileDocuments(repository, bound),
+        compileDocuments(repository, hooked),
       );
     },
   };

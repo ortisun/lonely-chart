@@ -2,12 +2,31 @@ import type { Appearance, Badge, Drawing, Mark as ProductMark, PropertyValue } f
 
 import { lerp } from "./easing.ts";
 import { bound, holdsBinding, signalReader } from "./expression.ts";
+import {
+  CALLOUT_MARGIN,
+  CALLOUT_PADDING,
+  CAPTION_SIZE,
+  type Placement,
+  compound,
+  grow,
+  hookMarks,
+  imageMark,
+  regionMark,
+  hookOf,
+  placeRect,
+  placing,
+  rectOf,
+  toShape,
+  within,
+  zoomRect,
+} from "./hooks.ts";
 import type { Mark } from "./marks.ts";
 import { documentPaint, type Paint } from "./paint.ts";
 import { type PlanIndex, type Point, type Rect, appearanceAt, appearanceSize, keyOf, number, point, text } from "./plan.ts";
 import {
   type Position,
   type StateOptions,
+  type TransitionState,
   type WorldState,
   lerpRect,
   stateAt,
@@ -30,40 +49,92 @@ export interface Label {
 }
 
 /**
- * How the line of a connector or of a `line` shape is drawn: solid; dashed, as the `line` of a
- * canvas or a reply or a dotted edge of a Mermaid file asks; dotted, as the `line` of a canvas
- * asks; or thick, as a thick edge of a Mermaid file (design 23).
+ * How the line of a connector, of a `line` shape or of a box is drawn: solid; dashed, as the
+ * `line` of a canvas or a reply or a dotted edge of a Mermaid file asks; dotted, as the `line`
+ * of a canvas or a line of a drawing whose dashes are dots asks; or thick, as a thick edge of a
+ * Mermaid file (designs 23 and 30).
  */
 export type LineStyle = "solid" | "dashed" | "dotted" | "thick";
 
-/** What the end of a connector is drawn with (design 23), as the `head` and `tail` of a canvas name them. */
+/** How the outline of a box of a BPMN view is drawn (design 30, contract 2). */
+export type BorderStyle = "thin" | "thick" | "double" | "dashed" | "dotted" | "dashed-double";
+
+/** The outlines a box may have, in the words of the plan. */
+export const BORDER_STYLES: readonly BorderStyle[] = ["thin", "thick", "double", "dashed", "dotted", "dashed-double"];
+
+/**
+ * What an end of a connector is drawn with (designs 23 and 30), as the `head` and `tail` of a
+ * canvas name them: the ends of a Mermaid file, `arrow`, `open` and `cross`, the arrowheads of
+ * the style panel, and the ends a drawing adds, each filled or hollow where it has both forms.
+ */
 export type HeadStyle =
   | "arrow"
   | "open"
   | "triangle"
   | "triangle-outline"
+  | "hollow-triangle"
   | "bar"
+  | "slash"
   | "circle"
   | "circle-outline"
+  | "hollow-circle"
   | "diamond"
   | "diamond-outline"
+  | "hollow-diamond"
   | "crowfoot-one"
   | "crowfoot-many"
   | "crowfoot-one-or-many"
   | "cross"
   | "none";
 
-/** Every {@link HeadStyle}, in the order the style panel offers them. */
-export const HEAD_STYLES: readonly HeadStyle[] = ["none", "arrow", "open", "triangle", "triangle-outline", "bar", "circle", "circle-outline", "diamond", "diamond-outline", "crowfoot-one", "crowfoot-many", "crowfoot-one-or-many", "cross"];
+/**
+ * Every {@link HeadStyle}. The style panel offers the first fourteen, in this order; the
+ * hollow ends and the slash are the words a drawing of Draw.io or Excalidraw gives (design 30).
+ */
+export const HEAD_STYLES: readonly HeadStyle[] = [
+  "none",
+  "arrow",
+  "open",
+  "triangle",
+  "triangle-outline",
+  "bar",
+  "circle",
+  "circle-outline",
+  "diamond",
+  "diamond-outline",
+  "crowfoot-one",
+  "crowfoot-many",
+  "crowfoot-one-or-many",
+  "cross",
+  "hollow-triangle",
+  "hollow-diamond",
+  "hollow-circle",
+  "slash",
+];
 
 /** One thing to draw. Its key stays the same from frame to frame while it is on screen. */
 export interface NodeFrame {
   readonly key: string;
   /**
-   * A `frame` is the rectangle drawn around the members of a group. `rounded`, `diamond` and
-   * `note` are boxes of a Mermaid file (design 23).
+   * A `frame` is the rectangle drawn around the members of a group, or a container of a
+   * drawing. `rounded`, `diamond` and `note` are boxes of a Mermaid file (design 23), and
+   * `cylinder` a store of a drawing (design 30).
    */
-  readonly shape: "rectangle" | "rounded" | "ellipse" | "diamond" | "note" | "text" | "line" | "connector" | "frame" | "asset";
+  readonly shape:
+    | "rectangle"
+    | "rounded"
+    | "ellipse"
+    | "diamond"
+    | "note"
+    | "cylinder"
+    | "circle"
+    | "page"
+    | "bracket"
+    | "text"
+    | "line"
+    | "connector"
+    | "frame"
+    | "asset";
   /** The corner of the node, in scene units. */
   readonly x: number;
   readonly y: number;
@@ -100,10 +171,48 @@ export interface NodeFrame {
   readonly textAlign?: "left" | "center" | "right";
   /** Where the words of a box stand up and down; in its middle when absent, under a drawing of an asset. */
   readonly verticalAlign?: "top" | "middle" | "bottom";
-  /** True for an edge or a message of a Mermaid file, whose label stands where Mermaid places it. */
+  /** True for an edge or a message of a Mermaid file or a line of a drawing, whose label stands where its file places it. */
   readonly link?: boolean;
+  /**
+   * For a connector of a drawing, the middle of its label, where the drawing puts it, in
+   * scene units; absent when the label stands over the middle of the line.
+   */
+  readonly labelAt?: Point;
+  /** For a container of a drawing, true: its label stands at its top, over what it holds. */
+  readonly titled?: boolean;
+  /**
+   * For a frame of a BPMN view, where its title stands: `left`, along its left side, as a
+   * pool or a lane writes it, or `top`, at the size of the diagram's other labels. Absent for
+   * a frame of another drawing, titled at its top.
+   */
+  readonly titleSide?: "left" | "top";
+  /**
+   * For a box whose notation gives its outline a meaning, as BPMN does: a start event is
+   * `thin`, an end event `thick`, an intermediate event `double` (design 30). Absent for the
+   * theme's outline.
+   */
+  readonly border?: BorderStyle;
+  /** The markers of BPMN the box carries, such as `message-catch` or `user-task`. */
+  readonly markers?: readonly string[];
+  /**
+   * For a `rounded` box of a drawing, the radius of its corners as a share of its shorter
+   * side, as the drawing's tool rounds it; absent for a rounded box of a Mermaid file, which
+   * is a pill. For a `rectangle` of a BPMN view, 0: square corners.
+   */
+  readonly rounding?: number;
+  /**
+   * For a box of a drawing, true: its label keeps its lines and wraps to its width, as the
+   * drawing's tool draws it, rather than shrinking to one line.
+   */
+  readonly wrap?: boolean;
   /** For a participant of a sequence diagram, the length of its dashed lifeline under it. */
   readonly lifeline?: number;
+  /**
+   * For a node of another view drawn into this one, in a callout or during a dive or a rise
+   * (design 30): every place and size of the node is in its own view, and the renderer
+   * scales it by the first number from the origin and moves it by the other two.
+   */
+  readonly place?: Placement;
   /** True for a part of a Mermaid file that no appearance of the document names: always shown. */
   readonly backdrop?: boolean;
   /**
@@ -139,6 +248,12 @@ export interface FrameOptions extends StateOptions {
    * draws no ghost.
    */
   readonly ghost?: number;
+  /**
+   * The proportions of a small stage, its width over its height, when a callout is to be a
+   * sheet over the lower half of the stage instead of a panel beside its region (design 30,
+   * decision 16). The player gives it below 600 pixels of stage; the plan stays the same.
+   */
+  readonly sheet?: number;
 }
 
 /** What the renderer draws at one moment. */
@@ -151,7 +266,10 @@ export interface Frame {
   readonly background: Paint | null;
   /** The nodes of a story in the order they are drawn. A timeline has none. */
   readonly nodes: readonly NodeFrame[];
-  /** The marks of a timeline in the order they are drawn, over the nodes. A story has none. */
+  /**
+   * The marks in the order they are drawn, over the nodes: those of a timeline, or the
+   * outline of a hook and the leader line and the caption of its callout.
+   */
   readonly marks: readonly Mark[];
 }
 
@@ -168,29 +286,39 @@ function backgroundOf(index: PlanIndex, view: Parameters<PlanIndex["view"]>[0]):
 }
 
 export function frameAt(index: PlanIndex, position: Position, options: FrameOptions = {}): Frame {
-  return compose(index, stateAt(index, position, options), options.ghost);
+  return compose(index, stateAt(index, position, options), options);
 }
 
 /**
- * The frame of a state; with `ghost`, the nodes of the view it does not show are drawn at that
- * opacity and marked as ghosts, unless the state is in a transition.
+ * The frame of a state. With {@link FrameOptions.ghost}, the nodes of the view it does not
+ * show are drawn at that opacity and marked as ghosts, unless the state is in a transition;
+ * with {@link FrameOptions.sheet}, a callout is a sheet over the lower half of the stage.
  *
  * @example
  * compose(index, state).nodes.some((node) => node.ghost); // false: the player draws what is shown
- * compose(index, state, 0.3).filter((node) => node.ghost); // what a later scene reveals, faint
+ * compose(index, state, { ghost: 0.3 }).nodes.filter((node) => node.ghost); // what a later scene reveals, faint
  */
-export function compose(index: PlanIndex, state: WorldState, ghost?: number): Frame {
+export function compose(index: PlanIndex, state: WorldState, options: FrameOptions = {}): Frame {
   const transition = state.transition;
   if (!transition) {
     const view = state.view;
+    const ghost = options.ghost;
+    const sheet = options.sheet !== undefined && options.sheet > 0 ? sheetLayout(index, state, options.sheet) : undefined;
+    const callout = calloutLayer(index, state, sheet);
     const nodes = [...viewNodes(index, state, view).values()];
     return {
       view,
-      camera: state.camera ?? wholeView(index, view),
+      camera: sheet?.camera ?? state.camera ?? wholeView(index, view),
       background: backgroundOf(index, view),
-      nodes: ghost === undefined ? nodes.filter(visible) : nodes.map((node) => (visible(node) ? node : { ...node, opacity: ghost, ghost: true })),
-      marks: [],
+      nodes: [
+        ...(ghost === undefined ? nodes.filter(visible) : nodes.map((node) => (visible(node) ? node : { ...node, opacity: ghost, ghost: true }))),
+        ...callout.nodes.filter(visible),
+      ],
+      marks: callout.marks,
     };
+  }
+  if ((transition.effect === "dive" || transition.effect === "rise") && transition.anchor) {
+    return diveFrame(index, state, transition, transition.anchor);
   }
   const p = transition.progress;
   const before = viewNodes(index, state, transition.from);
@@ -221,6 +349,209 @@ export function compose(index: PlanIndex, state: WorldState, ghost?: number): Fr
     nodes: nodes.filter(visible),
     marks: [],
   };
+}
+
+/**
+ * The callout of the hook open in a state: a panel, the view it names drawn whole in it, the
+ * outline of the region, a leader line and the caption under it (design 30, decisions 13
+ * and 15). It grows out of the region to its place as it opens, and shrinks back as it
+ * closes; with reduced motion it fades where it stands. The view is drawn with everything
+ * shown, whatever the story has revealed of it.
+ */
+function calloutLayer(index: PlanIndex, state: WorldState, sheet?: SheetLayout): { nodes: NodeFrame[]; marks: Mark[] } {
+  const open = state.callout;
+  const hook = open ? hookOf(index, open.view, open.hook) : undefined;
+  if (!open || !hook?.callout || open.progress <= 0) return { nodes: [], marks: [] };
+  const opacity = open.progress;
+  const place = sheet?.content ?? rectOf(hook.callout);
+  const box = open.reduced ? place : lerpRect(within_(rectOf(hook.region), place), place, open.progress);
+  const panel = sheet ? (open.reduced ? sheet.panel : lerpRect(grow(within_(rectOf(hook.region), place), CALLOUT_PADDING), sheet.panel, open.progress)) : grow(box, CALLOUT_PADDING * (box.width / place.width));
+  const nodes: NodeFrame[] = [
+    {
+      key: `hook/${hook.id}/panel`,
+      shape: "rectangle",
+      x: panel.x,
+      y: panel.y,
+      width: panel.width,
+      height: panel.height,
+      points: [],
+      rotate: 0,
+      labels: [],
+      opacity,
+      dimmed: 0,
+      focus: false,
+      fill: null,
+      stroke: null,
+      strokeWidth: null,
+    },
+  ];
+  if (hook.kind === "image") {
+    // The picture fills the callout, which has its proportions; above the region's marks.
+    const image = imageMark(hook, box, index.imageAddress(hook.target), opacity);
+    return { nodes, marks: [image, ...hookMarks(hook, opacity, box)] };
+  }
+  const placement = placing(wholeView(index, hook.target), box);
+  for (const [key, node] of viewNodes(index, wholeState(index, state, hook.target), hook.target)) {
+    nodes.push({
+      ...node,
+      key: `hook/${hook.id}/${key}`,
+      place: compound(placement, node.place),
+      opacity: node.opacity * opacity,
+      dimmed: 0,
+      focus: false,
+    });
+  }
+  return { nodes, marks: hookMarks(hook, opacity, box) };
+}
+
+/** Where a callout drawn as a sheet stands: the camera, the sheet, and the content in it. */
+interface SheetLayout {
+  /** The camera, which holds the region in its upper half. */
+  readonly camera: Rect;
+  /** The sheet over the lower half of the camera. */
+  readonly panel: Rect;
+  /** The image or the view in the sheet, at its own proportions, above the caption's line. */
+  readonly content: Rect;
+}
+
+/**
+ * A callout as a sheet over the lower half of a small stage of proportions `aspect`: the
+ * camera frames the region with a margin in its upper half, so the region stays in sight and
+ * outlined, and the sheet fills the lower half. The camera moves there as the callout opens
+ * and back to where it was as it closes; with reduced motion it is there at once.
+ */
+function sheetLayout(index: PlanIndex, state: WorldState, aspect: number): SheetLayout | undefined {
+  const open = state.callout;
+  const hook = open ? hookOf(index, open.view, open.hook) : undefined;
+  if (!open || !hook?.callout || open.progress <= 0) return undefined;
+  const upper = toShape(grow(rectOf(hook.region), CALLOUT_MARGIN), { x: 0, y: 0, width: aspect, height: 0.5 });
+  const target: Rect = { ...upper, height: upper.height * 2 };
+  const from = wholeView(index, state.view);
+  const camera = open.reduced ? target : lerpRect(from, target, open.progress);
+  const gap = target.width * 0.03;
+  const panel: Rect = { x: target.x + gap, y: target.y + target.height / 2, width: target.width - 2 * gap, height: target.height / 2 - gap };
+  const below = hook.caption ? CAPTION_SIZE * 1.6 : 0;
+  const inner = grow(panel, -CALLOUT_PADDING);
+  const content = within_({ ...inner, height: Math.max(1, inner.height - below) }, rectOf(hook.callout));
+  return { camera, panel, content };
+}
+
+/** The largest region of the proportions of `shape` centered inside `region`. */
+function within_(region: Rect, shape: Rect): Rect {
+  const scale = Math.min(region.width / shape.width, region.height / shape.height);
+  const width = shape.width * scale;
+  const height = shape.height * scale;
+  return { x: region.x + (region.width - width) / 2, y: region.y + (region.height - height) / 2, width, height };
+}
+
+/** A state in which every part of a view is shown where it is written, for a callout. */
+function wholeState(index: PlanIndex, state: WorldState, view: string): WorldState {
+  const shown: Record<string, number> = {};
+  for (const key of index.keysOf(view)) shown[key] = 1;
+  return { ...state, shown, opacity: {}, moved: {}, emphasis: {}, dim: 0, highlight: [], callout: null };
+}
+
+/**
+ * A dive or a rise (design 30, decision 14), drawn in the units of the view the dive starts
+ * from and the rise returns to. The view dived into is placed over the region of its hook at
+ * its own proportions; the camera zooms from where it was to that place, where the view
+ * fills the screen as it will when the dive ends. A rise plays the same in reverse.
+ */
+function diveFrame(index: PlanIndex, state: WorldState, transition: TransitionState, anchor: Rect): Frame {
+  const rising = transition.effect === "rise";
+  const parent = rising ? transition.to : transition.from;
+  const child = rising ? transition.from : transition.to;
+  const childWhole = wholeView(index, child);
+  const inside = toShape(anchor, childWhole);
+  const placement = placing(childWhole, inside);
+  const depth = rising ? 1 - transition.progress : transition.progress;
+  // The view entered grows out of the region early, the parts of the view left that cover
+  // the region give way to it as early, and the rest of that view fades late, so both views
+  // are on screen while the camera passes from one to the other.
+  const aroundOpacity = 1 - within(depth, 0.55, 1);
+  const overOpacity = 1 - within(depth, 0, 0.35);
+  const childOpacity = within(depth, 0.05, 0.4);
+  // The spotlight belongs to the view it was set in: the view entered is drawn without it.
+  const calm: WorldState = { ...state, dim: 0, emphasis: {}, highlight: [] };
+  const parentNodes = viewNodes(index, rising ? calm : state, parent);
+  const childNodes = viewNodes(index, rising ? state : calm, child);
+  // An entity both views show moves from its place in the one to its place in the other,
+  // as a morph moves it; a box only, since a line is drawn by its ends.
+  const morphed = new Set(
+    transition.matched.filter((key) => {
+      const [a, b] = [parentNodes.get(key), childNodes.get(key)];
+      return a !== undefined && b !== undefined && a.points.length === 0 && b.points.length === 0;
+    }),
+  );
+  const nodes: NodeFrame[] = [];
+  for (const [key, node] of parentNodes) {
+    if (morphed.has(key)) continue;
+    const own = childNodes.has(key) ? `${key}~parent` : key;
+    // A container around the region is not over it: it fades with the rest.
+    const over = node.shape !== "frame" && covers(node, anchor);
+    nodes.push({ ...node, key: own, opacity: node.opacity * (over ? overOpacity : aroundOpacity) });
+  }
+  for (const [key, node] of childNodes) {
+    if (morphed.has(key)) continue;
+    nodes.push({ ...node, place: compound(placement, node.place), opacity: node.opacity * childOpacity });
+  }
+  for (const key of morphed) {
+    const from = unplace(parentNodes.get(key) as NodeFrame, placement);
+    const to = childNodes.get(key) as NodeFrame;
+    nodes.push({ ...between(from, to, depth), place: compound(placement, to.place) });
+  }
+  // A rise returns the camera to where it was before the dive.
+  const before = state.dives.at(-1);
+  const camera = rising
+    ? zoomRect(state.camera ? placeRect(placement, state.camera) : inside, before?.view === parent && before.camera ? before.camera : wholeView(index, parent), transition.progress)
+    : zoomRect(state.camera ?? wholeView(index, parent), inside, transition.progress);
+  // The region's outline comes in as the dive starts and stays as a frame while the camera
+  // passes through it; on the way back it returns with the view above, then fades: one pulse
+  // that shows where the viewer comes back to (design 30, decision 13).
+  const outlineOpacity = rising
+    ? aroundOpacity * (1 - within(transition.progress, 0.7, 1))
+    : Math.min(aroundOpacity, within(transition.progress, 0, 0.1));
+  const outline = regionMark(`dive/${child}/region`, anchor, outlineOpacity);
+  return {
+    view: transition.to,
+    camera,
+    background: text(index.view(transition.to)?.properties["background"]) ?? null,
+    nodes: nodes.filter(visible),
+    marks: outlineOpacity > 0.001 ? [outline] : [],
+  };
+}
+
+/** A node of a view in the units of the view a placement draws, so the two can morph. */
+function unplace(node: NodeFrame, placement: Placement): NodeFrame {
+  const [scale, dx, dy] = placement;
+  const back = (point: Point): Point => [(point[0] - dx) / scale, (point[1] - dy) / scale];
+  const [x, y] = back([node.x, node.y]);
+  return {
+    ...node,
+    x,
+    y,
+    width: node.width / scale,
+    height: node.height / scale,
+    points: node.points.map(back),
+    ...(node.labelAt ? { labelAt: back(node.labelAt) } : {}),
+    ...(node.lifeline !== undefined ? { lifeline: node.lifeline / scale } : {}),
+  };
+}
+
+/** Whether a node lies within a region, which a dive grows a view out of. */
+function covers(node: NodeFrame, region: Rect): boolean {
+  if (node.points.length > 0) {
+    return node.points.every(([x, y]) => x >= region.x && x <= region.x + region.width && y >= region.y && y <= region.y + region.height);
+  }
+  const middle: Point = [node.x + node.width / 2, node.y + node.height / 2];
+  return (
+    middle[0] >= region.x &&
+    middle[0] <= region.x + region.width &&
+    middle[1] >= region.y &&
+    middle[1] <= region.y + region.height &&
+    node.width <= region.width * 1.5 &&
+    node.height <= region.height * 1.5
+  );
 }
 
 /**
@@ -257,6 +588,10 @@ function between(from: NodeFrame, to: NodeFrame, p: number): NodeFrame {
     width: lerp(from.width, to.width, p),
     height: lerp(from.height, to.height, p),
     rotate: lerp(from.rotate, to.rotate, p),
+    // The label of a line of a drawing slides with it when both views place it.
+    ...(from.labelAt && to.labelAt
+      ? { labelAt: [lerp(from.labelAt[0], to.labelAt[0], p), lerp(from.labelAt[1], to.labelAt[1], p)] as Point }
+      : {}),
     // A lifeline grows from nothing, or shrinks to nothing, when only one view draws it.
     ...(from.lifeline !== undefined || to.lifeline !== undefined
       ? { lifeline: lerp(from.lifeline ?? 0, to.lifeline ?? 0, p) }
@@ -378,8 +713,9 @@ function linkNode(
   nodes: ReadonlyMap<string, NodeFrame>,
 ): NodeFrame | undefined {
   const part = appearance.part;
-  const joins = part?.joins;
-  if (!part || !joins) return undefined;
+  if (!part) return undefined;
+  const joins = part.joins;
+  if (!joins) return freeLink(state, key, appearance);
   const fromKey = named.get(joins[0]);
   const toKey = named.get(joins[1]);
   const from = fromKey ? nodes.get(fromKey) : undefined;
@@ -404,11 +740,56 @@ function linkNode(
     fill: null,
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
-    line: lineStyle(part.line),
-    head: headStyle(part.head),
-    link: true,
+    ...linkStyle(part),
     ...(part.backdrop ? { backdrop: true } : {}),
   };
+}
+
+/**
+ * A line of a drawing with an end that joins no box: drawn along the route its file gives,
+ * which no move changes, since it follows no box.
+ */
+function freeLink(state: WorldState, key: string, appearance: Appearance): NodeFrame | undefined {
+  const part = appearance.part;
+  if (!part || !appearance.route) return undefined;
+  const properties = appearance.properties;
+  return {
+    key,
+    shape: "connector",
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    points: appearance.route.map(([x, y]) => [x, y] as Point),
+    rotate: 0,
+    labels: part.text ? [{ text: part.text, opacity: 1 }] : [],
+    opacity: part.backdrop ? 1 : presence(state, key),
+    dimmed: dimming(state, key),
+    focus: focused(state, key),
+    fill: null,
+    stroke: text(properties["stroke"]) ?? null,
+    strokeWidth: number(properties["stroke-width"]) ?? null,
+    ...linkStyle(part),
+    ...(part.backdrop ? { backdrop: true } : {}),
+  };
+}
+
+/** How a link of a file is drawn: its line, its two ends, and where its label stands. */
+function linkStyle(part: NonNullable<Appearance["part"]>): Pick<NodeFrame, "line" | "head" | "tail" | "labelAt" | "link"> {
+  const tail = headStyle(part.tail ?? "none");
+  return {
+    link: true,
+    line: lineStyle(part.line),
+    head: headStyle(part.head),
+    ...(tail !== "none" ? { tail } : {}),
+    ...(part.label
+      ? { labelAt: [part.label.at[0] + part.label.size[0] / 2, part.label.at[1] + part.label.size[1] / 2] as Point }
+      : {}),
+  };
+}
+
+function borderStyle(word: string): BorderStyle {
+  return BORDER_STYLES.find((style) => style === word) ?? "thin";
 }
 
 function lineStyle(word: string | null | undefined): LineStyle {
@@ -449,12 +830,55 @@ function ends(appearance: Appearance): Pick<NodeFrame, "line" | "head" | "tail">
 }
 
 function headStyle(word: string | null | undefined): HeadStyle {
-  return (HEAD_STYLES as readonly string[]).includes(word ?? "") ? (word as HeadStyle) : "arrow";
+  return HEAD_STYLES.find((style) => style === word) ?? "arrow";
 }
 
-/** The shape a box of a Mermaid file is drawn with. */
+/**
+ * The corners of a rounded box of a Draw.io view: 15% of its shorter side, Draw.io's
+ * `RECTANGLE_ROUNDING_FACTOR` for a box whose style sets no `arcSize`.
+ */
+export const DRAWIO_ROUNDING = 0.15;
+
+/**
+ * The corners of a rounded box of an Excalidraw view: a quarter of its shorter side, as
+ * Excalidraw rounds a box of up to 128 pixels; a larger box keeps corners of 32 there.
+ */
+export const EXCALIDRAW_ROUNDING = 0.25;
+
+/**
+ * The corners of a rounded box of a BPMN view, an activity: an eighth of its shorter side,
+ * as bpmn-js rounds a task of 100 by 80 with corners of 10.
+ */
+export const BPMN_ROUNDING = 0.125;
+
+/** The corners of a rounded box for each kind of view drawn from a drawing (design 30). */
+const ROUNDING: Readonly<Record<string, number>> = { drawio: DRAWIO_ROUNDING, excalidraw: EXCALIDRAW_ROUNDING, bpmn: BPMN_ROUNDING };
+
+/** The corners of a rounded box of `view`, or undefined for a view not drawn from a drawing. */
+function roundingOf(index: PlanIndex, view: string): number | undefined {
+  const kind = index.view(view)?.kind;
+  return kind !== undefined && Object.hasOwn(ROUNDING, kind) ? ROUNDING[kind] : undefined;
+}
+
+/** True for a view drawn from a drawing (design 30). */
+function drawn(index: PlanIndex, view: string): boolean {
+  return roundingOf(index, view) !== undefined;
+}
+
+/** The shape a box of a Mermaid file or of a drawing is drawn with. */
 function partShape(word: string | null | undefined): NodeFrame["shape"] {
-  return word === "rounded" || word === "ellipse" || word === "diamond" || word === "note" ? word : "rectangle";
+  return word === "rounded" ||
+    word === "ellipse" ||
+    word === "diamond" ||
+    word === "note" ||
+    word === "cylinder" ||
+    word === "circle" ||
+    word === "page" ||
+    word === "bracket" ||
+    word === "text" ||
+    word === "frame"
+    ? word
+    : "rectangle";
 }
 
 function shapeNode(index: PlanIndex, state: WorldState, view: string, key: string, appearance: Appearance): NodeFrame {
@@ -481,6 +905,16 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
       stroke: null,
       strokeWidth: null,
       ...(typeof part.lifeline === "number" ? { lifeline: part.lifeline } : {}),
+      ...(part.shape === "frame" ? { titled: true } : {}),
+      ...(part.shape === "frame" && (part.title === "left" || part.title === "top") ? { titleSide: part.title } : {}),
+      ...(drawn(index, view) && part.shape !== "frame" ? { wrap: true } : {}),
+      // The label of a BPMN event, gateway or data stands under it, where the diagram puts it.
+      ...(part.label ? { labelAt: [part.label.at[0] + part.label.size[0] / 2, part.label.at[1] + part.label.size[1] / 2] as Point } : {}),
+      ...(part.border ? { border: borderStyle(part.border) } : {}),
+      ...(part.markers && part.markers.length > 0 ? { markers: part.markers } : {}),
+      ...(part.shape === "rounded" && drawn(index, view) ? { rounding: roundingOf(index, view) as number } : {}),
+      // A rectangle of BPMN, a pool drawn closed, has square corners.
+      ...(part.shape === "rectangle" && index.view(view)?.kind === "bpmn" ? { rounding: 0 } : {}),
       ...(part.backdrop ? { backdrop: true } : {}),
     };
   }
@@ -490,9 +924,9 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
   const size = appearanceSize(appearance) ?? DEFAULT_SIZE;
   const from = point(properties["from"]);
   const to = point(properties["to"]);
-  // A line drawn by hand: its points from its `at`, and its box the box around them.
-  const drawn = shape === "line" ? handPoints(properties["points"], at) : null;
-  const bounds = drawn ? boundsOfPoints(drawn) : null;
+  // A line byHand by hand: its points from its `at`, and its box the box around them.
+  const byHand = shape === "line" ? handPoints(properties["points"], at) : null;
+  const bounds = byHand ? boundsOfPoints(byHand) : null;
   return {
     key,
     shape: asset ? "asset" : shape === "ellipse" || shape === "diamond" || shape === "text" || shape === "line" ? shape : "rectangle",
@@ -500,7 +934,7 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     y: bounds ? bounds.y : at[1],
     width: bounds ? bounds.width : size[0],
     height: bounds ? bounds.height : size[1],
-    points: drawn ?? (shape === "line" && from && to ? [from, to] : []),
+    points: byHand ?? (shape === "line" && from && to ? [from, to] : []),
     rotate: number(properties["rotate"]) ?? 0,
     labels: labelsOf(index, state, appearance),
     opacity: presence(state, key),

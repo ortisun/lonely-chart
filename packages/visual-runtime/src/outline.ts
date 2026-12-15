@@ -1,6 +1,7 @@
 import type { Step } from "@lonely-chart/contracts";
 
 import { compose } from "./frame.ts";
+import { titleOfView } from "./hand.ts";
 import type { PlanIndex } from "./plan.ts";
 import { type Position, type StateOptions, stateAt } from "./state.ts";
 import { sceneTitle } from "./story.ts";
@@ -125,6 +126,21 @@ function describe(index: PlanIndex, step: Step, view: string | null): string {
     case "set":
       return `Sets ${step.signal} to ${step.to}.`;
     case "transition":
+      if (step.effect === "dive") return `Dives into ${viewTitle(index, step.to)}.`;
+      if (step.effect === "rise") return `Rises to ${viewTitle(index, step.to)}.`;
       return `Changes to the view ${step.to}.`;
+    case "open-hook": {
+      const hook = index.view(step.view)?.hooks?.find((each) => each.id === step.hook);
+      return `Opens ${hook?.caption ?? (hook ? viewTitle(index, hook.target) : step.hook)}.`;
+    }
+    case "close-hook": {
+      const hook = index.view(step.view)?.hooks?.find((each) => each.id === step.hook);
+      return `Closes ${hook?.caption ?? (hook ? viewTitle(index, hook.target) : step.hook)}.`;
+    }
   }
+}
+
+/** The title of a view, as the breadcrumb says it: its `title`, or its identifier in words. */
+function viewTitle(index: PlanIndex, view: string): string {
+  return titleOfView(index, view);
 }

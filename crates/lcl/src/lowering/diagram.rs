@@ -13,13 +13,23 @@ const VIEW: [i64; 2] = [1920, 1080];
 /// The appearances of a Mermaid view from its file, and the size it takes when its drawing
 /// needs more than 1920 by 1080.
 pub(super) fn lower(
-    _view: &Node,
+    view: &Node,
     written: Vec<Appearance>,
     source: &Source,
 ) -> (Vec<Appearance>, Option<[i64; 2]>) {
     match source {
         Source::Placed(placed) => parts(written, placed),
-        Source::NotGiven(path) => unread(written, path),
+        Source::NotGiven(path) => {
+            let kind = view
+                .get("kind")
+                .and_then(Node::scalar)
+                .map_or("", |scalar| scalar.value.as_str());
+            let tool = crate::resolution::drawing::DRAWN
+                .iter()
+                .find(|(known, ..)| *known == kind)
+                .map_or("Mermaid", |(_, tool, _)| *tool);
+            unread(written, path, tool)
+        }
     }
 }
 
@@ -48,7 +58,7 @@ fn room(extent: [i64; 2]) -> ([i64; 2], Option<[i64; 2]>) {
     (origin, (size != VIEW).then_some(size))
 }
 
-fn parts(
+pub(super) fn parts(
     written: Vec<Appearance>,
     placed: &crate::mermaid::Placed,
 ) -> (Vec<Appearance>, Option<[i64; 2]>) {
@@ -68,6 +78,17 @@ fn parts(
             .map(|address| match address.strip_suffix("#1") {
                 Some(base) if links.contains(base) => base.to_owned(),
                 _ => address.to_owned(),
+            })
+            // A drawn view's appearance names its part by its identifier, or by a tag the
+            // resolution pass checked to mark one part.
+            .or_else(|| text_of(&appearance, "part").map(str::to_owned))
+            .or_else(|| {
+                let tag = text_of(&appearance, "tag")?;
+                placed
+                    .parts
+                    .iter()
+                    .find(|part| part.tags.iter().any(|t| t == tag))
+                    .map(|part| part.address.clone())
             });
         if let Some(address) = address {
             by_address.insert(address, appearance);
@@ -111,7 +132,7 @@ fn parts(
                     size: part.size,
                 });
             }
-            appearance.part = Some(DiagramPart {
+            appearance.part = Some(Box::new(DiagramPart {
                 kind: part.kind.word().to_owned(),
                 address: part.address.clone(),
                 backdrop,
@@ -126,7 +147,21 @@ fn parts(
                 lifeline: (part.kind == PartKind::Participant)
                     .then_some(part.lifeline)
                     .flatten(),
-            });
+                tail: (link && part.tail != crate::drawing::Head::None)
+                    .then(|| part.tail.word().to_owned()),
+                tags: part.tags.clone(),
+                label: part.label.map(|(at, size)| Placed {
+                    at: shift(at),
+                    size,
+                }),
+                border: part.border.map(|border| border.word().to_owned()),
+                markers: part
+                    .markers
+                    .iter()
+                    .map(|&marker| marker.to_owned())
+                    .collect(),
+                title: part.title.map(|side| side.word().to_owned()),
+            }));
             appearance
         })
         .collect();
@@ -135,9 +170,20 @@ fn parts(
 
 /// A view whose file was not read: a note that says so, and the appearances the document
 /// wrote in a row under it, so that a story still plays.
-fn unread(mut written: Vec<Appearance>, path: &str) -> (Vec<Appearance>, Option<[i64; 2]>) {
+fn unread(
+    mut written: Vec<Appearance>,
+    path: &str,
+    tool: &str,
+) -> (Vec<Appearance>, Option<[i64; 2]>) {
+    // The boxes: a Mermaid node, or a part of a drawing that draws an entity or stands
+    // alone, since the parts of an unread drawing cannot be told apart.
     let boxes: Vec<usize> = (0..written.len())
-        .filter(|&i| text_of(&written[i], "node").is_some())
+        .filter(|&i| {
+            text_of(&written[i], "node").is_some()
+                || ((text_of(&written[i], "part").is_some()
+                    || text_of(&written[i], "tag").is_some())
+                    && written[i].relation.is_none())
+        })
         .collect();
     let sizes = vec![DEFAULT_SIZE; boxes.len()];
     let places = crate::layout::arrange(&sizes, &[], crate::layout::Direction::Right);
@@ -159,17 +205,23 @@ fn unread(mut written: Vec<Appearance>, path: &str) -> (Vec<Appearance>, Option<
             size: [1200, 80],
         }),
         route: None,
-        part: Some(DiagramPart {
+        part: Some(Box::new(DiagramPart {
             kind: "note".to_owned(),
             address: "unread".to_owned(),
             backdrop: true,
-            text: Some(format!("The Mermaid file {path} was not read here")),
+            text: Some(format!("The {tool} file {path} was not read here")),
             shape: Some("note".to_owned()),
             joins: None,
             line: None,
             head: None,
             lifeline: None,
-        }),
+            tail: None,
+            tags: Vec::new(),
+            label: None,
+            border: None,
+            markers: Vec::new(),
+            title: None,
+        })),
     };
     written.insert(0, note);
     (written, None)
