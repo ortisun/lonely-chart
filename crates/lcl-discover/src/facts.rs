@@ -497,6 +497,34 @@ pub struct Documented {
     pub place: Place,
 }
 
+/// A type of record the code declares: an interface, or an alias of an object type, with its
+/// fields. The recipe `record` draws the one the flows change.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Type {
+    /// `<path>#<name>`.
+    pub id: String,
+    /// Its name, as `Payment`.
+    pub name: String,
+    /// Its fields, in the order they are declared.
+    pub fields: Vec<Field>,
+    /// The analyzer that gave it.
+    pub analyzer: &'static str,
+    /// Where it is declared.
+    pub place: Place,
+}
+
+/// A field of a [`Type`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct Field {
+    /// Its name, as `status`.
+    pub name: String,
+    /// The type it names, when it names one by a name, as `Money` or `PaymentStatus`.
+    #[serde(rename = "type")]
+    pub kind: Option<String>,
+    /// Whether it may be left out (`?`).
+    pub optional: bool,
+}
+
 /// Code of another language written inside a string, which no analyzer reads: a gap of the
 /// coverage, such as the script of a page the server sends.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -549,6 +577,8 @@ pub struct Facts {
     pub documented: Vec<Documented>,
     /// The code written inside strings, which no analyzer reads.
     pub embedded: Vec<Embedded>,
+    /// The types of record the code declares.
+    pub types: Vec<Type>,
 }
 
 impl Facts {
@@ -592,5 +622,6 @@ impl Facts {
         self.tests.sort_by(|a, b| a.place.cmp(&b.place));
         self.documented.sort_by(|a, b| a.place.cmp(&b.place));
         self.embedded.sort_by(|a, b| a.place.cmp(&b.place));
+        self.types.sort_by(|a, b| a.place.cmp(&b.place));
     }
 }

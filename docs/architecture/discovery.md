@@ -33,8 +33,12 @@ flowchart LR
     analyzers --> facts["facts<br/>calls, entry points,<br/>guards, transitions"]
     facts --> tracer["tracer<br/>flows from<br/>entry points"]
     tracer --> flows["flows<br/>steps, answers, gaps"]
-    facts --> writer["writer<br/>entities, relations,<br/>records"]
+    facts --> recipes["recipes<br/>map, record, states,<br/>every-request,<br/>sequence, decision"]
+    flows --> recipes
+    recipes --> writer
+    facts --> writer["writer<br/>entities, relations,<br/>records, views"]
     writer --> layer["generated layer<br/>.lcl.xml"]
+    writer --> mermaid["Mermaid files<br/>generated/&lt;repository&gt;/"]
 ```
 
 Each box is a stage or what it writes; the arrows are the order they run in.
@@ -50,8 +54,12 @@ Each box is a stage or what it writes; the arrows are the order they run in.
 *   **The tracer**, `crates/lcl-discover/src/flows.rs`, reads facts alone. It finds the
     entry points, walks each flow from its entry point, and names its gaps
     ([the flows](../reference/flows.md)).
-*   **The writer** turns the model into the generated layer, which the compiler checks
-    before anything is written.
+*   **The recipes**, `crates/lcl-discover/src/recipes.rs`, read the facts and the flows
+    and draw the views of a presentation, behind the trait `Recipe`: each one says which
+    subjects it applies to and draws a view of each, a canvas or a Mermaid file, with the
+    entities and relations its parts draw ([Recipes](#recipes)).
+*   **The writer** turns the model and the views into the generated layer and the Mermaid
+    files, which the compiler checks together before anything is written.
 
 ### How the tracer walks
 
@@ -75,6 +83,44 @@ the steps a person names:
     as `requireStatus`, whose guard then reads the literal the call passed: "only an
     authorized payment";
 *   a quiet helper that calls nothing and changes no record, such as `ok(body)`.
+
+## Recipes
+
+A recipe is a rule that draws one kind of view, with a test of when it applies, so a
+repository gets the views its shape calls for and no other. Six are built
+([design 29](designs/29-presentations-of-the-flows.md#decision-4-drawings-come-from-recipes-chosen-by-the-shape-of-the-flows)):
+
+| Recipe | Applies when | Draws | Drawn as |
+|---|---|---|---|
+| `map` | The code has a module an analyzer read | `map`: each module, and an arrow where one calls another | A canvas |
+| `record` | A flow changes a type of record the code declares | `record-<record>`: its fields, and the records it holds | A canvas |
+| `states` | A field takes 3 values or more in the transitions the code writes | `states-<record>-<field>`: each value, and each transition labeled by its flows | A canvas |
+| `every-request` | The code dispatches or catches, and the flow `every-request` has steps | `every-request`: those steps and the answer to each error | A Mermaid sequence |
+| `sequence` | A flow passes through 3 modules or more | `sequence-<flow>`: its steps as messages between modules, each guard on its message | A Mermaid sequence |
+| `decision` | A flow has 2 refusals or more, or reaches 2 states or more | `decision-<flow>`: each check as a question, the refusal on `no`, the state at the end | A Mermaid flowchart |
+
+```mermaid
+flowchart LR
+    module["module entity<br/>module-src-payments"] --- map["map<br/>a box"]
+    module --- sequence["sequence-capture<br/>a participant"]
+    state["state entity<br/>payment-status-captured"] --- states["states-payment-status<br/>a box"]
+    state --- decision["decision-capture<br/>the end"]
+```
+
+Two views that draw one thing bind the same entity, so the player morphs one into the
+other: a module is one entity on the map and in every sequence, a state one entity on the
+states and in every decision. Each line of the figure joins an entity to a view that draws
+it.
+
+*   **An identifier comes from the subject.** `module-src-payments` from the module's path,
+    `payment-record` from the record's name, `sequence-capture` from the flow, so a
+    regeneration keeps what an author's document names.
+*   **Every part cites what it rests on.** An entity a recipe draws cites the declarations
+    of its module, its type or its transition, as records of the kind `source`.
+*   **A Mermaid file is read before it is written.** The compiler's reader checks each
+    file with the layer, and a file it refuses stops discovery with nothing written.
+*   **A recipe draws, it does not order.** The slides that reveal these views in an order
+    for an audience come from a pattern of slides, which is not built yet.
 
 ## The rules
 
@@ -110,7 +156,7 @@ the steps a person names:
 ## Related pages
 
 *   [Discover a repository](../guide/repository/discover-a-repository.md): run discovery,
-    read the inventory, the facts and the flows.
+    read the inventory, the facts, the flows and the views the recipes draw.
 *   [The inventory](../reference/inventory.md), [the facts](../reference/facts.md) and
     [the flows](../reference/flows.md): every key.
 *   [Design 26](designs/26-from-a-repository-to-a-story.md): the first cut of discovery.
@@ -121,5 +167,6 @@ the steps a person names:
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | Recipes: the six recipes that draw the views of a presentation, and how two views share an entity. |
 | 2026-12-13 | What it is not: `explore --capture` records `observed` evidence, not a trace of a flow. |
 | 2026-12-13 | First written, with the tracer of design 29. |

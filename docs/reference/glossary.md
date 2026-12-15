@@ -183,7 +183,7 @@ synonyms for them. The entries are in alphabetical order.
 | Provisional fixture | A named timeline of the gallery of the player, recorded and checked by `make check`, that stands for a golden presentation not written yet, so that a dependency may enter for it ([decision record 7](../architecture/decisions/0007-a-dependency-enters-when-a-golden-presentation-needs-it.md)). When that presentation is written it uses the dependency, or the dependency leaves. |
 | Proposal | A transaction for an author's document that an agent wrote through the tool `propose`, kept as a file in `proposals/` with the digest of the document it applies to, the digest of the document it gives and one sentence; it changes the document only when the person accepts it, with **Accept** in the studio or `lonely-chart apply`, each of which refuses it when the document changed since ([the form of a proposal](agent-tools.md#the-form-of-a-proposal), [decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)). |
 | Rate function | The function that shapes the progress of an animation, from 0 to 1, such as `smooth`, `linear` or `thereAndBack` ([the animation engine](../architecture/animation-engine.md)). |
-| Recipe | A plugin of discovery that draws one kind of view from the facts and the flows, with a rule that says when it applies: `map`, `record`, `states`, `every-request`, `sequence`, `decision` ([design 29](../architecture/designs/29-presentations-of-the-flows.md#decision-4-drawings-come-from-recipes-chosen-by-the-shape-of-the-flows)). |
+| Recipe | A plugin of discovery that draws one kind of view from the facts and the flows, with a rule that says when it applies: `map`, `record`, `states`, `every-request`, `sequence`, `decision`. `discover` writes the views they draw into the layer, and the Mermaid files of three of them in `generated/<repository>/` ([discovery](../architecture/discovery.md#recipes)). |
 | Reduced form | What the player plays instead of a transition when the viewer or the system asks for reduced motion: a cut, or a short crossfade that highlights what a morph, a dive or a rise would have moved. The compiler gives one for every transition. |
 | Reference | A value that names a thing of the document by its identifier, such as `reveal: pod`, or through a view, such as `cluster/pod`. The resolution pass binds it to what it names. |
 | Regeneration | Discovery run again over the generated layer it replaces, with `--regenerate`: identifiers stay with what they point at, what the author's documents name is kept while its code is gone, and what nobody names is dropped ([Correct a generated story](../guide/repository/correct-a-generated-story.md#regenerate-after-the-code-changes)). |
@@ -245,6 +245,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | Recipe: built, with the views `discover` writes. |
 | 2026-12-15 | Library of the studio and Replace with an asset. |
 | 2026-12-15 | Container, Lane of a container, Layers panel, Locked and Space tool. |
 | 2026-12-14 | Shade of a color, Opacity of an appearance and Edges of a box. |

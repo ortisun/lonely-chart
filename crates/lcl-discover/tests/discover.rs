@@ -45,17 +45,49 @@ fn the_sample_gives_the_document_kept_beside_this_test() {
     let found = discover(&sample(), &options(), &Limits::default()).unwrap();
     let kept =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/payment-platform/document.lcl.xml");
+    // The Mermaid files the views name are kept beside it, so the folder compiles alone:
+    // the showroom builds it.
+    let folder = kept.parent().unwrap();
     if std::env::var_os("LCL_WRITE_DISCOVERY").is_some() {
         std::fs::write(&kept, &found.document).unwrap();
+        let _ = std::fs::remove_dir_all(folder.join("generated"));
+        for (path, text) in &found.diagrams {
+            let file = folder.join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, text).unwrap();
+        }
     }
     let expected = std::fs::read_to_string(&kept).unwrap();
     assert_eq!(
         found.document, expected,
         "run with LCL_WRITE_DISCOVERY=1 to write it again"
     );
+    let generated = folder.join("generated/payment-platform");
+    let mut names: Vec<String> = std::fs::read_dir(&generated)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    let mut wanted: Vec<String> = found
+        .diagrams
+        .iter()
+        .map(|(path, _)| path.rsplit('/').next().unwrap().to_owned())
+        .collect();
+    wanted.sort();
+    assert_eq!(
+        names, wanted,
+        "run with LCL_WRITE_DISCOVERY=1 to write it again"
+    );
+    for (path, text) in &found.diagrams {
+        assert_eq!(
+            &std::fs::read_to_string(folder.join(path)).unwrap(),
+            text,
+            "{path}: run with LCL_WRITE_DISCOVERY=1 to write it again"
+        );
+    }
     assert_eq!(
         (found.files, found.entities, found.relations, found.records),
-        (11, 15, 18, 35)
+        (11, 29, 28, 37)
     );
     assert!(found.broken.is_empty());
 }
@@ -427,6 +459,10 @@ fn a_regeneration_keeps_identifiers_and_what_the_author_names() {
         "generated/payment-platform.lcl.xml".to_owned(),
         document.clone(),
     );
+    // The Mermaid files the recipes drew, under `generated/` in the story's folder.
+    for (path, text) in &again.diagrams {
+        layer_and_author.insert(path.clone(), text.clone());
+    }
     let package = Texts(layer_and_author);
     let compiled = lcl::compile_in(AUTHOR, &package);
     let errors: Vec<_> = compiled

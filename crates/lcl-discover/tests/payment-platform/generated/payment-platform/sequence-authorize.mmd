@@ -1,0 +1,16 @@
+sequenceDiagram
+  actor request as POST /payments/(id)/authorize
+  participant m_src_server_ts as src/server.ts
+  participant m_src_store_ts as src/store.ts
+  participant m_src_payments_ts as src/payments.ts
+  participant m_src_issuer_ts as src/issuer.ts
+  participant m_src_config_ts as src/config.ts
+  request->>m_src_server_ts: POST /payments/(id)/authorize
+  m_src_server_ts->>m_src_server_ts: route
+  m_src_server_ts->>m_src_store_ts: PaymentStore.find
+  m_src_server_ts->>m_src_server_ts: change
+  m_src_server_ts->>m_src_payments_ts: authorizePayment, only if payment.status is created
+  m_src_payments_ts->>m_src_issuer_ts: askIssuer
+  m_src_issuer_ts->>m_src_config_ts: signRequest
+  m_src_server_ts->>m_src_store_ts: PaymentStore.save
+  m_src_server_ts-->>request: 404, 409, 422 when refused

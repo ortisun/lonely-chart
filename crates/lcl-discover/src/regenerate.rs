@@ -310,6 +310,17 @@ impl Previous {
             .map(|entity| entity.id.as_str())
     }
 
+    /// Whether the old layer has an entity of this identifier: an entity a recipe draws, as
+    /// `module-src-server`, keeps its identifier by its name, which its subject gives.
+    pub(crate) fn has_entity(&self, id: &str) -> bool {
+        self.entities.iter().any(|entity| entity.id == id)
+    }
+
+    /// Whether the old layer has a relation of this identifier.
+    pub(crate) fn has_relation(&self, id: &str) -> bool {
+        self.relations.iter().any(|relation| relation.id == id)
+    }
+
     /// The identifier of the old relation from `from` to `to`.
     pub(crate) fn relation(&self, from: &str, to: &str) -> Option<&str> {
         self.relations

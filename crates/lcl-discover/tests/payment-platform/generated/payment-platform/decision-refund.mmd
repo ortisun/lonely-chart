@@ -1,0 +1,18 @@
+flowchart TD
+  n_start(["POST /payments/(id)/refund"])
+  g_guard_0{"refunded at most payment.captured?"}
+  n_start -->g_guard_0
+  r_refused_PaymentError_amount_too_large["refused: PaymentError amount_too_large"]
+  g_guard_0 -->|no| r_refused_PaymentError_amount_too_large
+  g_guard_1{"payment.status is captured?"}
+  g_guard_0 -->|yes| g_guard_1
+  r_refused_PaymentError_invalid_transition["refused: PaymentError invalid_transition"]
+  g_guard_1 -->|no| r_refused_PaymentError_invalid_transition
+  g_guard_2{"amount at most MAX_AMOUNT?"}
+  g_guard_1 -->|yes| g_guard_2
+  r_refused_MoneyError_invalid_amount["refused: MoneyError invalid_amount"]
+  g_guard_2 -->|no| r_refused_MoneyError_invalid_amount
+  s_payment_status_refunded(("status: refunded"))
+  g_guard_2 -->|yes| s_payment_status_refunded
+  s_payment_status_captured(("status: captured"))
+  g_guard_2 -->|yes| s_payment_status_captured

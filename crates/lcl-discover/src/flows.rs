@@ -606,6 +606,12 @@ struct Walk<'i, 'a> {
     case: Option<String>,
     /// Whether the walk left its first dispatcher, which ends a flow of an operation.
     done: bool,
+    /// Where each guard of each step is checked, so that the guards of a step read in the
+    /// order they run: the line of a guard of the symbol called, or for a guard of a helper
+    /// folded into it, the line of the call to that helper.
+    order: Vec<Vec<usize>>,
+    /// The line of the call that folded the helper walked now into its step, if any.
+    folded_at: Option<usize>,
 }
 
 impl<'i, 'a> Walk<'i, 'a> {
@@ -622,6 +628,8 @@ impl<'i, 'a> Walk<'i, 'a> {
             decided: false,
             case: None,
             done: false,
+            order: Vec::new(),
+            folded_at: None,
         }
     }
 
@@ -758,7 +766,17 @@ impl<'i, 'a> Walk<'i, 'a> {
             })
             .map(|t| t.id.clone())
             .collect();
-        if let Some(at) = step.and_then(|i| self.steps.get_mut(i)) {
+        if let Some(index) = step
+            && let Some(at) = self.steps.get_mut(index)
+        {
+            if self.order.len() <= index {
+                self.order.resize(index + 1, Vec::new());
+            }
+            self.order[index].extend(
+                guards
+                    .iter()
+                    .map(|g| self.folded_at.unwrap_or(g.place.line)),
+            );
             at.guards.extend(guards);
             at.transitions.extend(transitions);
         }
@@ -886,7 +904,10 @@ impl<'i, 'a> Walk<'i, 'a> {
                         && !self.index.dispatchers.contains(id)
                         && !self.index.handlers.contains(id));
                 if collapse {
+                    let outer = self.folded_at;
+                    self.folded_at = outer.or(Some(call.place.line));
                     self.visit(id, depth, step, Some(call));
+                    self.folded_at = outer;
                     return;
                 }
                 let starts =
@@ -926,6 +947,17 @@ impl<'i, 'a> Walk<'i, 'a> {
 
     /// The answers of each step, from its guards, in the order of the steps.
     fn finish(&mut self) {
+        // The guards of a step, in the order they run, the same line keeping the order met.
+        for (index, lines) in self.order.iter().enumerate() {
+            if let Some(step) = self.steps.get_mut(index)
+                && lines.len() == step.guards.len()
+            {
+                let mut paired: Vec<(usize, FlowGuard)> =
+                    lines.iter().copied().zip(step.guards.drain(..)).collect();
+                paired.sort_by_key(|(line, _)| *line);
+                step.guards = paired.into_iter().map(|(_, g)| g).collect();
+            }
+        }
         for index in 0..self.steps.len() {
             let mut answers = self.steps[index].answers.clone();
             for guard in &self.steps[index].guards {

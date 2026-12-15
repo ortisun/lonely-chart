@@ -1,0 +1,12 @@
+flowchart TD
+  n_start(["POST /payments/(id)/authorize"])
+  g_guard_0{"payment.status is created?"}
+  n_start -->g_guard_0
+  r_refused_PaymentError_invalid_transition["refused: PaymentError invalid_transition"]
+  g_guard_0 -->|no| r_refused_PaymentError_invalid_transition
+  b_branch_src_payments_ts_48_3{"answer.approved?"}
+  g_guard_0 -->|yes| b_branch_src_payments_ts_48_3
+  s_payment_status_failed(("status: failed"))
+  b_branch_src_payments_ts_48_3 --> s_payment_status_failed
+  s_payment_status_authorized(("status: authorized"))
+  b_branch_src_payments_ts_48_3 --> s_payment_status_authorized

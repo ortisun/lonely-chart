@@ -30,7 +30,8 @@ lonely-chart discover examples/repositories/payment-platform \
 
 ```text
 Read 14 of 15 files and 620 of 620 lines of source; not read: 1 with no analyzer.
-Read 11 files of `payment-platform` at 076d833. Wrote `payment-platform.lcl.xml`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Read 11 files of `payment-platform` at 076d833. Wrote `payment-platform.lcl.xml`: 29 entities, 28 relations and 37 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Wrote 8 files of Mermaid the views draw to `generated/payment-platform`.
 Wrote the inventory of every file to `payment-platform.inventory.json`.
 Wrote the facts the analyzers read to `payment-platform.facts.json`.
 ```
@@ -92,6 +93,7 @@ component. Its keys, with one fact of each list:
 | `tests` | array of [tests](#a-test) | Each test with a literal name |
 | `documented` | array of [pages](#a-page-that-documents-a-component) | Each heading of a document that names a component |
 | `embedded` | array of [strings of code](#code-written-in-a-string) | The code of another language written inside a string, which no analyzer reads |
+| `types` | array of [types of record](#a-type-of-record) | Each interface, and each alias of an object type, with its fields |
 
 Every fact carries `analyzer`, the analyzer that gave it, and `place`: the `path` from the
 repository's folder with `/`, and the first and last `line` it rests on, which becomes a
@@ -245,6 +247,20 @@ No analyzer reads code written in a string, so it is a gap of the coverage: the 
 page of the sample, `src/page.ts`, sends a script whose calls no flow can follow. The text
 of the string is never kept.
 
+### A type of record
+
+| Key | Type | What it holds |
+|---|---|---|
+| `id` | string | `<path>#<name>` |
+| `name` | string | Its name, as `Payment` |
+| `fields` | array | Its fields in the order they are declared, each with `name`, `type`, the name of the type it names when it names one by a name, as `Currency`, or `null`, and `optional`, `true` for a field written with `?` |
+| `place` | object | The declaration |
+
+The sample declares three: `Money`, `Payment` and `Answer`. `Money`, in `src/money.ts` at
+lines 13 to 16, has the fields `amount`, a number, so its `type` is `null`, and `currency`,
+whose `type` is `Currency`. The recipe `record` draws the type the flows change, and the
+records its fields name ([discovery](../architecture/discovery.md#recipes)).
+
 ## The analyzers
 
 Each file is read by the first analyzer that claims it, and the inventory names it in `read`
@@ -308,6 +324,7 @@ fails when the schema differs from the types.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | `types`: each interface and each alias of an object type, with its fields, for the recipe `record`. |
 | 2026-12-13 | A call is identified by the place of the name it calls, so a chain of calls gives one identifier each, and carries the `order` it runs in; code written in a string is a fact, `embedded`. |
 | 2026-12-13 | A receiver is typed by the function that returns it and by the fields of a class or an interface, and a route registered on a router of the repository is an entry point. |
 | 2026-12-13 | First written, with the analyzers of design 29, Build step 3. |
