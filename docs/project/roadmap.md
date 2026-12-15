@@ -290,7 +290,9 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     main menu ([the note](../verification/2026-12-14-finding-the-way.md)); (6) containers, lanes, locks, layers and a space tool,
     built on 2026-12-15 with a group that writes its place and size and the key `locked` in
     the language ([the note](../verification/2026-12-15-structure-on-the-canvas.md)); (7) a library and
-    a shape replaced in place; (8) export of a selection, a mode to view and a mode without
+    a shape replaced in place, built on 2026-12-15 with the library kept in the browser and
+    placed from the asset drawer
+    ([the note](../verification/2026-12-15-a-library-and-a-replaced-shape.md)); (8) export of a selection, a mode to view and a mode without
     panels.
 *   Undo and redo cover every edit. The editor's core is built on 2026-12-12, with one history
     for the code, the canvas, the inspector, the storyboard and the disk, tested by random
@@ -582,6 +584,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | The seventh wave, a library and a replaced shape, is built: Add to library, Your library in the asset drawer, and Replace with an asset…. |
 | 2026-12-15 | The sixth wave, structure, is built: containers and lanes, the tools Frame and Space, the lock and the panel of the layers. |
 | 2026-12-15 | The color picker of Excalidraw, five shades of each hue, the edges and the opacity, at the owner's request ([the brief](briefs/2026-12-14-the-owner-asks-for-the-style-menu-of-excalidraw.md)). |
 | 2026-12-14 | The fifth wave, finding the way, is built: the corner of the zoom and the history, the minimap, Find on the canvas, the keys and the command palette. |
