@@ -217,6 +217,7 @@ enters it when the tool is run.
 ## 2026-12-14
 
 *   **Asked.** [The owner asks for the style menu of Excalidraw](briefs/2026-12-14-the-owner-asks-for-the-style-menu-of-excalidraw.md)
+*   **Specified.** [Design 11: Structure on the canvas](../architecture/designs/11-structure-on-the-canvas.md)
 *   **Measured.** [Accept in the studio, from a proposal of an agent to the document](../verification/2026-12-14-accept-in-the-studio.md)
 *   **Measured.** [Explore asks before it runs a repository's code](../verification/2026-12-14-explore-asks-first.md)
 *   **Measured.** [Finding the way: the corner, the minimap, Find, the palette and the keys](../verification/2026-12-14-finding-the-way.md)
@@ -229,4 +230,5 @@ enters it when the tool is run.
 
 ## 2026-12-15
 
+*   **Measured.** [Structure on the canvas: containers, lanes, the lock, the layers and Space](../verification/2026-12-15-structure-on-the-canvas.md)
 *   **Measured.** [The color picker, the edges and the opacity of the style panel](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)

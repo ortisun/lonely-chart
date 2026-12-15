@@ -20,6 +20,8 @@ import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 import type { CanvasControl, ClipboardVerb, MoveSession, ResizeSession, RotateSession, RouteSession } from "./canvas.tsx";
 import { studioCommands } from "./commands.ts";
 import { movables, moveOperations, movedPlan, placedByMove } from "./move.ts";
+import { LayersPanel } from "./layers-panel.tsx";
+import { type Area, type Axis, containerKeys, droppedIn, layersOf, lockedKeys, frameAddition, laneAddition, lockOperations, spaceOperations, spaceWords, type Structured } from "./structure.ts";
 import { appearanceAt, appearanceSize, keyOf, sceneTitle } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
 import { usedColors } from "./colors.ts";
@@ -133,6 +135,9 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
   // the canvas does when the palette asks.
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  // The panel of the layers, and what its eyes hide on the canvas, which nothing writes.
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const canvasControl = useRef<CanvasControl | null>(null);
   // The scene the canvas shows, chosen in the storyboard; kept in a ref too for the callbacks
   // of the canvas, which read it when a drag starts.
@@ -381,10 +386,13 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
           const targets = nodes.map((node) => [Math.round(node.at[0] + dx), Math.round(node.at[1] + dy)] as const);
           // A press that came back to where it started changes nothing, and adds no step of undo.
           if (nodes.every((node, at) => targets[at]?.[0] === node.at[0] && targets[at]?.[1] === node.at[1])) return;
-          void run(() => editor.edit(moveOperations(nodes, dx, dy), { origin: "canvas" })).then((outcome) => {
+          // A box dropped into a container joins it, and one dragged out leaves it, in the same
+          // step of undo (design 11, decision 2).
+          const dropped = droppedIn(plan, nodes, targets);
+          void run(() => editor.edit([...moveOperations(nodes, dx, dy), ...dropped.operations], { origin: "canvas" })).then((outcome) => {
             setSpoken(
               outcome.applied
-                ? `Moved ${nodes.map((node, at) => `${titleOf(plan, node.path)} to ${targets[at]?.join(", ")}${node.mover ? ", the end of its move" : ""}`).join("; ")}.`
+                ? `Moved ${nodes.map((node, at) => `${titleOf(plan, node.path)} to ${targets[at]?.join(", ")}${node.mover ? ", the end of its move" : ""}`).join("; ")}.${dropped.said ? ` ${dropped.said}` : ""}`
                 : `Not moved: ${outcome.message}`,
             );
             // A box a move places shows the move just changed, not its appearance.
@@ -1142,6 +1150,94 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
     [editor, run, clipOf],
   );
 
+  // A change of structure (design 11): written as one step of undo, then said, and what it made
+  // selected and shown in the code.
+  const structure = useCallback(
+    (made: Structured | { readonly refused: string }, not: string) => {
+      if (!editor) return;
+      if ("refused" in made) {
+        setSpoken(made.refused);
+        return;
+      }
+      void run(() => editor.edit(made.operations, { origin: "canvas", keepValid: true, ...(made.path ? { selectionAfter: [made.path] } : {}) })).then(async (outcome) => {
+        if (!outcome.applied) {
+          setSpoken(`${not}: ${outcome.message}`);
+          return;
+        }
+        setSpoken(made.done);
+        if (made.path) {
+          setMomentSource(null);
+          await showPath(made.path);
+        }
+      });
+    },
+    [editor, run, showPath],
+  );
+  // The tool Frame draws a container around what it covers.
+  const onAddFrame = useCallback(
+    (view: string | null, area: Area) => {
+      const now = editor?.getState().plan;
+      if (!now || view === null) return;
+      const shown = placeOf(now, chosen.current);
+      structure(frameAddition(now, { view, scene: shown ? { story: shown.story, scene: shown.scene } : null, area }), "Not added");
+    },
+    [editor, structure],
+  );
+  // Add a lane under a container, in the pad and the menu.
+  const onAddLane = useCallback(
+    (key: string, view: string | null) => {
+      const now = editor?.getState().plan;
+      const path = now ? pathOfKey(now, view, key) : null;
+      const name = path?.split("/")[3];
+      if (!now || view === null || !name) return;
+      const shown = placeOf(now, chosen.current);
+      structure(laneAddition(now, view, shown ? { story: shown.story, scene: shown.scene } : null, name), "Not added");
+    },
+    [editor, structure],
+  );
+  // The tool Space makes room beyond a line, or takes it away.
+  const onSpace = useCallback(
+    (view: string | null, axis: Axis, line: number, delta: number) => {
+      const now = editor?.getState().plan;
+      if (!now || view === null) return;
+      const room = spaceOperations(now, view, axis, line, delta);
+      const done = spaceWords(axis, delta, room.moved, room.grown, room.view);
+      if (room.operations.length === 0) {
+        setSpoken(done);
+        return;
+      }
+      structure({ operations: room.operations, path: null, done }, "Not changed");
+    },
+    [editor, structure],
+  );
+  // Ctrl Shift L, Lock, Unlock and Unlock all: the lock written or removed; what is locked is let go.
+  const onLockKeys = useCallback(
+    (keys: readonly string[], view: string | null, lock: boolean) => {
+      const now = editor?.getState().plan;
+      if (!editor || !now || view === null) return;
+      const names = keys.flatMap((key) => pathOfKey(now, view, key)?.split("/")[3] ?? []);
+      const operations = lockOperations(now, view, names, lock);
+      const count = names.length;
+      const what = count === 1 ? titleOf(now, `views/${view}/appearances/${names[0]}`) : `${count} things`;
+      if (operations.length === 0) {
+        setSpoken(lock ? `${what} ${count === 1 ? "is" : "are"} locked already.` : `${what} ${count === 1 ? "is" : "are"} not locked.`);
+        return;
+      }
+      void run(() => editor.edit(operations, { origin: "canvas", keepValid: true })).then((outcome) => {
+        if (!outcome.applied) {
+          setSpoken(`Not ${lock ? "locked" : "unlocked"}: ${outcome.message}`);
+          return;
+        }
+        if (lock) {
+          editor.select([]);
+          setSelected([]);
+        }
+        setSpoken(lock ? `Locked ${what}: a click passes it by. The right button on it unlocks it.` : `Unlocked ${what}.`);
+      });
+    },
+    [editor, run],
+  );
+
   const [tool, setTool] = useState<Tool>("select");
   const [locked, setLocked] = useState(false);
   const onLock = useCallback(() => {
@@ -1220,6 +1316,39 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
   const viewShown = plan && place ? (plan.stories.find((story) => story.id === place.story)?.scenes.find((each) => each.id === place.scene)?.view ?? null) : null;
   const deletable = outlined.length > 0 && selected.every((path) => path.startsWith(`views/${viewShown}/appearances/`));
   const groupable = deletable && outlined.length >= 2;
+  const lockedShown = useMemo(() => (plan ? lockedKeys(plan, viewShown) : new Set<string>()), [plan, viewShown]);
+  const oneContainer = plan && outlined.length === 1 && outlined[0] !== undefined && containerKeys(plan, viewShown).has(outlined[0]) ? outlined[0] : null;
+  const layerRows = useMemo(() => (plan && layersOpen ? layersOf(plan, viewShown) : []), [plan, layersOpen, viewShown]);
+  const layersPanel = layersOpen ? (
+    <LayersPanel
+      rows={layerRows}
+      selected={new Set(outlined)}
+      hidden={hidden}
+      onPick={(key, additive) => {
+        const row = layerRows.find((each) => each.key === key);
+        if (row?.locked) {
+          setSpoken(`${row.title} is locked. Unlock it to select it.`);
+          return;
+        }
+        onPick(key, viewShown, additive);
+      }}
+      onHide={(key, hide) => {
+        setHidden((now) => {
+          const next = new Set(now);
+          if (hide) next.add(key);
+          else next.delete(key);
+          return next;
+        });
+        const row = layerRows.find((each) => each.key === key);
+        setSpoken(hide ? `${row?.title ?? key} is hidden on the canvas while you work. The story still shows it.` : `${row?.title ?? key} is shown again.`);
+      }}
+      onLock={(key, lock) => onLockKeys([key], viewShown, lock)}
+      onClose={() => {
+        setLayersOpen(false);
+        document.querySelector<HTMLElement>(".studio-canvas")?.focus();
+      }}
+    />
+  ) : null;
   // The style panel: the appearances selected on the canvas, the boxes among them that can be
   // aligned from where they are written, and each choice as one edit of the document.
   const styled = useMemo(() => (plan ? styledOf(plan, selected) : []), [plan, selected]);
@@ -1439,6 +1568,13 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
           remove: () => onDelete(outlined, viewShown),
           group: (ungroup) => onGroup(ungroup, outlined, viewShown),
           layer: onLayer,
+          lock: () => onLockKeys(outlined, viewShown, true),
+          anyLocked: lockedShown.size > 0,
+          unlockAll: () => onLockKeys([...lockedShown], viewShown, false),
+          container: oneContainer !== null,
+          addLane: () => {
+            if (oneContainer) onAddLane(oneContainer, viewShown);
+          },
           tools: TOOLS,
           chooseTool: (next) => onTool(next as Tool),
           canvas: place ? canvasControl.current : null,
@@ -1446,10 +1582,12 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
             { name: "code", open: code.open },
             { name: "inspector", open: inspecting.open },
             { name: "storyboard", open: storyboarding.open },
+            { name: "layers", open: layersOpen },
           ],
           togglePanel: (name) => {
             if (name === "code") setCode((now) => ({ ...now, open: !now.open }));
             else if (name === "inspector") setInspecting((now) => ({ ...now, open: !now.open }));
+            else if (name === "layers") setLayersOpen((now) => !now);
             else setStoryboarding((now) => ({ ...now, open: !now.open }));
           },
           scenes: shownStory ? shownStory.scenes.map((each) => ({ id: each.id, title: sceneTitle(each) })) : [],
@@ -1555,6 +1693,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
         proposals={editor ? <Proposals proposals={proposals} canAccept={saveState.kind === "saved"} onAccept={acceptProposal} /> : undefined}
         scene={scene}
         moment={moment ? { timeMs: moment.endMs, label: moment.label } : null}
+        layers={editor ? { open: layersOpen, onOpenChange: setLayersOpen, panel: layersPanel } : undefined}
         menu={
           editor ? (
             <MainMenu
@@ -1581,7 +1720,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
             />
           ) : undefined
         }
-        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRouteStart, onBendRemove, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText, onAddLine: addLine, onAddSketch: addSketch, onDuplicateMove, history: { ...undoable, onUndo: keys.undo, onRedo: keys.redo }, control: canvasControl, onKeys: () => setKeysOpen(true) } : undefined}
+        selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRouteStart, onBendRemove, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText, onAddLine: addLine, onAddSketch: addSketch, onDuplicateMove, onAddFrame, onAddLane, onSpace, onLockKeys, hidden, history: { ...undoable, onUndo: keys.undo, onRedo: keys.redo }, control: canvasControl, onKeys: () => setKeysOpen(true) } : undefined}
         commands={editor ? { list: commandList, paletteOpen, onPaletteOpenChange: setPaletteOpen, keysOpen, onKeysOpenChange: setKeysOpen } : undefined}
       />
     </>

@@ -9,6 +9,7 @@ import { textWidth } from "@lonely-chart/renderer-svg";
 import { appearanceAt, appearanceSize } from "@lonely-chart/visual-runtime";
 
 import type { Unmovable } from "./move.ts";
+import { isContainer } from "./structure.ts";
 import { pathOfKey, titleOf } from "./selection.ts";
 
 /** Where the words of a box come from, and what they are now. */
@@ -39,6 +40,12 @@ export function editableText(plan: Plan, view: string | null, key: string): Edit
   const appearance = shown?.appearances.find((each) => each.name === name);
   if (!path || !shown || !appearance) return { key, refused: "This part is drawn by no appearance of the document, so it has no text to change." };
   if (shown.kind !== "canvas") return { key, refused: `A view of kind ${shown.kind} takes its words from its source. Change them in the source.` };
+  // A container's words are its title (design 11, decision 1).
+  if (appearance.members && isContainer(appearance)) {
+    const written = appearance.properties["text"];
+    if (written !== undefined && typeof written !== "string") return { key, refused: "Its title is written as an expression, which the canvas does not change. Change it in the code." };
+    return { key, path: `${path}/text`, value: typeof written === "string" ? written : "", scope: "view", title: titleOf(plan, path), removable: true };
+  }
   if (appearance.members) return { key, refused: "A group has no words of its own. Change the text of its members." };
   const title = titleOf(plan, path);
   const written = appearance.properties["text"];

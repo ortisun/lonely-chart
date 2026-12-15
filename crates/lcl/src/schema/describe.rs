@@ -542,9 +542,21 @@ mod tests {
             describe(&tree, "views/hosts/appearances/sender-stack").expect("the group is there");
         assert_eq!(group.part, "group");
         let names: Vec<&str> = group.keys.iter().map(|key| key.name).collect();
+        // The place, the size and the title of a container, and the lock, beside the frame.
         assert_eq!(
             names,
-            ["id", "members", "shape", "fill", "stroke", "stroke-width"]
+            [
+                "id",
+                "members",
+                "shape",
+                "at",
+                "size",
+                "text",
+                "fill",
+                "stroke",
+                "stroke-width",
+                "locked"
+            ]
         );
         let view = describe(&tree, "views/stack").expect("the view is there");
         assert_eq!(view.part, "view");

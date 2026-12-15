@@ -23,6 +23,9 @@ export const SHELL_DOCUMENT = "examples/golden/osi-model/document.lcl.xml";
 /** The golden presentation whose story offers a choice, for the state "Lanes of a choice". */
 export const SHELL_CHOICES_DOCUMENT = "examples/golden/kubernetes-internals/document.lcl.xml";
 
+/** The fixture of containers, lanes and a lock, for the state "Containers, lanes and layers". */
+export const SHELL_STRUCTURED_DOCUMENT = "tests/fixtures/valid/127-containers-lanes-and-a-lock/document.lcl.xml";
+
 /** The document whose view the studio draws from a Mermaid file, in the last state. */
 export const SHELL_MERMAID_DOCUMENT = "tests/fixtures/valid/82-mermaid-flowchart-and-canvas/document.lcl.xml";
 
@@ -58,7 +61,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const source = join(repository, "apps/studio/src/specimens.tsx");
   type Document = { plan: unknown; source: string };
   const { module } = await runnerImport<{
-    renderShellStates: (options: { document: Document; mermaid: Document; choices: Document; describe: (source: string, path: string) => unknown; assetSets: unknown; blank: Document; drawn: Document; routed: Document }) => RenderedShellState[];
+    renderShellStates: (options: { document: Document; mermaid: Document; choices: Document; describe: (source: string, path: string) => unknown; assetSets: unknown; blank: Document; drawn: Document; routed: Document; structured: Document }) => RenderedShellState[];
     boxedBlank: (blank: string) => string;
     movedDocument: (document: Document) => Document;
     retargetedDocument: (document: Document) => Document;
@@ -90,8 +93,12 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
   const routed = module.routedDocument(document.source);
   const routedPlan = compiler.compile(routed).plan;
   if (!routedPlan) throw new Error("The document with a connector routed around did not compile.");
+  // Containers that hold lanes, and a legend locked under them (design 11).
+  const structured = text(SHELL_STRUCTURED_DOCUMENT);
+  const structuredPlan = compiler.compile(structured).plan;
+  if (!structuredPlan) throw new Error(`${SHELL_STRUCTURED_DOCUMENT} did not compile.`);
   return {
-    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan), choices.plan, JSON.stringify(blankPlan), JSON.stringify(module.styledDocument(document).plan), JSON.stringify(drawnPlan), JSON.stringify(routedPlan)],
+    plans: [compiled.plan, mermaid.plan, JSON.stringify(module.movedDocument(document).plan), JSON.stringify(module.retargetedDocument(document).plan), choices.plan, JSON.stringify(blankPlan), JSON.stringify(module.styledDocument(document).plan), JSON.stringify(drawnPlan), JSON.stringify(routedPlan), JSON.stringify(structuredPlan)],
     states: module.renderShellStates({
       document,
       mermaid: { plan: JSON.parse(mermaid.plan), source: text(SHELL_MERMAID_DOCUMENT) },
@@ -102,6 +109,7 @@ export async function renderedShell(repository: string): Promise<RenderedShell> 
       blank: { plan: blankPlan, source: boxed },
       drawn: { plan: drawnPlan, source: drawn },
       routed: { plan: routedPlan, source: routed },
+      structured: { plan: structuredPlan, source: structured },
     }),
   };
 }

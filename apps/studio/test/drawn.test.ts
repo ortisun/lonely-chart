@@ -15,8 +15,8 @@ const plan = {
 
 describe("the tools of the toolbar", () => {
   test("come in Excalidraw's order, each with its letter and its number, and the lock is Q", () => {
-    expect(TOOLS.map((each) => each.label)).toEqual(["Hand", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw", "Text", "Eraser"]);
-    expect(TOOLS.map((each) => each.keys.join(""))).toEqual(["H", "V1", "R2", "D3", "O4", "A5", "L6", "P7", "T8", "E0"]);
+    expect(TOOLS.map((each) => each.label)).toEqual(["Hand", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw", "Text", "Frame", "Eraser", "Space"]);
+    expect(TOOLS.map((each) => each.keys.join(""))).toEqual(["H", "V1", "R2", "D3", "O4", "A5", "L6", "P7", "T8", "F", "E0", "S"]);
     expect(LOCK_KEY).toBe("Q");
     expect(toolOfKey("d")).toBe("diamond");
     expect(toolOfKey("0")).toBe("eraser");

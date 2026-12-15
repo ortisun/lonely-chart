@@ -1293,16 +1293,16 @@ error LCL-S012 at 11:15: `fill` has no value: after a space, `#` starts a commen
 
 ### `LCL-S013` A group has a key that a group may not have
 
-An appearance with `members` is a group, and it has a key that only an appearance drawn on its own has, or a frame that is not a rectangle.
+An appearance with `members` is a group, and it has a key that only an appearance drawn on its own has, a frame that is not a rectangle, or the place of a container without its size, or its size without its place.
 
 | | |
 |---|---|
 | **Severity** | error |
 | **Pass** | schema |
-| **Fixture** | [fixture 36](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/36-group-key-refused) |
-| **Since** | 2026-12-11 |
+| **Fixture** | [fixture 36](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/36-group-key-refused), [fixture 128](https://github.com/ortisun/lonely-chart/tree/develop/tests/fixtures/invalid/128-a-container-without-its-size) |
+| **Since** | 2026-12-11; the container on 2026-12-14 |
 
-**Why.** A group takes its place and its size from its members, so `at`, `size`, `text` and the other keys of a drawn appearance would say something its members already say, and could contradict them. A group keeps `id`, `members`, and the keys of its frame: `shape`, which is `rectangle`, `stroke`, `stroke-width` and `fill`.
+**Why.** A group takes its place and its size from its members, so `entity`, `rotate`, `from`, `to` and the other keys of a drawn appearance would say something its members already say, and could contradict them. A group keeps `id`, `members`, `locked`, and the keys of its frame: `shape`, which is `rectangle`, `stroke`, `stroke-width` and `fill`. A container is a group with a frame of its own: it writes `at` and `size` together, the place and the size of its frame, and `text`, its title ([design 11](../architecture/designs/11-structure-on-the-canvas.md)). A place alone would leave the frame without a size, and a size alone without a place.
 
 ```yaml
 lcl: 1.0
@@ -1323,12 +1323,12 @@ views:
 ```
 
 ```text
-error LCL-S013 at 15:53: A group takes its place and its size from its members, so it has no `at`. Remove the key, or give it to the members.
+error LCL-S013 at 15:53: A container takes its place and its size together, so a group with `at` needs `size` too. Give it `size`, or remove `at` to take its bounds from its members.
 error LCL-S013 at 15:74: The frame of a group is a rectangle, so its `shape` cannot be `ellipse`.
   fix: replace it with `rectangle`
 ```
 
-**What to do.** Remove the key, or give it to the members. For the frame, write `shape: rectangle`, as the fix does, or leave `shape` out for a group without a frame.
+**What to do.** Remove the key, or give it to the members. For a container, give it both `at` and `size`, or neither. For the frame, write `shape: rectangle`, as the fix does, or leave `shape` out for a group without a frame.
 
 ### `LCL-S014` A color is not a color of the theme
 

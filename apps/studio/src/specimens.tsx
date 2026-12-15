@@ -32,6 +32,8 @@ import { findCommands, studioCommands } from "./commands.ts";
 import { FindPanel } from "./find-panel.tsx";
 import { findThings } from "./find.ts";
 import { ShortcutList } from "./shortcuts-dialog.tsx";
+import { LayersPanel } from "./layers-panel.tsx";
+import { layersOf } from "./structure.ts";
 import { TOOLS } from "./tools.ts";
 import { appearanceAt, appearanceSize } from "@lonely-chart/visual-runtime";
 import { ContextPad, nodeMenu } from "./context-pad.tsx";
@@ -49,9 +51,10 @@ export interface RenderedShellState {
    * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, 4 for the
    * document with a choice, 5 for the blank template with one box, 6 for the document of the
    * states with the connector of `styledDocument` styled, 7 for the document of `drawnDocument`,
-   * 8 for the document of `routedDocument`, null when the canvas is empty.
+   * 8 for the document of `routedDocument`, 9 for the containers and lanes of fixture 127,
+   * null when the canvas is empty.
    */
-  readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null;
+  readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | null;
   /** The scene of the first story the showroom draws, by its identifier; the first scene when null. */
   readonly scene: string | null;
   /**
@@ -163,6 +166,11 @@ function paletteItems(query: string) {
     remove: noop,
     group: noop,
     layer: noop,
+    lock: noop,
+    anyLocked: false,
+    unlockAll: noop,
+    container: false,
+    addLane: noop,
     tools: TOOLS,
     chooseTool: noop,
     canvas,
@@ -219,6 +227,18 @@ function overlayOf(plan: Plan, which: Overlay) {
       <MenuList label="Menu of Transport" items={nodeMenu({ count: 1, connector: false, connectable: true, group: false })} />
     </div>
   );
+}
+
+/**
+ * The state "Containers, lanes and layers": fixture 127, a company holding two lanes, with the
+ * shop selected and the panel of the layers open, the legend locked in it.
+ */
+export const STRUCTURED = { file: "a-company/document.lcl.xml", view: "process", key: "process/shop", path: "views/process/appearances/shop" } as const;
+
+/** The panel of the layers of a state: the rows of its view, what is selected, nothing hidden. */
+function layersPanelOf(plan: Plan, selected: readonly string[]) {
+  const noop = () => {};
+  return <LayersPanel rows={layersOf(plan, STRUCTURED.view)} selected={new Set(selected)} hidden={new Set()} onPick={noop} onHide={noop} onLock={noop} onClose={noop} />;
 }
 
 /** The appearance the state "A selection" selects in the OSI Model: Transport, in the view of the seven layers. */
@@ -682,6 +702,8 @@ export function renderShellStates(options: {
   readonly drawn?: ShellDocument;
   /** The document of the state with a connector's route changing, {@link routedDocument}, compiled. */
   readonly routed?: ShellDocument;
+  /** The containers, lanes and lock of fixture 127, compiled, for the state that shows them with the panel of the layers. */
+  readonly structured?: ShellDocument;
   /** The blank template with one box added, {@link boxedBlank}, for a state that shows the first steps under way. */
   readonly blank?: ShellDocument;
 }): RenderedShellState[] {
@@ -700,7 +722,7 @@ export function renderShellStates(options: {
     path: string | null;
     surface: Surface;
     diagnostics?: readonly Reported[];
-    plan?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+    plan?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
     /** Whether the lock of the toolbar keeps the tool in use. */
     locked?: boolean;
     /** The paths the inspector describes; the selection's when absent. */
@@ -735,6 +757,8 @@ export function renderShellStates(options: {
     proposals?: { readonly listed: readonly ListedProposal[]; readonly reviewed: boolean };
     /** What stands over the canvas: the pad of the box selected, or the menu of the right button. */
     overlay?: Overlay;
+    /** Whether the panel of the layers is open over the canvas. */
+    layers?: boolean;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -1062,6 +1086,22 @@ export function renderShellStates(options: {
           },
         ]
       : []),
+    ...(options.structured
+      ? [
+          {
+            name: "Containers, lanes and layers",
+            path: STRUCTURED.file,
+            surface: { kind: "document", plan: options.structured.plan, parses: true } as const,
+            plan: 9 as const,
+            inspected: [STRUCTURED.path],
+            code: { text: options.structured.source, diagnostics: [] },
+            save: saved,
+            selection: { keys: [STRUCTURED.key], handles: STRUCTURED.key, ...styledItem(options.structured.source, '<appearance id="shop"') },
+            spoken: "Moved Pay into The shop.",
+            layers: true,
+          },
+        ]
+      : []),
     { name: "Proposals of an agent", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: false } },
     { name: "Proposals, reviewed", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: true } },
   ];
@@ -1114,6 +1154,7 @@ export function renderShellStates(options: {
         }
         proposals={state.proposals ? proposalsShown(state.proposals.listed, state.proposals.reviewed) : undefined}
         overlay={state.overlay ? overlayOf(plan, state.overlay) : undefined}
+        layers={state.code ? { open: state.layers ?? false, onOpenChange: () => {}, panel: state.layers && shownPlan ? layersPanelOf(shownPlan, state.selection?.keys ?? []) : null } : undefined}
         firstSteps={state.steps && state.surface.kind === "document" && state.surface.plan ? <FirstSteps steps={firstSteps(state.surface.plan)} folded={false} onFold={() => {}} onOpen={() => {}} onClose={() => {}} /> : undefined}
         drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={absentSets(options.assetSets, state.drawerAbsent)} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}

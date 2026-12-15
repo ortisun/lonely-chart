@@ -565,6 +565,7 @@
     <xs:attribute name="via" type="lcl:Bends" use="optional"/>
     <xs:attribute name="from-side" type="lcl:FromSideChoice" use="optional"/>
     <xs:attribute name="to-side" type="lcl:ToSideChoice" use="optional"/>
+    <xs:attribute name="locked" type="lcl:Boolean" use="optional"/>
   </xs:complexType>
 
   <xs:complexType name="MermaidView">

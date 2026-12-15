@@ -598,6 +598,10 @@ function boundsOfPoints(points: readonly Point[]): { x: number; y: number; width
  * the groups it holds, where they are in this frame. A group without a shape draws nothing. The
  * frame is never drawn while every member is hidden, as a connector is not drawn while an end
  * is hidden.
+ *
+ * A container, a group with its own `at` and `size` (design 11, decision 1), always draws its
+ * frame, where it is written or where a move took it, whatever its members do, shows its
+ * `text` as its title at its top left, and is drawn as soon as it is revealed, empty or not.
  */
 function frameNode(
   index: PlanIndex,
@@ -607,7 +611,37 @@ function frameNode(
   appearance: Appearance,
   shapes: ReadonlyMap<string, NodeFrame>,
 ): NodeFrame | undefined {
-  if (text(appearance.properties["shape"]) === undefined) return undefined;
+  const properties = appearance.properties;
+  const own = appearanceAt(appearance);
+  const ownSize = appearanceSize(appearance);
+  // The keys in the order the frame of a group always had, which the golden snapshots keep.
+  const style = {
+    dimmed: dimming(state, key),
+    focus: focused(state, key),
+    fill: text(properties["fill"]) ?? null,
+    stroke: text(properties["stroke"]) ?? null,
+    strokeWidth: number(properties["stroke-width"]) ?? null,
+  };
+  if (own && ownSize) {
+    const [x, y] = state.moved[`${view}|${key}`] ?? own;
+    const title = text(properties["text"]);
+    return {
+      key,
+      shape: "frame",
+      x,
+      y,
+      width: ownSize[0],
+      height: ownSize[1],
+      points: [],
+      rotate: 0,
+      labels: title ? [{ text: title, opacity: 1 }] : [],
+      opacity: presence(state, key),
+      textAlign: "left",
+      verticalAlign: "top",
+      ...style,
+    };
+  }
+  if (text(properties["shape"]) === undefined) return undefined;
   const members = leaves(index, view, key);
   let left = Infinity;
   let top = Infinity;
@@ -624,7 +658,6 @@ function frameNode(
     shown = Math.max(shown, state.shown[member] ?? 0);
   }
   if (!Number.isFinite(left)) return undefined;
-  const properties = appearance.properties;
   return {
     key,
     shape: "frame",
@@ -636,11 +669,7 @@ function frameNode(
     rotate: 0,
     labels: [],
     opacity: Math.min(presence(state, key), shown),
-    dimmed: dimming(state, key),
-    focus: focused(state, key),
-    fill: text(properties["fill"]) ?? null,
-    stroke: text(properties["stroke"]) ?? null,
-    strokeWidth: number(properties["stroke-width"]) ?? null,
+    ...style,
   };
 }
 

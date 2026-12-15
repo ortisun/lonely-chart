@@ -144,3 +144,41 @@ describe("a zoom", () => {
     expect(panned.x).toBeGreaterThan(zoomed.x);
   });
 });
+
+// Containers, design 11, decision 1, played on the fixture `127-containers-lanes-and-a-lock`: a
+// company holding two lanes, each a container holding two steps of an order.
+describe("a container", () => {
+  const company = load("containers-lanes-and-a-lock");
+  const at = (timeMs: number) => ({ story: "main", path: ["the-process"], timeMs });
+  const end = company.scene(company.story("main"), "the-process").durationMs;
+
+  test("draws its frame where it is written, with its title at its top left, not around its members", () => {
+    const nodes = frameAt(company, at(end)).nodes;
+    expect(node(nodes, "process/company")).toMatchObject({ shape: "frame", x: 120, y: 120, width: 1680, height: 720, labels: [{ text: "The company", opacity: 1 }], textAlign: "left", verticalAlign: "top", opacity: 1 });
+    expect(node(nodes, "process/shop")).toMatchObject({ x: 160, y: 180, width: 1600, height: 300, labels: [{ text: "The shop", opacity: 1 }] });
+  });
+
+  test("is drawn as soon as it is revealed, and its lanes with it", () => {
+    expect(node(frameAt(company, at(0)).nodes, "process/company")?.opacity ?? 0).toBe(0);
+    const revealed = frameAt(company, at(end)).nodes;
+    for (const key of ["process/company", "process/shop", "process/warehouse", "order", "pay", "pick", "ship"]) {
+      expect(node(revealed, key)?.opacity, key).toBe(1);
+    }
+  });
+
+  test("moves with its members, its frame taking `to` and each member keeping its place in it", () => {
+    const nodes = frameAt(company, at(end)).nodes;
+    // The warehouse lane is moved 40 units down, from 160, 500 to 160, 540: its frame and the two
+    // steps in it go down by 40; the shop lane stays.
+    expect(node(nodes, "process/warehouse")).toMatchObject({ x: 160, y: 540, width: 1600, height: 300 });
+    expect(node(nodes, "pick")).toMatchObject({ x: 760, y: 640 });
+    expect(node(nodes, "ship")).toMatchObject({ x: 1160, y: 640 });
+    expect(node(nodes, "order")).toMatchObject({ x: 360, y: 280 });
+  });
+
+  test("keeps `locked` in the plan as the word it is written with, which the player does not read", () => {
+    const legend = company.view("process")?.appearances.find((each) => each.name === "legend");
+    expect(legend?.properties["locked"]).toBe("true");
+    expect(node(frameAt(company, at(end)).nodes, "process/legend")).toMatchObject({ x: 120, y: 900, opacity: 1 });
+  });
+});

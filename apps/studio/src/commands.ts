@@ -111,6 +111,14 @@ export interface CommandContext {
   readonly remove: () => void;
   readonly group: (ungroup: boolean) => void;
   readonly layer: (how: "front" | "back" | "forward" | "backward") => void;
+  /** Lock what is selected (design 11, decision 3). */
+  readonly lock: () => void;
+  /** Whether anything of the view on screen is locked, and what unlocks all of it. */
+  readonly anyLocked: boolean;
+  readonly unlockAll: () => void;
+  /** Whether one container is selected, and what adds a lane under it (design 11, decision 4). */
+  readonly container: boolean;
+  readonly addLane: () => void;
   /** The tools of the toolbar, and what chooses one. */
   readonly tools: readonly { readonly tool: string; readonly label: string; readonly keys: readonly string[] }[];
   readonly chooseTool: (tool: string) => void;
@@ -170,6 +178,9 @@ export function studioCommands(context: CommandContext): Command[] {
   add({ id: "forward", label: "Bring forward", group: "Arrange", keys: ["Mod", "]"], words: ["layer"], unavailable: none, run: () => context.layer("forward") });
   add({ id: "backward", label: "Send backward", group: "Arrange", keys: ["Mod", "["], words: ["layer"], unavailable: none, run: () => context.layer("backward") });
   add({ id: "back", label: "Send to back", group: "Arrange", keys: ["Mod", "Shift", "["], words: ["layer"], unavailable: none, run: () => context.layer("back") });
+  add({ id: "lock", label: "Lock", group: "Arrange", keys: ["Mod", "Shift", "L"], words: ["pin", "freeze"], unavailable: none, run: context.lock });
+  add({ id: "unlock-all", label: "Unlock all", group: "Arrange", words: ["unpin"], unavailable: context.anyLocked ? null : "Nothing of this view is locked.", run: context.unlockAll });
+  add({ id: "add-lane", label: "Add a lane", group: "Arrange", words: ["swimlane", "pool", "container"], unavailable: context.container ? null : "Select a container first: draw one with the tool Frame.", run: context.addLane });
   for (const offer of context.tools) add({ id: `tool:${offer.tool}`, label: `Use the tool ${offer.label}`, group: "Tools", keys: offer.keys.slice(0, 1), run: () => context.chooseTool(offer.tool) });
   const canvas = context.canvas;
   if (canvas) {

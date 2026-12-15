@@ -1157,7 +1157,7 @@ describe("the move", () => {
     await settle();
     const menu = () => document.querySelector<HTMLElement>("[role='menu'][aria-label='Menu of Receiver']");
     expect([...(menu()?.querySelectorAll("[role='menuitem']") ?? [])].map((each) => each.textContent?.replace(/[⌘⇧]|Ctrl|Shift|Delete$|Enter$/g, "").trim())).toContain("Add a connected box");
-    expect(menu()?.querySelectorAll("[role='separator']").length).toBe(3);
+    expect(menu()?.querySelectorAll("[role='separator']").length).toBe(4);
     await act(async () => {
       [...(menu()?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])].find((each) => each.textContent?.startsWith("Delete"))?.click();
     });
@@ -1183,7 +1183,7 @@ describe("the move", () => {
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
     await settle();
     const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
-    expect([...host.querySelectorAll(".studio-tools button")].map((each) => each.getAttribute("aria-label"))).toEqual(["Keep the tool in use", "Hand", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw", "Text", "Eraser", "Assets"]);
+    expect([...host.querySelectorAll(".studio-tools button")].map((each) => each.getAttribute("aria-label"))).toEqual(["Keep the tool in use", "Hand", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw", "Text", "Frame", "Eraser", "Space", "Assets"]);
     expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
     // Arrow: a drag from anywhere inside Sender, at 250 and 270 pixels, to Receiver.
     await act(async () => {
@@ -1348,6 +1348,75 @@ describe("the move", () => {
     expect(code()).not.toContain("id: sketch");
     expect(code()).not.toContain("id: line");
     expect(tool("Eraser")?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("Frame holds what it is drawn around, the lock lets a click pass, Space makes room, and Layers lists and hides", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
+    const code = () => codeView().state.doc.toString();
+    const said = () => host.querySelector(".studio-announce")?.textContent;
+    const stroke = async (from: readonly [number, number], to: readonly [number, number]) => {
+      await act(async () => {
+        const at = { bubbles: true, pointerId: 1, button: 0, clientX: from[0], clientY: from[1] };
+        stageOf().dispatchEvent(new PointerEvent("pointerdown", at));
+        stageOf().dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: (from[0] + to[0]) / 2, clientY: (from[1] + to[1]) / 2 }));
+        stageOf().dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: to[0], clientY: to[1] }));
+        stageOf().dispatchEvent(new PointerEvent("pointerup", { ...at, clientX: to[0], clientY: to[1] }));
+      });
+      await settle();
+    };
+    // Frame, F: a drag around Sender draws a container that holds it, in front of it in the list.
+    await act(async () => {
+      tool("Frame")?.click();
+    });
+    await stroke([150, 230], [360, 320]);
+    expect(code()).toContain("{id: frame, members: [sender], shape: rectangle, at: [300, 420], size: [420, 220], text: Frame}");
+    expect(code().indexOf("id: frame,")).toBeLessThan(code().indexOf("{entity: sender,"));
+    expect(said()).toBe("Added Frame around Sender. Press Enter to write its title.");
+    // Ctrl Shift L locks the container selected, and lets go of it.
+    await act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "L", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(code()).toContain("text: Frame, locked: true}");
+    expect(said()).toBe("Locked Frame: a click passes it by. The right button on it unlocks it.");
+    // The right button on what is locked offers only Unlock, and the canvas offers Unlock all.
+    await act(async () => {
+      host.querySelector("[data-key='wire/frame']")?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 160, clientY: 232 }));
+    });
+    await settle();
+    const items = () => [...document.querySelectorAll<HTMLElement>("[role='menu'] [role='menuitem']")].map((each) => each.textContent?.split(/Ctrl|⌘/)[0]?.trim());
+    expect(items()).toEqual(["Unlock"]);
+    await act(async () => {
+      document.querySelector<HTMLElement>("[role='menu'] [role='menuitem']")?.click();
+    });
+    await settle();
+    expect(code()).not.toContain("locked: true");
+    // Space, S: a drag to the right from between the boxes moves Receiver 120 units right.
+    await act(async () => {
+      tool("Space")?.click();
+    });
+    await stroke([500, 200], [560, 210]);
+    expect(code()).toContain("{entity: receiver, shape: rectangle, at: [1360, 480], size: [360, 120], text: Receiver}");
+    expect(said()).toBe("Made 120 units of room across: moved 1 thing.");
+    // Layers lists the container with what it holds one step in; its eye hides it on the canvas only.
+    await act(async () => {
+      [...host.querySelectorAll<HTMLButtonElement>("button")].find((each) => each.getAttribute("aria-label") === "Layers")?.click();
+    });
+    await settle();
+    const rows = () => [...host.querySelectorAll<HTMLElement>(".studio-layers-row")].map((row) => `${row.dataset.depth}:${row.querySelector(".studio-layers-name")?.textContent}`);
+    // Front first: the connector, written last, is drawn on top.
+    expect(rows()).toEqual(["0:sends a message", "0:Receiver", "0:Frame", "1:Sender"]);
+    const before = code();
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>(".studio-layers [aria-label='Hide Receiver']")?.click();
+    });
+    await settle();
+    expect(host.querySelector("[data-key='receiver']")).toBeNull();
+    expect(code()).toBe(before);
+    expect(said()).toBe("Receiver is hidden on the canvas while you work. The story still shows it.");
   });
 
   test("a drag with Alt copies what it moves, Shift keeps a move on one axis, and the Hand only pans", async () => {

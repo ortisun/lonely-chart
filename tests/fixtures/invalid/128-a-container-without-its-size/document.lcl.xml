@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="a-container-without-its-size" title="An order between a shop and its warehouse" language="en"/>
+  <model>
+    <entities>
+      <entity id="order" title="Take the order"/>
+      <entity id="pay" title="Take the payment"/>
+      <entity id="pick" title="Pick the items"/>
+      <entity id="ship" title="Ship the parcel"/>
+    </entities>
+    <relations>
+      <relation id="then-pay" from="order" to="pay"/>
+      <relation id="then-pick" from="pay" to="pick"/>
+      <relation id="then-ship" from="pick" to="ship"/>
+    </relations>
+  </model>
+  <views>
+    <canvas id="process" size="1920, 1080">
+      <appearances>
+        <!-- A note under everything, locked so that the studio does not pick it up by mistake. -->
+        <appearance id="legend" shape="rectangle" at="120, 900" size="560, 100" text="Each lane is one team." fill="pale-yellow" locked="true"/>
+        <!-- A group with its own place and size is a container: its frame stays where it is
+             written, whatever its members do, and its words are its title. -->
+        <appearance id="company" members="shop warehouse" at="120, 120" size="1680, 720" text="The company" shape="rectangle" stroke="muted"/>
+        <!-- Two lanes: containers inside the container, one above the other. -->
+        <appearance id="shop" members="order pay" at="160, 180" size="1600, 300" text="The shop" shape="rectangle"/>
+        <!-- The second lane says where it stands but not how large it is. -->
+        <appearance id="warehouse" members="pick ship" at="160, 500" text="The warehouse" shape="rectangle"/>
+        <appearance entity="order" shape="rectangle" at="360, 280" size="280, 100"/>
+        <appearance entity="pay" shape="rectangle" at="760, 280" size="280, 100"/>
+        <appearance entity="pick" shape="rectangle" at="760, 600" size="280, 100"/>
+        <appearance entity="ship" shape="rectangle" at="1160, 600" size="280, 100"/>
+        <appearance relation="then-pay"/>
+        <appearance relation="then-pick"/>
+        <appearance relation="then-ship"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main" title="An order crosses two teams" audience="Anyone who draws a process.">
+      <objectives>
+        <objective id="follow">
+          <statement>Follow an order from the shop to the warehouse.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-process" title="Two lanes" view="process" covers="follow">
+          <actions>
+            <reveal target="legend company"/>
+            <reveal target="then-pay then-pick then-ship"/>
+            <!-- A move of a container takes its frame and its members together. -->
+            <move target="warehouse" to="160, 540"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

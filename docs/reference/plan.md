@@ -151,7 +151,7 @@ The compiler checks how a record is written, never whether it still holds.
 | `name` | string | The name a reference gives it after the view and a slash: its own `id`, otherwise its entity, otherwise its relation |
 | `entity` | string or null | The entity it shows |
 | `relation` | string or null | The relation it shows |
-| `members` | array of strings, absent when it is not a group | For a group, the appearances it holds, as written: each one a name of the same view, which may be another group. A group is drawn only as its frame, when `properties` has a `shape` |
+| `members` | array of strings, absent when it is not a group | For a group, the appearances it holds, as written: each one a name of the same view, which may be another group. A group is drawn only as its frame, when `properties` has a `shape`. A group whose `properties` hold `at` and `size` is a container: its frame stands there, titled by its `text`, whatever its members do ([build a plan](../guide/language/build-a-plan.md#hold-boxes-in-a-container)) |
 | `placed` | object, absent when the box writes `at` or the view is not laid out | Where automatic layout put a box of a canvas view that writes no `at`: `at`, its top-left corner, and `size`, its own `size` or 200 by 80, each an array of two whole numbers in scene units. The player draws the box at `properties.at`, otherwise at `placed.at` ([design 8](../architecture/designs/08-automatic-layout.md)). Example: `{"at": [600, 260], "size": [200, 80]}` |
 | `route` | array of points, absent unless automatic layout placed both boxes of a relation | For the appearance of a relation, the points of the connector the layout routed, each an array of two whole numbers in scene units: an orthogonal line from the side of the box of the relation's `from` to the side of the box of its `to`. The player draws it while both boxes stand at their `placed` places and the appearance writes none of `via`, `from-side` and `to-side`, otherwise a line from edge to edge, or an elbow that goes around the boxes in its way. Example: `[[666, 740], [666, 700], [560, 700], [560, 540], [666, 540], [666, 500]]` |
 | `part` | object, absent outside a Mermaid view | The [part of the Mermaid file](#a-part-of-a-diagram) it draws. Every part of the file is an appearance: the ones the document names under their own name, the others, the backdrop, under `~` and their address, such as `~cart>check`. A box also writes `placed`, a link `route` |
@@ -241,6 +241,7 @@ LCL.
 | A point, a size, a region or a range: `[200, 480]` | An array of numbers: `[200, 480]` |
 | The `points` of a line drawn by hand: `0,0 12,4 30,9` in XML, `[[0, 0], [12, 4], [30, 9]]` in YAML | An array of points, each an array of two numbers from the line's `at`: `[[0, 0], [12, 4], [30, 9]]` |
 | The `via` of a connector: `1600,180` in XML, `[[1600, 180]]` in YAML | An array of bends, each an array of two numbers in units of the scene: `[[1600, 180]]`. With `from-side` and `to-side`, a word of `top`, `right`, `bottom`, `left`, it replaces the `route` of the layout ([build a plan](../guide/language/build-a-plan.md#bend-a-connector-fix-its-sides-and-route-it-around)) |
+| A Boolean: `locked="true"` in XML, `locked: true` in YAML | The word as a string: `"true"`, since a value of `properties` holds no Boolean. The studio reads `"true"` as locked; the player ignores the key |
 | An expression: `=height * 2` | A binding: `{"expression": "=height * 2", "tree": {"op": "*", "args": [{"signal": "height"}, {"number": 2}]}}`, the text as written and the tree the runtime evaluates ([the expressions](expressions.md#in-the-plan)) |
 | A text, a color or a word of a choice: `rectangle` | A string: `"rectangle"`. A color stays as written, `"#E8F1FD"` or a word of the theme such as `"accent"`, which the renderer draws in the color of its theme (`COLOR_WORDS` of `@lonely-chart/visual-runtime`) |
 
@@ -332,6 +333,7 @@ with a migration of stored plans
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | A container, a group with `at`, `size` and `text` in its `properties`, and `locked` kept as the string `"true"`, with fixture 127. |
 | 2026-12-14 | The `via` of a connector, an array of bends in units of the scene, and its `from-side` and `to-side`, which replace the `route` of the layout, with fixture 123. |
 | 2026-12-14 | The `points` of a line drawn by hand, an array of pairs from its `at`, with fixture 121. |
 | 2026-12-13 | A record of evidence of kind `capture`, with `image`, `route`, `selector`, `region` and `requests`, and the class `observed` ([decision record 48](../architecture/decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |

@@ -5,7 +5,7 @@
 // The other regions arrive with their build steps, so no control here does nothing.
 import type { Plan, Reported } from "@lonely-chart/contracts";
 import { Banner, Button, CommandPalette, Keys, ModalDialog, ProblemCount, SaveState, type SaveStatus, Splitter, Tip, ToolButton, ToolDivider, ToolGroup } from "@lonely-chart/design-system";
-import { Circle, Code, Diamond, Search, Eraser, GalleryHorizontal, Hand, Lock, LockOpen, Minus, MousePointer2, MoveUpRight, Pencil, Shapes, SlidersHorizontal, Square, Type } from "lucide-react";
+import { Circle, Code, Diamond, Search, Eraser, Frame, GalleryHorizontal, Hand, Layers, Lock, LockOpen, Minus, MousePointer2, MoveHorizontal, MoveUpRight, Pencil, Shapes, SlidersHorizontal, Square, Type } from "lucide-react";
 import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -129,6 +129,8 @@ export interface ShellProps {
   readonly stylePanel?: ReactNode | undefined;
   /** The main menu, at the top left of the canvas while a document is open. */
   readonly menu?: ReactNode | undefined;
+  /** The panel of the layers (design 11, decision 5): whether it is open, and the panel. */
+  readonly layers?: LayersRegion | undefined;
   /** The tools of the canvas, in the toolbar over it, once a document is open. */
   readonly tools?: ToolsRegion | undefined;
   /** The scene the canvas shows, chosen in the storyboard; the first scene of the first story by default. */
@@ -219,6 +221,23 @@ export interface SelectionRegion {
   readonly control?: CanvasProps["control"] | undefined;
   /** Show the keys, asked by `?` on the canvas. */
   readonly onKeys?: CanvasProps["onKeys"] | undefined;
+  /** Draw a container, from the tool Frame. */
+  readonly onAddFrame?: CanvasProps["onAddFrame"] | undefined;
+  /** Add a lane under a container, from its pad and its menu. */
+  readonly onAddLane?: CanvasProps["onAddLane"] | undefined;
+  /** Make room, from the tool Space. */
+  readonly onSpace?: CanvasProps["onSpace"] | undefined;
+  /** Lock or unlock, by Ctrl Shift L and the menus. */
+  readonly onLockKeys?: CanvasProps["onLockKeys"] | undefined;
+  /** What the panel of the layers hides on the canvas. */
+  readonly hidden?: CanvasProps["hidden"] | undefined;
+}
+
+/** The panel of the layers: whether it is open, how to open or close it, and the panel itself. */
+export interface LayersRegion {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly panel: ReactNode;
 }
 
 /** The command palette and the dialog of the keys: the commands, and whether each is open. */
@@ -251,7 +270,9 @@ const TOOL_ICONS: Readonly<Record<Tool, typeof Square>> = {
   line: Minus,
   draw: Pencil,
   text: Type,
+  frame: Frame,
   eraser: Eraser,
+  space: MoveHorizontal,
 };
 
 /** The first error of a list of diagnostics, as "line 12: …", ending with the message's period. */
@@ -388,6 +409,11 @@ function CanvasSurface({
           {...(selection?.onAddLine ? { onAddLine: selection.onAddLine } : {})}
           {...(selection?.onAddSketch ? { onAddSketch: selection.onAddSketch } : {})}
           {...(selection?.onDuplicateMove ? { onDuplicateMove: selection.onDuplicateMove } : {})}
+          {...(selection?.onAddFrame ? { onAddFrame: selection.onAddFrame } : {})}
+          {...(selection?.onAddLane ? { onAddLane: selection.onAddLane } : {})}
+          {...(selection?.onSpace ? { onSpace: selection.onSpace } : {})}
+          {...(selection?.onLockKeys ? { onLockKeys: selection.onLockKeys } : {})}
+          {...(selection?.hidden ? { hidden: selection.hidden } : {})}
         />
       );
     }
@@ -398,7 +424,7 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, stylePanel, menu, proposals, tools, scene, moment, overlay, commands }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, stylePanel, menu, layers, proposals, tools, scene, moment, overlay, commands }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -479,6 +505,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         {showsDocument && code ? <ToolButton label="Code" icon={Code} isSelected={code.open} onChange={code.onOpenChange} /> : null}
         {showsDocument && inspector ? <ToolButton label="Inspector" icon={SlidersHorizontal} isSelected={inspector.open} onChange={inspector.onOpenChange} /> : null}
         {showsDocument && storyboard ? <ToolButton label="Storyboard" icon={GalleryHorizontal} isSelected={storyboard.open} onChange={storyboard.onOpenChange} /> : null}
+        {showsDocument && layers ? <ToolButton label="Layers" icon={Layers} isSelected={layers.open} onChange={layers.onOpenChange} /> : null}
         {/* Play opens the file as serve compiles it, so it is offered only when that compiles. */}
         {showsDocument && playHref && plan && errors === 0 ? (
           <Button variant="primary" onPress={() => window.location.assign(playHref)}>
@@ -574,6 +601,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
           {showsDocument && drawer?.open ? drawer.panel : null}
           {showsDocument && menu ? <div className="studio-menu-place">{menu}</div> : null}
           {showsDocument && !drawer?.open ? stylePanel : null}
+          {showsDocument && layers?.open ? layers.panel : null}
           {/* The steps say what to do next, which an error must be corrected before. */}
           {showsDocument && place && errors === 0 ? firstSteps : null}
           {selection ? (

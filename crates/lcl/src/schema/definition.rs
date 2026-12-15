@@ -484,6 +484,7 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("via", Type::Bends),
         optional("from-side", Type::Choice(SIDES)),
         optional("to-side", Type::Choice(SIDES)),
+        optional("locked", Type::Boolean),
     ],
 };
 
@@ -500,6 +501,7 @@ pub const CONNECTOR_KEYS: &[&str] = &[
     "via",
     "from-side",
     "to-side",
+    "locked",
 ];
 
 /// The keys of [`CONNECTOR_KEYS`] that only a connector takes, so that the inspector of a box
@@ -511,8 +513,21 @@ pub const CONNECTOR_ONLY: &[&str] = &["via", "from-side", "to-side"];
 pub const CONNECTOR_BASIC: &[&str] = &["connector", "line", "head", "tail", "stroke"];
 
 /// The keys a group may have (design 6, section 8, change c): its name, its members, and the
-/// look of its frame. Its place and its size come from its members.
-pub const GROUP_KEYS: &[&str] = &["id", "members", "shape", "stroke", "stroke-width", "fill"];
+/// look of its frame. Its place and its size come from its members, unless it is a container
+/// (design 11, decision 1): then `at` and `size` give its frame, and `text` its title.
+/// `locked` keeps the studio from selecting it on the canvas (design 11, decision 3).
+pub const GROUP_KEYS: &[&str] = &[
+    "id",
+    "members",
+    "shape",
+    "stroke",
+    "stroke-width",
+    "fill",
+    "at",
+    "size",
+    "text",
+    "locked",
+];
 
 /// The one shape a group's frame takes.
 pub const GROUP_SHAPE: &str = "rectangle";

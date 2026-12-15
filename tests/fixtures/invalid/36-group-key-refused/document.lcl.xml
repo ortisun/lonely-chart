@@ -18,7 +18,7 @@
         <appearance entity="transport" shape="rectangle" at="100, 100" size="300, 80"/>
         <appearance entity="network" shape="rectangle" at="100, 200" size="300, 80"/>
         <!-- A group takes its place and its size from its members, and its frame is a rectangle. -->
-        <appearance id="layers" members="transport network" shape="ellipse" at="80, 80"/>
+        <appearance id="layers" members="transport network" shape="ellipse" rotate="15deg"/>
       </appearances>
     </canvas>
   </views>

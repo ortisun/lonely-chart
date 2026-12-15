@@ -167,7 +167,8 @@ stories:
 
 1.  **Make the group.** An appearance with `members` is a group: it names appearances of the
     same view, by their `id`, entity or relation, and may name another group. It has an `id`
-    and no place or size of its own, since it takes them from its members.
+    and takes its place and size from its members, unless it writes its own, which makes it a
+    container ([below](#hold-boxes-in-a-container)).
 2.  **Give it a frame, or not.** `shape: rectangle` draws a line around the members, 20 units
     away from them, in the stroke of a connector unless `stroke`, `stroke-width` or `fill`
     say otherwise. Without `shape`, the group is not drawn and only groups.
@@ -203,7 +204,7 @@ What the compiler refuses, and what it warns about:
 
 | You write | The compiler says |
 |---|---|
-| `at`, `size`, `text` or another key of a drawn appearance on a group, or `shape: ellipse` | [`LCL-S013`](../../reference/diagnostics.md#lcl-s013-a-group-has-a-key-that-a-group-may-not-have) |
+| `from`, `to`, `rotate` or another key of a line or a box that a group does not take, `shape: ellipse`, or `at` without `size` | [`LCL-S013`](../../reference/diagnostics.md#lcl-s013-a-group-has-a-key-that-a-group-may-not-have) |
 | A member that the view of the group does not show | [`LCL-R007`](../../reference/diagnostics.md#lcl-r007-a-group-holds-what-its-view-does-not-show) |
 | Two groups that hold each other | [`LCL-V004`](../../reference/diagnostics.md#lcl-v004-a-group-holds-itself) |
 | The same member twice in one group | [`LCL-V005`](../../reference/diagnostics.md#lcl-v005-a-group-lists-a-member-twice) |
@@ -211,6 +212,70 @@ What the compiler refuses, and what it warns about:
 
 The OSI Model of `examples/golden/` frames each host's stack as a group, and follows the
 bits across the cable with a pan.
+
+## Hold boxes in a container
+
+A container is a group that writes its own place and size: a box drawn where it is written,
+with its title at its top left, that holds the boxes inside it, as a swimlane of a BPMN
+modeler or a frame of Excalidraw holds its shapes. A lane is a container inside another one.
+Fixture 127 draws a company with two lanes, the shop and the warehouse, and a legend locked
+under them:
+
+```xml
+<appearance id="legend" shape="rectangle" at="120, 900" size="560, 100" text="Each lane is one team." fill="pale-yellow" locked="true"/>
+<appearance id="company" members="shop warehouse" shape="rectangle" at="120, 120" size="1680, 720" text="The company" stroke="muted"/>
+<appearance id="shop" members="order pay" shape="rectangle" at="160, 180" size="1600, 300" text="The shop"/>
+<appearance id="warehouse" members="pick ship" shape="rectangle" at="160, 500" size="1600, 300" text="The warehouse"/>
+<appearance entity="order" shape="rectangle" at="360, 280" size="280, 100"/>
+```
+
+1.  **Write its place, its size and its title.** `at` and `size` go together: the frame
+    stands there whatever its members do, and `text` is its title. A group without them is
+    still the frame of design 6, 20 units around its members.
+2.  **List what it holds.** `members` names the boxes and the lanes inside it, as for any
+    group. A container may hold nothing yet, `members=""`, as a new lane does.
+3.  **Act on it as one.** `reveal: company` shows the company, both lanes and the four steps;
+    `move` of a lane takes its frame and its members together, each keeping its place in it.
+4.  **Lock what the studio should not pick up.** `locked="true"`, on any appearance of a
+    canvas view, makes the studio pass it by: a click, a drag over an area and Tab leave it,
+    until the right button on it unlocks it. The player ignores the key.
+
+Build it:
+
+```bash
+lonely-chart build company
+```
+
+```text
+Wrote `company/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+From that run on 2026-12-15, the plan keeps the container's place, size and title with its
+members, and the lock as the word `true`, since a property of the plan holds no Boolean:
+
+```json
+{"name": "shop", "entity": null, "relation": null, "members": ["order", "pay"], "properties": {"shape": "rectangle", "at": [160, 180], "size": [1600, 300], "text": "The shop"}}
+{"name": "legend", "entity": null, "relation": null, "properties": {"shape": "rectangle", "at": [120, 900], "size": [560, 100], "text": "Each lane is one team.", "fill": "pale-yellow", "locked": "true"}}
+```
+
+![The studio at the start of the scene in the light theme: the company, a large frame titled The company, holds two lanes, The shop with Take the order and Take the payment, and The warehouse with Pick the items and Ship the parcel, joined by arrows; under the company, a pale yellow legend says Each lane is one team.](../../assets/studio/structure-containers.jpg)
+
+A container with `at` and no `size` is refused, with what to do, from fixture 128; the XSD
+accepts it, since the two keys are each optional:
+
+```text
+error[LCL-S013]: A container takes its place and its size together, so a group with `at` needs `size` too. Give it `size`, or remove `at` to take its bounds from its members.
+  --> nosize/document.lcl.xml:30:74
+   |
+30 |         <appearance id="warehouse" members="pick ship" shape="rectangle" at="160, 500" text="The warehouse"/>
+   |                                                                          ^^
+```
+
+In the studio, the tool Frame draws a container, a box dropped in it joins it, Add a lane
+puts a lane under one, and Ctrl Shift L locks what is selected
+([Hold boxes in a container](../studio/select-and-move-on-the-canvas.md#hold-boxes-in-a-container)).
+The choices are in [design 11](../../architecture/designs/11-structure-on-the-canvas.md).
 
 ## Let the compiler lay out a view
 
@@ -734,6 +799,9 @@ kept.
     [Move a story to another machine](move-a-story-to-another-machine.md).
 *   **Imports are not resolved**, so a document that imports a library cannot be built
     whole.
+*   **A container does not follow its members.** A member moved out of its frame stays a
+    member until the document or the studio says otherwise; the compiler does not check
+    that a member stands inside.
 *   **The frame of a group keeps 20 units from its members**, a number of the player, not a
     token of the theme, and it is a rectangle with the rounded corners of the theme.
 *   **A color is a word of the theme or a hexadecimal**, with no second form such as
@@ -782,6 +850,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Hold boxes in a container": a group with `at`, `size` and `text` is a container, `locked` on an appearance, and `LCL-S013` for `at` without `size`, with fixtures 127 and 128 ([design 11](../../architecture/designs/11-structure-on-the-canvas.md)). |
 | 2026-12-14 | "Fade a thing and square its corners": `opacity` and `edges`, with fixtures 125 and 126. |
 | 2026-12-14 | "Color an appearance": the five shades of each color of the palette, `faint-`, `pale-`, `soft-`, the hue and `deep-`, as the color picker offers them. |
 | 2026-12-14 | "Bend a connector, fix its sides, and route it around": the keys `via`, `from-side` and `to-side`, and an elbow that goes around the boxes in its way, with fixtures 123 and 124 ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |

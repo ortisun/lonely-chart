@@ -280,10 +280,27 @@ impl<'a> Checker<'a> {
 
     /// Check the keys of a group: it has an `id`, and only the keys of
     /// [`definition::GROUP_KEYS`], because its place and its size come from its members and
-    /// its frame is a rectangle (`LCL-S013`).
+    /// its frame is a rectangle (`LCL-S013`). A container, a group with its own place, has
+    /// both `at` and `size` (design 11, decision 1).
     fn group(&mut self, node: &Node, entries: &[Entry]) {
         if !entries.iter().any(|entry| entry.key.name == "id") {
             self.missing(node, entries, "id", "group");
+        }
+        let at = entries.iter().find(|entry| entry.key.name == "at");
+        let size = entries.iter().find(|entry| entry.key.name == "size");
+        if let (Some(given), None) | (None, Some(given)) = (at, size) {
+            let (has, lacks) = if given.key.name == "at" {
+                ("at", "size")
+            } else {
+                ("size", "at")
+            };
+            self.error(
+                "LCL-S013",
+                given.key.span,
+                format!(
+                    "A container takes its place and its size together, so a group with `{has}` needs `{lacks}` too. Give it `{lacks}`, or remove `{has}` to take its bounds from its members."
+                ),
+            );
         }
         for entry in entries {
             let name = entry.key.name.as_str();
@@ -296,7 +313,7 @@ impl<'a> Checker<'a> {
                     "entity" | "relation" => {
                         "A group shows no entity or relation of its own: it names appearances that do"
                     }
-                    "at" | "size" | "from" | "to" | "rotate" => {
+                    "from" | "to" | "rotate" => {
                         "A group takes its place and its size from its members"
                     }
                     _ => "A group has only a name, its members and the look of its frame",

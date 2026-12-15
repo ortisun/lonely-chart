@@ -251,7 +251,10 @@ accepts it, and the core takes the new text in as any change on disk.
     what is under the pointer; the corner at the lower left of the canvas zooms, undoes and
     redoes, a minimap shows where the view is while it is zoomed, Ctrl F finds things of the
     scene by their words, Ctrl K opens a palette of every command of the studio, and **?**
-    lists every key; the inspector, folded at first, changes every
+    lists every key; the tool Frame draws a container that holds the boxes inside it, a box
+    dropped in a container joins it, a container adds a lane under it, the tool Space makes
+    room, Ctrl Shift L locks what the canvas should pass by, and **Layers** lists the parts of
+    the view; the inspector, folded at first, changes every
     property of one thing;
     the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
     scene" adds actions and choices; the asset drawer, over the left of the canvas, places the
@@ -278,6 +281,7 @@ accepts it, and the core takes the new text in as any change on disk.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | Containers and lanes, the tools Frame and Space, the lock and the panel of the layers; the structure is computed from the plan by `apps/studio/src/structure.ts` and written as transactions ([design 11](designs/11-structure-on-the-canvas.md)). |
 | 2026-12-14 | The corner of the zoom and the history, the minimap, Find on the canvas, the command palette, built on the palette of the design system, and the dialog of the keys, read from the same tables as the canvas. |
 | 2026-12-14 | The handles of the route of a connector write its `via`, its relation's ends and its fixed sides; the runtime routes a connector through its bends and around the boxes in its way. |
 | 2026-12-14 | The tools of drawing: Hand, Diamond, Ellipse, Line, Draw, the Eraser and the lock; a copy with Alt and a move kept on one axis with Shift. |
