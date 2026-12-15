@@ -1170,7 +1170,7 @@ describe("the move", () => {
     });
     await settle();
     const canvasMenu = document.querySelector<HTMLElement>("[role='menu'][aria-label='Menu of the canvas']");
-    expect([...(canvasMenu?.querySelectorAll("[role='menuitem']") ?? [])].map((each) => each.querySelector(".ds-menu-label")?.textContent)).toEqual(["Paste", "Select all", "Add a box here", "Add a text here", "Show the whole scene"]);
+    expect([...(canvasMenu?.querySelectorAll("[role='menuitem']") ?? [])].map((each) => each.querySelector(".ds-menu-label")?.textContent)).toEqual(["Paste", "Select all", "Add a box here", "Add a text here", "Show the whole scene", "Export image…", "Hide the panels", "View only"]);
     await act(async () => {
       [...(canvasMenu?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])].find((each) => each.textContent?.startsWith("Select all"))?.click();
     });
@@ -2946,6 +2946,192 @@ describe("the keys between regions", () => {
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain("Problems");
     expect(dialog?.textContent).toMatch(/error LCL-[A-Z]\d{3}, line \d+, column \d+/);
+  });
+});
+
+describe("out of the studio", () => {
+  const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
+  const said = () => host.querySelector(".studio-announce")?.textContent;
+  const key = async (target: Element | null, init: KeyboardEventInit) =>
+    act(async () => {
+      target?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+    });
+  const menuOn = async (key: string | null) => {
+    await act(async () => {
+      const target = key ? host.querySelector(`[data-key='${key}']`) : host.querySelector(".studio-stage svg");
+      target?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 300, clientY: 300 }));
+    });
+    await settle();
+    return document.querySelector<HTMLElement>("[role='menu']");
+  };
+  const labels = (menu: HTMLElement | null) => [...(menu?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])].map((each) => each.querySelector("span")?.textContent ?? each.firstChild?.textContent ?? "");
+  const choose = async (menu: HTMLElement | null, label: string) => {
+    await act(async () => {
+      [...(menu?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])].find((each) => each.textContent?.startsWith(label))?.click();
+    });
+    await settle();
+  };
+  const dialog = () => [...document.querySelectorAll<HTMLElement>("[role='dialog']")].find((each) => each.querySelector("h2, [slot='title']")?.textContent === "Export image") ?? null;
+  const button = (within: Element | null, label: string) => [...(within?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((each) => each.textContent === label);
+
+  test("exports what is selected as a picture of its own, from the menu of the right button", async () => {
+    vi.useFakeTimers();
+    const made: { name: string; blob: Blob }[] = [];
+    const addresses = new Map<string, Blob>();
+    const createObjectURL = URL.createObjectURL;
+    const revokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = (blob: Blob | MediaSource) => {
+      const address = `blob:${addresses.size}`;
+      addresses.set(address, blob as Blob);
+      return address;
+    };
+    URL.revokeObjectURL = () => {};
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      const blob = addresses.get(this.href);
+      if (this.download && blob) made.push({ name: this.download, blob });
+    });
+    try {
+      await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+      await settle();
+      const menu = await menuOn("transport");
+      expect(labels(menu)).toContain("Export image…");
+      await choose(menu, "Export image…");
+      const open = dialog();
+      expect(open).not.toBeNull();
+      // Transport alone, 400 by 100 at 760, 490, with 16 units around it.
+      const picture = open?.querySelector<SVGSVGElement>(".studio-export-preview > svg");
+      expect(picture?.getAttribute("viewBox")).toBe("744 474 432 132");
+      expect(open?.textContent).toContain("PNG of 864 by 264 pixels.");
+      expect(open?.textContent).toContain("Selection");
+      await act(async () => {
+        button(open, "Save SVG")?.click();
+      });
+      await settle();
+      expect(made.map((each) => each.name)).toEqual(["the-osi-model-and-what-tcp-ip-implements-seven-layers-selection.svg"]);
+      expect(open?.querySelector("[role='status']")?.textContent).toBe("Made the-osi-model-and-what-tcp-ip-implements-seven-layers-selection.svg. Your browser saves it.");
+      // With no background, the canvas's rectangle is gone from the picture.
+      await act(async () => {
+        [...(open?.querySelectorAll<HTMLElement>("[role='radio'], input[type='radio']") ?? [])].find((each) => each.getAttribute("aria-label") === "Transparent" || (each as HTMLInputElement).value === "none")?.click();
+      });
+      await settle();
+      expect(open?.querySelector(".studio-export-preview")?.classList.contains("studio-export-clear")).toBe(true);
+      // What was said of the picture before the choice is gone.
+      expect(open?.querySelector("[role='status']")?.textContent).toBe("");
+      expect(open?.querySelector(".studio-export-preview > svg > rect:not([display='none'])")).toBeNull();
+      await act(async () => {
+        button(open, "Close")?.click();
+      });
+      await settle(500);
+      expect(dialog()).toBeNull();
+    } finally {
+      click.mockRestore();
+      URL.createObjectURL = createObjectURL;
+      URL.revokeObjectURL = revokeObjectURL;
+    }
+  });
+
+  test("Ctrl Shift E opens the export of the whole scene when nothing is selected", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+    await settle();
+    await key(host.querySelector("main"), { key: "E", code: "KeyE", ctrlKey: true, shiftKey: true });
+    await settle();
+    expect(dialog()?.textContent).toContain("Shows the whole scene: nothing is selected.");
+  });
+
+  test("Alt R only views: the tools and the panels go, the canvas moves the view, and nothing edits", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher, inspectorOpen());
+    await settle();
+    const before = codeView().state.doc.toString();
+    await key(host.querySelector("main"), { key: "Tab" });
+    await settle();
+    expect(host.querySelector(".studio-tools")).not.toBeNull();
+    await key(host.querySelector("main"), { key: "r", code: "KeyR", altKey: true });
+    await settle();
+    expect(said()).toBe("View only: the canvas moves and zooms, and nothing edits. Alt R edits again.");
+    expect(host.querySelector(".studio-tools")).toBeNull();
+    expect(host.querySelector<HTMLElement>("#studio-inspector")?.hidden).toBe(true);
+    expect(host.querySelector(".studio-top")?.textContent).not.toContain("Inspector");
+    expect([...host.querySelectorAll(".studio-mode-exit button")].map((each) => each.firstChild?.textContent)).toEqual(["Edit again"]);
+    // Nothing edits: Delete, a nudge and undo leave the text as it was.
+    await key(host.querySelector("main"), { key: "Delete" });
+    await key(host.querySelector("main"), { key: "ArrowRight" });
+    await key(document.body, { key: "z", ctrlKey: true });
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(before);
+    // The arrows move the view by a tenth of what is in sight, and Tab leaves the canvas, which
+    // has nothing to select: it holds the focus in no mode.
+    const svg = host.querySelector(".studio-stage svg");
+    expect(svg?.getAttribute("viewBox")).toBe("192 0 1920 1080");
+    await key(host.querySelector("main"), { key: "ArrowUp" });
+    expect(svg?.getAttribute("viewBox")).toBe("192 -108 1920 1080");
+    const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    host.querySelector("main")?.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(host.querySelector("main"));
+    // The right button offers the view and the way out, and selects nothing.
+    const menu = await menuOn("transport");
+    expect(menu?.getAttribute("aria-label")).toBe("Menu of the canvas");
+    expect(menu?.querySelectorAll("[role='menuitem']")).toHaveLength(4);
+    await choose(menu, "Edit again");
+    expect(host.querySelector(".studio-tools")).not.toBeNull();
+    expect(host.querySelector<HTMLElement>("#studio-inspector")?.hidden).toBe(false);
+    expect(said()).toBe("Editing again.");
+  });
+
+  test("the pad stays beside its box when a mode or a panel changes the size of the canvas", async () => {
+    vi.useFakeTimers();
+    const observed: { element: Element; tell: () => void }[] = [];
+    const before = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(readonly callback: ResizeObserverCallback) {}
+      observe(element: Element) {
+        observed.push({ element, tell: () => this.callback([], this as unknown as ResizeObserver) });
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher);
+      await settle();
+      const stage = host.querySelector<HTMLElement>(".studio-stage");
+      await key(host.querySelector("main"), { key: "Tab" });
+      await settle();
+      const pad = () => host.querySelector<HTMLElement>(".studio-pad")?.style.left;
+      const placed = pad();
+      expect(placed).toBeDefined();
+      // The canvas twice as wide and tall: its box stands elsewhere, and the pad with it.
+      Object.defineProperty(stage, "clientWidth", { configurable: true, value: 1920 });
+      Object.defineProperty(stage, "clientHeight", { configurable: true, value: 1080 });
+      await act(async () => {
+        for (const each of observed) if (each.element === stage) each.tell();
+      });
+      await settle();
+      expect(pad()).not.toBe(placed);
+    } finally {
+      globalThis.ResizeObserver = before;
+    }
+  });
+
+  test("Alt Z hides the top bar and the panels and keeps the tools, and its button brings them back", async () => {
+    vi.useFakeTimers();
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher, inspectorOpen());
+    await settle();
+    await key(host.querySelector("main"), { key: "Ω", code: "KeyZ", altKey: true });
+    await settle();
+    expect(host.querySelector<HTMLElement>(".studio-top")?.hidden).toBe(true);
+    expect(host.querySelector<HTMLElement>("#studio-inspector")?.hidden).toBe(true);
+    expect(host.querySelector(".studio-tools")).not.toBeNull();
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>(".studio-mode-exit button")?.click();
+    });
+    await settle();
+    expect(host.querySelector<HTMLElement>(".studio-top")?.hidden).toBe(false);
+    expect(host.querySelector<HTMLElement>("#studio-inspector")?.hidden).toBe(false);
+    expect(host.querySelector(".studio-mode-exit")).toBeNull();
+    // The button that left the mode is gone, and the canvas has the focus it held.
+    expect(document.activeElement).toBe(host.querySelector("main"));
   });
 });
 

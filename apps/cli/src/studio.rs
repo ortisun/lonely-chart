@@ -14,7 +14,7 @@ use crate::serve::Reply;
 
 /// The policy of every file of the studio: its own scripts, worker, styles and requests, the
 /// compilation of WebAssembly, and nothing from anywhere else.
-pub const POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+pub const POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
 /// The compiler's WebAssembly module, which the studio runs, the page of `serve` loads from
 /// the studio's address, and an editable offline file carries in base 64.

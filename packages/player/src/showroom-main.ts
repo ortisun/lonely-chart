@@ -6,7 +6,7 @@
 // typesets TeX does. The
 // dialog of a timeline uses the styles of the page of timelines.
 import type { Plan, Scene } from "@lonely-chart/contracts";
-import { type Connecting, type Guides, type HandleKinds, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
+import { type Connecting, type Guides, type HandleKinds, type Renderer, type Theme, createRenderer, exportSvg } from "@lonely-chart/renderer-svg";
 import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, badgeEdge, badgeInk, estimateText, frameAt, keptPlate, markPlate, pathTo, record } from "@lonely-chart/visual-runtime";
 import { BOUND, DIAGRAMS, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
@@ -274,7 +274,7 @@ function build(): void {
     "studio",
     "Studio controls",
     "The shell of the studio and its home page in each of their states, and every control of its design system in each of its states, in both themes, rendered from apps/studio and packages/design-system when this page was built. A state a pointer or the keyboard brings, such as hovered or focused, is shown as React Aria would mark it.",
-    element("div", { class: "sr-controls-grid" }, shellTile(SHELL.states, { scene: drawShellScene, code: drawShellCode }), homeTile(HOME.states, drawHomePicture), ...studioTiles(CONTROLS)),
+    element("div", { class: "sr-controls-grid" }, shellTile(SHELL.states, { scene: drawShellScene, code: drawShellCode, picture: drawShellPicture }), homeTile(HOME.states, drawHomePicture), ...studioTiles(CONTROLS)),
   );
   const assets = section(
     "assets",
@@ -339,6 +339,16 @@ function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, sel
     renderer.render({ ...frame, camera: shown });
     placeOverScene(stage, shown);
   });
+}
+
+/** Draw the picture of the dialog Export image into its preview, with the export the studio saves. */
+function drawShellPicture(preview: HTMLElement, theme: ThemeName, which: number, picture: { readonly keys: readonly string[]; readonly camera: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } }): void {
+  const plan = SHELL.plans[which];
+  const story = plan?.stories[0];
+  const scene = story?.scenes[0];
+  if (!plan || !story || !scene) return;
+  const frame = frameAt(new PlanIndex(plan), { story: story.id, path: [scene.id], timeMs: scene.durationMs });
+  preview.append(exportSvg({ ...frame, nodes: frame.nodes.filter((node) => picture.keys.includes(node.key)), camera: picture.camera }, rendererTheme(theme), { title: `${plan.document.title}: ${scene.title ?? scene.id}`, description: "" }));
 }
 
 /**
