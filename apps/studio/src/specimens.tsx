@@ -3,7 +3,7 @@
 // markup in Node when the showroom is built, so the showroom page carries no React; the
 // showroom draws the scene of the document states into the empty canvas with the same
 // renderer the studio uses.
-import type { Connecting, Guides } from "@lonely-chart/renderer-svg";
+import type { Connecting, Guides, HandleKinds } from "@lonely-chart/renderer-svg";
 import { PlanIndex, frameAt } from "@lonely-chart/visual-runtime";
 import type { Described, OfferedSet, Plan, Reported } from "@lonely-chart/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -27,7 +27,15 @@ import { MainMenu } from "./main-menu.tsx";
 import { StylePanel } from "./style-panel.tsx";
 import { styledOf } from "./style.ts";
 import { AssetDrawer } from "./asset-drawer.tsx";
-import { Button, DialogBody, MenuList } from "@lonely-chart/design-system";
+import { type LibraryEntry, libraryEntry } from "./library.ts";
+import { Button, DialogBody, MenuList, PaletteBody } from "@lonely-chart/design-system";
+import { findCommands, studioCommands } from "./commands.ts";
+import { FindPanel } from "./find-panel.tsx";
+import { findThings } from "./find.ts";
+import { ShortcutList } from "./shortcuts-dialog.tsx";
+import { LayersPanel } from "./layers-panel.tsx";
+import { layersOf } from "./structure.ts";
+import { TOOLS } from "./tools.ts";
 import { appearanceAt, appearanceSize } from "@lonely-chart/visual-runtime";
 import { ContextPad, nodeMenu } from "./context-pad.tsx";
 import { HomePage, type ImportState, ImportReport, type ListState, ReportActions, StartActions, StartForm, type Starting, importTitle } from "./home.tsx";
@@ -44,9 +52,10 @@ export interface RenderedShellState {
    * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, 4 for the
    * document with a choice, 5 for the blank template with one box, 6 for the document of the
    * states with the connector of `styledDocument` styled, 7 for the document of `drawnDocument`,
+   * 8 for the document of `routedDocument`, 9 for the containers and lanes of fixture 127,
    * null when the canvas is empty.
    */
-  readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | null;
+  readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | null;
   /** The scene of the first story the showroom draws, by its identifier; the first scene when null. */
   readonly scene: string | null;
   /**
@@ -71,6 +80,8 @@ export interface ShellSelection {
   readonly keys: readonly string[];
   /** The key of the box whose handles are drawn, as the studio draws them on one box it can resize; null for none. */
   readonly handles: string | null;
+  /** Which of its handles are drawn: those of a route for a connector; those that resize and turn when absent. */
+  readonly handleKinds?: HandleKinds | null;
   /** What the canvas draws of a connection under way: the ports of a box, the line of the drag and the box to drop on. */
   readonly connecting?: Connecting | null;
   /** What the canvas draws while a box moves: the grid and the guides of its snap. */
@@ -127,16 +138,88 @@ export function snappingGuides(plan: Plan): Guides {
 /** The drag of the state "Connecting": from the bottom port of Transport to the middle of Network, outlined as the place to drop. */
 export const CONNECTING: Connecting = { from: "transport", port: "s", to: [960, 680], target: "network" };
 
+/** The words the state "Finding on the canvas" types. */
+export const FIND_QUERY = "trans";
+
+/** The words the state "The command palette" types. */
+export const PALETTE_QUERY = "zoom";
+
+/** What a state draws over the canvas: the pad, the menu of the right button, Find, the palette or the keys. */
+export type Overlay = "pad" | "menu" | "find" | "palette" | "keys";
+
 /**
- * What a state draws over the canvas of the OSI Model, at points of the scene of Transport: its
- * pad beside its top right, or the menu of the right button opened on it.
+ * The commands of the studio as the palette finds them in the showroom, for the words typed:
+ * the studio's own list, with Transport selected and nothing to undo.
  */
-function overlayOf(plan: Plan, which: "pad" | "menu") {
+function paletteItems(query: string) {
+  const noop = () => {};
+  const canvas = { zoomIn: noop, zoomOut: noop, whole: noop, toSelection: noop, find: noop, selectAll: noop, zoom: () => ({ canIn: true, canOut: true, whole: true }) };
+  const commands = studioCommands({
+    canUndo: false,
+    canRedo: false,
+    undo: noop,
+    redo: noop,
+    save: noop,
+    selected: 1,
+    groupable: false,
+    isGroup: false,
+    clipboard: noop,
+    remove: noop,
+    group: noop,
+    layer: noop,
+    lock: noop,
+    anyLocked: false,
+    unlockAll: noop,
+    container: false,
+    addLane: noop,
+    tools: TOOLS,
+    chooseTool: noop,
+    canvas,
+    panels: [],
+    togglePanel: noop,
+    scenes: [],
+    scene: null,
+    goToScene: noop,
+    showKeys: noop,
+    play: noop,
+    home: noop,
+    theme: null,
+  });
+  return findCommands(commands, query, []).map(({ command, reason }) => ({ id: command.id, label: command.label, group: command.group, keys: command.keys, reason }));
+}
+
+/**
+ * What a state draws over the canvas of the OSI Model: the pad of Transport beside its top
+ * right, the menu of the right button opened on it, Find on the canvas with its words typed,
+ * the command palette, or the dialog of the keys.
+ */
+function overlayOf(plan: Plan, which: Overlay) {
+  const noop = () => {};
+  if (which === "find") {
+    const story = plan.stories[0];
+    const scene = story?.scenes[0];
+    const nodes = story && scene ? frameAt(new PlanIndex(plan), { story: story.id, path: [scene.id], timeMs: scene.durationMs }).nodes : [];
+    return <FindPanel query={FIND_QUERY} onQueryChange={noop} found={findThings(nodes, FIND_QUERY)} current={0} onNext={noop} onGo={noop} onClose={noop} />;
+  }
+  if (which === "palette" || which === "keys") {
+    return (
+      <div className={which === "palette" ? "ds-overlay ds-palette-overlay" : "ds-overlay"}>
+        {which === "palette" ? (
+          <PaletteBody query={PALETTE_QUERY} onQueryChange={noop} onRun={noop} onClose={noop} items={paletteItems(PALETTE_QUERY)} />
+        ) : (
+          <div className="ds-modal">
+            <DialogBody title="Keys" actions={<Button variant="secondary">Close</Button>}>
+              <ShortcutList />
+            </DialogBody>
+          </div>
+        )}
+      </div>
+    );
+  }
   const appearance = plan.views.find((each) => each.id === "stack")?.appearances.find((each) => each.name === "transport");
   const at = appearance ? appearanceAt(appearance) : undefined;
   const size = appearance ? appearanceSize(appearance) : undefined;
   if (!at || !size) return undefined;
-  const noop = () => {};
   if (which === "pad") {
     return <ContextPad title="Transport" canConnect shape="rectangle" place={{ sceneAt: [at[0] + size[0], at[1]] }} onAddConnected={noop} onConnect={noop} onShape={noop} onDelete={noop} />;
   }
@@ -145,6 +228,33 @@ function overlayOf(plan: Plan, which: "pad" | "menu") {
       <MenuList label="Menu of Transport" items={nodeMenu({ count: 1, connector: false, connectable: true, group: false })} />
     </div>
   );
+}
+
+/**
+ * The state "Containers, lanes and layers": fixture 127, a company holding two lanes, with the
+ * shop selected and the panel of the layers open, the legend locked in it.
+ */
+export const STRUCTURED = { file: "a-company/document.lcl.xml", view: "process", key: "process/shop", path: "views/process/appearances/shop" } as const;
+
+/** The panel of the layers of a state: the rows of its view, what is selected, nothing hidden. */
+function layersPanelOf(plan: Plan, selected: readonly string[]) {
+  const noop = () => {};
+  return <LayersPanel rows={layersOf(plan, STRUCTURED.view)} selected={new Set(selected)} hidden={new Set()} onPick={noop} onHide={noop} onLock={noop} onClose={noop} />;
+}
+
+/**
+ * The library of the state "Your library" (design 12): Transport and Session kept together, and
+ * the seven layers, taken from the view of the seven layers of the OSI Model as Add to library
+ * keeps them. Only the names, titles and places of the boxes are shown, so their text is left out.
+ */
+export function libraryShown(plan: Plan): readonly LibraryEntry[] {
+  const stack = plan.views.find((view) => view.id === "stack");
+  const item = (name: string) => ({ name, title: plan.model.entities.find((entity) => entity.id === name)?.title ?? name, text: "", at: null });
+  const layers = (stack?.appearances ?? []).flatMap((each) => (each.entity && each.properties["at"] !== undefined ? [each.entity] : [])).slice(0, 7);
+  return [
+    libraryEntry(plan, "stack", { items: ["transport", "session"].map(item) }, [], "entry-1", "2026-12-15T10:00:00.000Z"),
+    libraryEntry(plan, "stack", { items: layers.map(item) }, [], "entry-2", "2026-12-15T09:00:00.000Z"),
+  ];
 }
 
 /** The appearance the state "A selection" selects in the OSI Model: Transport, in the view of the seven layers. */
@@ -252,6 +362,9 @@ export const DRAWN = {
     '<appearance id="sketch" shape="line" at="711, 347" points="163,18 261,0 354,26 426,68 491,117 509,183 466,243 409,293 333,336 232,341 143,314 61,280 0,227 1,160 37,102 84,45 170,9 270,13" stroke="vermilion" stroke-width="4"/>',
 } as const;
 
+/** The diamond of {@link DRAWN}, which the state "The style of a diamond" selects: drawn round, with the rows Edges and Opacity in the style panel. */
+export const DRAWN_PATH = "views/hosts/appearances/same-layer";
+
 /**
  * The document of the states with what the tools of the toolbar draw, in the view of the two
  * hosts: a diamond, from the tool Diamond, and a line drawn by hand around it, from the tool
@@ -264,6 +377,34 @@ export function drawnDocument(source: string): string {
   const hosts = source.indexOf('<canvas id="hosts"');
   const end = source.indexOf("      </appearances>", hosts);
   return `${source.slice(0, end)}        ${DRAWN.diamond}\n        ${DRAWN.sketch}\n${source.slice(end)}`.replace('<reveal target="cable"/>', '<reveal target="cable same-layer sketch"/>');
+}
+
+/**
+ * What the state "Changing the route of a connector" adds to the scene Two hosts: a relation from
+ * Transport to the cable, and its connector, an elbow, which goes around the layers under
+ * Transport rather than through them, and is selected with the handles of its route.
+ */
+export const ROUTED = {
+  scene: "two-hosts",
+  key: "carried-by",
+  relation: '<relation id="carried-by" from="transport" to="cable" label="carried by"/>',
+  connector: '<appearance relation="carried-by" connector="elbow"/>',
+} as const;
+
+/**
+ * The document of the state "Changing the route of a connector": the document of the states,
+ * with the relation of {@link ROUTED} in its model and its connector in the view of the two
+ * hosts, revealed with the cable.
+ *
+ * @example
+ * routedDocument(source).includes('<appearance relation="carried-by" connector="elbow"/>'); // true
+ */
+export function routedDocument(source: string): string {
+  const relations = source.indexOf("    </relations>");
+  const withRelation = `${source.slice(0, relations)}      ${ROUTED.relation}\n${source.slice(relations)}`;
+  const hosts = withRelation.indexOf('<canvas id="hosts"');
+  const end = withRelation.indexOf("      </appearances>", hosts);
+  return `${withRelation.slice(0, end)}        ${ROUTED.connector}\n${withRelation.slice(end)}`.replace('<reveal target="cable"/>', `<reveal target="cable ${ROUTED.key}"/>`);
 }
 
 /** The span of the text of the connector of {@link STYLED}, or of the box of {@link ALIGNED}. */
@@ -575,6 +716,10 @@ export function renderShellStates(options: {
   readonly assetSets?: readonly OfferedSet[];
   /** The document of the states with what the tools drew, {@link drawnDocument}, compiled. */
   readonly drawn?: ShellDocument;
+  /** The document of the state with a connector's route changing, {@link routedDocument}, compiled. */
+  readonly routed?: ShellDocument;
+  /** The containers, lanes and lock of fixture 127, compiled, for the state that shows them with the panel of the layers. */
+  readonly structured?: ShellDocument;
   /** The blank template with one box added, {@link boxedBlank}, for a state that shows the first steps under way. */
   readonly blank?: ShellDocument;
 }): RenderedShellState[] {
@@ -593,7 +738,7 @@ export function renderShellStates(options: {
     path: string | null;
     surface: Surface;
     diagnostics?: readonly Reported[];
-    plan?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+    plan?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
     /** Whether the lock of the toolbar keeps the tool in use. */
     locked?: boolean;
     /** The paths the inspector describes; the selection's when absent. */
@@ -627,7 +772,13 @@ export function renderShellStates(options: {
     /** The proposals of an agent, and whether their dialog is open. */
     proposals?: { readonly listed: readonly ListedProposal[]; readonly reviewed: boolean };
     /** What stands over the canvas: the pad of the box selected, or the menu of the right button. */
-    overlay?: "pad" | "menu";
+    overlay?: Overlay;
+    /** Whether the panel of the layers is open over the canvas. */
+    layers?: boolean;
+    /** Whether the drawer shows the author's library (design 12). */
+    library?: boolean;
+    /** The words of the box the drawer is opened to replace (design 12, decision 5). */
+    replacing?: string;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -756,6 +907,33 @@ export function renderShellStates(options: {
       save: saved,
       selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
       overlay: "menu",
+    },
+    {
+      name: "Finding on the canvas",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      spoken: "1 of 1: 4 Transport.",
+      selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
+      overlay: "find",
+    },
+    {
+      name: "The command palette",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
+      overlay: "palette",
+    },
+    {
+      name: "The keys",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      overlay: "keys",
     },
     {
       name: "Snapping",
@@ -898,6 +1076,76 @@ export function renderShellStates(options: {
             save: saved,
             spoken: "Added a line drawn by hand, of 18 points.",
           },
+          {
+            name: "The style of a diamond",
+            path,
+            surface: { kind: "document", plan: options.drawn.plan, parses: true } as const,
+            plan: 7 as const,
+            scene: DRAWN.scene,
+            code: { text: options.drawn.source, diagnostics: [] },
+            save: saved,
+            selection: { keys: keysOf(options.drawn.plan, DRAWN_PATH), handles: "hosts/same-layer", ...styledItem(options.drawn.source, '<appearance id="same-layer"') },
+            inspected: [DRAWN_PATH],
+            spoken: "Edges: Round.",
+          },
+        ]
+      : []),
+    ...(options.routed
+      ? [
+          {
+            name: "Changing the route of a connector",
+            path,
+            surface: { kind: "document", plan: options.routed.plan, parses: true } as const,
+            plan: 8 as const,
+            scene: ROUTED.scene,
+            inspected: [`views/hosts/appearances/${ROUTED.key}`],
+            code: { text: options.routed.source, diagnostics: [] },
+            save: saved,
+            selection: { keys: [ROUTED.key], handles: ROUTED.key, handleKinds: { route: true }, ...styledItem(options.routed.source, ROUTED.connector) },
+            spoken: "Connected the end of carried by to The cable between the two hosts.",
+          },
+        ]
+      : []),
+    ...(options.structured
+      ? [
+          {
+            name: "Containers, lanes and layers",
+            path: STRUCTURED.file,
+            surface: { kind: "document", plan: options.structured.plan, parses: true } as const,
+            plan: 9 as const,
+            inspected: [STRUCTURED.path],
+            code: { text: options.structured.source, diagnostics: [] },
+            save: saved,
+            selection: { keys: [STRUCTURED.key], handles: STRUCTURED.key, ...styledItem(options.structured.source, '<appearance id="shop"') },
+            spoken: "Moved Pay into The shop.",
+            layers: true,
+          },
+        ]
+      : []),
+    ...(options.assetSets
+      ? [
+          {
+            name: "Your library",
+            path,
+            surface: { kind: "document", plan, parses: true } as const,
+            code: { text: source, diagnostics: [] },
+            save: saved,
+            drawer: true,
+            library: true,
+            spoken: "Kept Transport and Session in your library. Open Assets to place it in any document.",
+          },
+          {
+            name: "Replace with an asset",
+            path,
+            surface: { kind: "document", plan, parses: true } as const,
+            code: { text: source, diagnostics: [] },
+            save: saved,
+            selection: { keys: keysOf(plan, SELECTED_PATH), handles: "transport", ...itemOf(source, "transport") },
+            drawer: true,
+            drawerQuery: "cylinder",
+            replacing: "Transport",
+            spoken: "Choose a drawing for Transport in the drawer. Escape keeps it as it is.",
+          },
         ]
       : []),
     { name: "Proposals of an agent", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: false } },
@@ -943,7 +1191,8 @@ export function renderShellStates(options: {
         scene={state.scene ? sceneOf(plan, state.scene) : null}
         moment={state.moment ? momentShown(plan, state.moment, state.scene ?? null) : null}
         tools={state.code ? { tool: state.tool ?? "select", onTool: () => {}, locked: state.locked ?? false, onLock: () => {} } : undefined}
-        menu={state.code ? <MainMenu listHref={ROOT} playHref={state.path ? `${ROOT}play/${state.path}` : null} theme={{ value: "system", onChange: () => {} }} /> : undefined}
+        menu={state.code ? <MainMenu listHref={ROOT} playHref={state.path ? `${ROOT}play/${state.path}` : null} theme={{ value: "system", onChange: () => {} }} onShowKeys={() => {}} /> : undefined}
+        commands={state.code ? { list: [], paletteOpen: false, onPaletteOpenChange: () => {}, keysOpen: false, onKeysOpenChange: () => {} } : undefined}
         stylePanel={
           styled.length > 0 && styled.length === selectedPaths.length ? (
             <StylePanel targets={styled} onStyle={() => {}} onLayer={() => {}} onArrange={styled.length > 1 ? () => {} : undefined} onDuplicate={() => {}} onDelete={() => {}} onGroup={styled.length > 1 ? () => {} : undefined} />
@@ -951,8 +1200,9 @@ export function renderShellStates(options: {
         }
         proposals={state.proposals ? proposalsShown(state.proposals.listed, state.proposals.reviewed) : undefined}
         overlay={state.overlay ? overlayOf(plan, state.overlay) : undefined}
+        layers={state.code ? { open: state.layers ?? false, onOpenChange: () => {}, panel: state.layers && shownPlan ? layersPanelOf(shownPlan, state.selection?.keys ?? []) : null } : undefined}
         firstSteps={state.steps && state.surface.kind === "document" && state.surface.plan ? <FirstSteps steps={firstSteps(state.surface.plan)} folded={false} onFold={() => {}} onOpen={() => {}} onClose={() => {}} /> : undefined}
-        drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={absentSets(options.assetSets, state.drawerAbsent)} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} /> } : undefined}
+        drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={absentSets(options.assetSets, state.drawerAbsent)} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} library={state.library ? libraryShown(plan) : undefined} onPlaceEntry={() => {}} onRemoveEntry={() => {}} replacing={state.replacing ?? null} /> } : undefined}
         storyboard={state.code ? storyboardRegion(state.surface, state.diagnostics ?? [], state.picked ?? null, state.scene ?? null, state.storyboardHeight) : undefined}
         selection={
           state.code

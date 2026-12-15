@@ -149,7 +149,10 @@ export interface Paste {
  * copy, when its place is two numbers, moved by `offset` units right and down, or by `[dx, dy]`
  * for a drag with Alt. A copy shows
  * the same entity when the view does not show it yet, unless `newEntities`; otherwise a new
- * entity like it, added at the end of the model. The copies are added at the end of the view,
+ * entity like it, added at the end of the model. An entity the document lacks, as when the
+ * copy came from another document or from the library, comes with its box, under its own name
+ * when it is free. With `keepFreeNames`, an appearance with only an `id` keeps it when it is
+ * free, as a placed entry of the library does. The copies are added at the end of the view,
  * so they are drawn over what is there, and revealed at the end of `scene` when it is given.
  *
  * @example
@@ -161,7 +164,13 @@ export function pasteOperations(
   view: string,
   clip: Clip,
   offset: number | readonly [number, number],
-  options: { readonly newEntities?: boolean; readonly scene?: { readonly story: string; readonly scene: string } } = {},
+  options: {
+    readonly newEntities?: boolean;
+    readonly keepFreeNames?: boolean;
+    /** Whether the document writes a list `model/entities`; true when absent. */
+    readonly entitiesWritten?: boolean;
+    readonly scene?: { readonly story: string; readonly scene: string };
+  } = {},
 ): Paste | { readonly refused: string } {
   const shown = plan.views.find((each) => each.id === view);
   if (!shown) return { refused: "There is no view on screen to paste into." };
@@ -172,20 +181,33 @@ export function pasteOperations(
   const names: string[] = [];
   const paths: string[] = [];
   const shownEntities = new Set(shown.appearances.flatMap((each) => (each.entity ? [each.entity] : [])));
+  const modelled = new Set(plan.model.entities.map((each) => each.id));
+  // The items of the entities the paste adds, written before the boxes that show them.
+  const entities: string[] = [];
   for (const [index, item] of clip.items.entries()) {
     const list = `views/${view}/appearances`;
     const added = `${list}/#${shown.appearances.length + index + 1}`;
     operations.push({ op: "add", path: list, value: { source: itemText(item.text) } });
     let name: string;
-    if (item.entity && !options.newEntities && !shownEntities.has(item.entity.id)) {
+    if (item.entity && !modelled.has(item.entity.id)) {
+      // The document lacks the entity: it comes with the box, renamed only when its name is taken.
+      const id = item.entity.id;
+      name = taken.has(id) ? freshName(taken, id) : id;
+      const entity = item.entity.text === "" ? null : name === id ? itemText(item.entity.text) : renamedItem(itemText(item.entity.text), id, name);
+      if (entity === null) return { refused: `The entity ${id} is not in this document, and its text was not kept. Copy the box from a document that has it.` };
+      entities.push(entity);
+      if (name !== id) operations.push({ op: "set", path: `${added}/entity`, value: { text: name } });
+    } else if (item.entity && !options.newEntities && !shownEntities.has(item.entity.id)) {
       // The view does not show the entity yet: the copy shows the same entity.
       name = item.entity.id;
     } else if (item.entity) {
       name = freshName(taken, item.entity.id);
       const entity = item.entity.text === "" ? null : renamedItem(itemText(item.entity.text), item.entity.id, name);
       if (entity === null) return { refused: `The entity ${item.entity.id} could not be copied from the code. Correct the code first.` };
-      operations.unshift({ op: "add", path: "model/entities", value: { source: entity } });
+      entities.push(entity);
       operations.push({ op: "set", path: `${added}/entity`, value: { text: name } });
+    } else if (options.keepFreeNames && !taken.has(item.name)) {
+      name = item.name;
     } else {
       name = freshName(taken, item.name);
       operations.push({ op: "set", path: `${added}/id`, value: { text: name } });
@@ -196,11 +218,30 @@ export function pasteOperations(
     names.push(name);
     paths.push(`${list}/${name}`);
   }
+  if (entities.length > 0) {
+    // A document without the list gets it with the first item, written as a list of one.
+    const listed: Operation[] = entities.map((source) => ({ op: "add", path: "model/entities", value: { source } }));
+    const [first] = entities;
+    if (options.entitiesWritten === false && first !== undefined) listed[0] = { op: "set", path: "model/entities", value: { source: listOfOne(first) } };
+    operations.unshift(...listed);
+  }
   if (options.scene && names.length > 0) {
     const reveal = names.length === 1 ? (names[0] ?? "") : `[${names.join(", ")}]`;
     operations.push({ op: "add", path: `stories/${options.scene.story}/scenes/${options.scene.scene}/actions`, value: { source: `reveal: ${reveal}` } });
   }
   return { operations, names, paths };
+}
+
+/**
+ * A list of one item, in the form its text allows: in brackets for an item on one line, as a
+ * block for an item of several lines.
+ *
+ * @example
+ * listOfOne("{id: pod}"); // "[{id: pod}]"
+ * listOfOne("id: pod\ntitle: Pod"); // "- id: pod\n  title: Pod"
+ */
+export function listOfOne(item: string): string {
+  return item.includes("\n") ? `- ${item.split("\n").join("\n  ")}` : `[${item}]`;
 }
 
 /**

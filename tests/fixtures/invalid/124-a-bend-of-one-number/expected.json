@@ -1,0 +1,22 @@
+{
+  "summary": "Each bend of a connector is two numbers; a bend of one number has no place, so the compiler refuses it, and so does the XSD.",
+  "xsd": "refuses",
+  "diagnostics": [
+    {
+      "code": "LCL-S006",
+      "severity": "error",
+      "message": "`via` takes bends `x,y ...`, two numbers each and one point or more, and `1600,180 40` is not one.",
+      "span": {
+        "start": {
+          "line": 29,
+          "column": 59
+        },
+        "end": {
+          "line": 29,
+          "column": 70
+        },
+        "text": "1600,180 40"
+      }
+    }
+  ]
+}

@@ -165,6 +165,9 @@ const LABELS: Readonly<Record<string, string>> = {
   connector: "Route",
   head: "End",
   tail: "Start",
+  via: "Bends",
+  "from-side": "Start side",
+  "to-side": "End side",
   "text-align": "Text align",
   "vertical-align": "Text position",
 };
@@ -195,6 +198,8 @@ function helpOf(name: string, spelling: Spelling, example: string | null): strin
       return xml ? `The names of the boxes it frames, separated by spaces, such as ${example ?? "web database"}.` : `The names of the boxes it frames, in brackets, such as ${example ?? "[web, database]"}.`;
     case "duration":
       return "A time with its unit, such as 400ms or 1.5s.";
+    case "via":
+      return xml ? "The points it passes through, each x,y, separated by spaces, such as 600,200 600,420." : "The points it passes through, each [x, y], in brackets, such as [[600, 200], [600, 420]].";
     case "rotate":
       return "Degrees, such as 15deg.";
     case "view":

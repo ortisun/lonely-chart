@@ -137,69 +137,176 @@ export function QuickChoice<Value extends string>({ label, options, more, value,
   );
 }
 
-/** What a choice of color takes: the quick swatches, every swatch, and the field of a color of its own. */
+/** A color of the grid of a {@link ColorChoice}, with the five shades of its hue when it has them. */
+export interface ColorFamily<Value extends string = string> {
+  /** The swatch the grid shows: the shade a stroke or a background takes first. */
+  readonly option: ChoiceOption<Value>;
+  /** Its shades, lightest first, as the row Shades shows them with the keys 1 to 5. */
+  readonly shades?: readonly ChoiceOption<Value>[];
+}
+
+/** What a choice of color takes: the quick swatches, the grid of every color, and a hexadecimal field. */
 export interface ColorChoiceProps<Value extends string = string> extends Omit<ChoiceGroupProps<Value>, "onChange" | "hideLabel"> {
-  /** Every color offered in the popover of More colors; the quick ones first. */
-  readonly more: readonly ChoiceOption<Value>[];
+  /** Every color, in the order of the grid; at most fifteen take a key, q to t, a to g and z to b. */
+  readonly more: readonly (ChoiceOption<Value> | ColorFamily<Value>)[];
   /** Take a color: a value of the options, or a hexadecimal color typed, such as `#1f6feb`. */
   readonly onChange: (value: string) => void;
   /** The hexadecimal color written, shown in the field and on the button, when the value is one. */
   readonly custom?: string | null;
+  /** The hexadecimal colors the document already uses, offered first, as Excalidraw offers the colors of the canvas. */
+  readonly used?: readonly string[];
 }
+
+/** The keys of the grid, row by row, as Excalidraw gives them. */
+export const COLOR_KEYS = ["q", "w", "e", "r", "t", "a", "s", "d", "f", "g", "z", "x", "c", "v", "b"] as const;
 
 /** True for `#` and three or six hexadecimal digits. */
 export function isHexColor(text: string): boolean {
   return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(text.trim());
 }
 
-/** The field of a hexadecimal color in the popover of a {@link ColorChoice}. */
+/** A family of the grid, from an option alone or a family. */
+function familyOf<Value extends string>(entry: ChoiceOption<Value> | ColorFamily<Value>): ColorFamily<Value> {
+  return "option" in entry ? entry : { option: entry };
+}
+
+/**
+ * The family of the grid that holds `value`, as its swatch or as one of its shades; undefined
+ * when none does, such as for a hexadecimal color.
+ *
+ * @example
+ * familyHolding([{ option: blue, shades: [faintBlue, paleBlue, softBlue, blue, deepBlue] }], "pale-blue"); // the family of blue
+ */
+export function familyHolding<Value extends string>(families: readonly ColorFamily<Value>[], value: string | null): ColorFamily<Value> | undefined {
+  if (value === null) return undefined;
+  return families.find((family) => family.option.value === value || family.shades?.some((shade) => shade.value === value));
+}
+
+/**
+ * The field of a hex code in the popover of a {@link ColorChoice}: six digits, with or without
+ * the `#` before them, taken with Enter.
+ */
 function HexField({ initial, onTake }: { readonly initial: string; readonly onTake: (hex: string) => void }) {
   const [typed, setTyped] = useState(initial);
+  const hex = `#${typed.trim().replace(/^#/, "")}`;
   return (
     <div
       onKeyDown={(event: KeyboardEvent) => {
-        if (event.key === "Enter" && isHexColor(typed)) onTake(typed.trim().toLowerCase());
+        if (event.key === "Enter" && isHexColor(hex)) onTake(hex.toLowerCase());
       }}
     >
       <Field
-        label="Hexadecimal color"
+        label="Hex code"
         description="Such as #1f6feb, then Enter. A color of the theme keeps its contrast in both themes; this one does not change with them."
         value={typed}
         onChange={setTyped}
-        isInvalid={typed.trim() !== "" && !isHexColor(typed)}
-        errorMessage="A color is # and six digits from 0 to 9 and a to f, such as #1f6feb."
+        isInvalid={typed.trim() !== "" && !isHexColor(hex)}
+        errorMessage="A color is six digits from 0 to 9 and a to f, such as #1f6feb."
       />
     </div>
   );
 }
 
+/** One swatch of the popover: a toggle of a group, its key in its corner. */
+function Swatch({ option, hint }: { readonly option: ChoiceOption; readonly hint?: string | undefined }) {
+  return (
+    <Tip label={hint ? `${option.label}, ${hint.toUpperCase()}` : option.label}>
+      <ToggleButton id={option.value} aria-label={option.label} aria-keyshortcuts={hint} className="ds-option ds-option-swatch ds-color-swatch">
+        <Face option={option} />
+      </ToggleButton>
+    </Tip>
+  );
+}
+
+/** A titled group of swatches in the popover, one chosen at a time. */
+function SwatchGroup({ title, options, value, keys, onChange, className }: { readonly title: string; readonly options: readonly ChoiceOption[]; readonly value: string | null; readonly keys?: readonly string[]; readonly onChange: (value: string) => void; readonly className: string }) {
+  const id = useId();
+  return (
+    <div className="ds-choices">
+      <span id={id} className="ds-choices-label">
+        {title}
+      </span>
+      <ToggleButtonGroup
+        aria-labelledby={id}
+        className={className}
+        selectionMode="single"
+        selectedKeys={value !== null && options.some((option) => option.value === value) ? [value] : []}
+        onSelectionChange={(chosen: Set<Key>) => {
+          const [first] = [...chosen];
+          if (first !== undefined) onChange(String(first));
+        }}
+      >
+        {options.map((option, at) => (
+          <Swatch key={option.value} option={option} hint={keys?.[at]} />
+        ))}
+      </ToggleButtonGroup>
+    </div>
+  );
+}
+
 /**
- * A row of quick swatches and More colors, which opens every color and a field for a
- * hexadecimal color, as the color picker of Excalidraw.
+ * The color picker of Excalidraw: a row of quick swatches, then the color chosen, which opens
+ * the colors the document uses, the grid of every color with a key each, the five shades of
+ * the hue chosen with the keys 1 to 5, and a field for a hex code. The popover stays open while
+ * colors are tried, and Escape closes it.
  *
  * @example
- * <ColorChoice label="Stroke" value="blue" options={quick} more={all} onChange={setStroke} />
+ * <ColorChoice label="Stroke" value="blue" options={quick} more={[{ option: blue, shades }, gray]} onChange={setStroke} />
  */
-export function ColorChoice<Value extends string>({ label, options, more, value, onChange, custom = null }: ColorChoiceProps<Value>) {
-  const shownMore: readonly ChoiceOption<string>[] = custom ? [...more, { value: custom, label: `Its own color, ${custom}`, swatch: custom }] : more;
+export function ColorChoice<Value extends string>({ label, options, more, value, onChange, custom = null, used = [] }: ColorChoiceProps<Value>) {
+  const [open, setOpen] = useState(false);
+  const keysId = useId();
+  const families = more.map(familyOf);
+  const grid = families.map((family) => family.option);
+  const family = familyHolding(families, value);
+  const shown: ChoiceOption | undefined = family?.shades?.find((shade) => shade.value === value) ?? family?.option ?? (custom ? { value: custom, label: `Its own color, ${custom}`, swatch: custom } : undefined);
+  const quick = options.some((option) => option.value === value);
+  const name = `${label} color${shown ? `: ${shown.label}` : ""}`;
+  const usedOptions: ChoiceOption[] = used.slice(0, 5).map((hex) => ({ value: hex, label: `Used in the document, ${hex}`, swatch: hex }));
+  const shades = family?.shades;
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    const at = (COLOR_KEYS as readonly string[]).indexOf(key);
+    const entry = at >= 0 ? grid[at] : undefined;
+    const shade = /^[1-5]$/.test(key) ? shades?.[Number(key) - 1] : undefined;
+    const taken = entry ?? shade;
+    if (taken) {
+      event.preventDefault();
+      onChange(taken.value);
+    }
+  };
   return (
-    <QuickChoice<string>
-      label={label}
-      options={options}
-      more={shownMore}
-      value={value}
-      onChange={onChange}
-      moreLabel={`More colors for ${label.toLowerCase()}`}
-      moreIcon={Paintbrush}
-      extra={(close) => (
-        <HexField
-          initial={custom ?? ""}
-          onTake={(hex) => {
-            onChange(hex);
-            close();
-          }}
-        />
-      )}
-    />
+    <div className="ds-quick-choice ds-color-choice" data-choice-color={label}>
+      <ChoiceGroup label={label} options={options} value={quick ? value : null} onChange={onChange} />
+      <DialogTrigger isOpen={open} onOpenChange={setOpen}>
+        <Tip label={name}>
+          <AriaButton aria-label={name} className="ds-option ds-option-more ds-option-swatch" data-chosen={shown && !quick ? "" : undefined}>
+            {shown ? <Face option={shown} /> : <Paintbrush aria-hidden="true" className="ds-icon" />}
+          </AriaButton>
+        </Tip>
+        <Popover className="ds-popover ds-more-popover" placement="right top" offset={8}>
+          {/* The keys of the grid and of the shades, caught as they bubble up from the dialog or a swatch, as Excalidraw's are. */}
+          <div className="ds-color-keys" onKeyDown={onKeyDown}>
+          <Dialog aria-label={`${label} color`} aria-describedby={`${keysId}`} className="ds-more-dialog ds-color-dialog">
+            {usedOptions.length > 0 ? <SwatchGroup title="Used in this document" options={usedOptions} value={value} onChange={onChange} className="ds-option-row" /> : null}
+            <SwatchGroup title="Colors" options={grid} value={family?.option.value ?? null} keys={COLOR_KEYS} onChange={onChange} className="ds-color-grid" />
+            {shades ? (
+              <SwatchGroup title="Shades" options={shades} value={value} keys={["1", "2", "3", "4", "5"]} onChange={onChange} className="ds-option-row" />
+            ) : (
+              <div className="ds-choices">
+                <span className="ds-choices-label">Shades</span>
+                <span className="ds-shades-none">This color has no shades.</span>
+              </div>
+            )}
+            <HexField key={custom ?? ""} initial={custom ?? ""} onTake={onChange} />
+            <p id={keysId} className="ds-color-keys-help">
+              {shades ? "A letter takes a color of the grid, 1 to 5 a shade." : "A letter takes a color of the grid."}
+            </p>
+          </Dialog>
+          </div>
+        </Popover>
+      </DialogTrigger>
+    </div>
   );
 }

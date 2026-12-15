@@ -265,8 +265,9 @@ impl<'a> Checker<'a> {
                 "relation" => {
                     "An asset is drawn in a box, and a relation is drawn as a line between two. Draw the asset as an appearance of its own, with its own `id`."
                 }
-                "from" | "to" | "connector" | "line" | "head" | "tail" => {
-                    "An asset is drawn in a box, so it has no `from`, `to`, `connector`, `line`, `head` or `tail`. Give it `at` and `size`."
+                "from" | "to" | "connector" | "line" | "head" | "tail" | "via" | "from-side"
+                | "to-side" => {
+                    "An asset is drawn in a box, so it has no `from`, `to`, `connector`, `line`, `head`, `tail`, `via`, `from-side` or `to-side`. Give it `at` and `size`."
                 }
                 "fill" => {
                     "The drawing of an asset decides what it fills, so it has no `fill`. Use `stroke` for its color."
@@ -279,10 +280,27 @@ impl<'a> Checker<'a> {
 
     /// Check the keys of a group: it has an `id`, and only the keys of
     /// [`definition::GROUP_KEYS`], because its place and its size come from its members and
-    /// its frame is a rectangle (`LCL-S013`).
+    /// its frame is a rectangle (`LCL-S013`). A container, a group with its own place, has
+    /// both `at` and `size` (design 11, decision 1).
     fn group(&mut self, node: &Node, entries: &[Entry]) {
         if !entries.iter().any(|entry| entry.key.name == "id") {
             self.missing(node, entries, "id", "group");
+        }
+        let at = entries.iter().find(|entry| entry.key.name == "at");
+        let size = entries.iter().find(|entry| entry.key.name == "size");
+        if let (Some(given), None) | (None, Some(given)) = (at, size) {
+            let (has, lacks) = if given.key.name == "at" {
+                ("at", "size")
+            } else {
+                ("size", "at")
+            };
+            self.error(
+                "LCL-S013",
+                given.key.span,
+                format!(
+                    "A container takes its place and its size together, so a group with `{has}` needs `{lacks}` too. Give it `{lacks}`, or remove `{has}` to take its bounds from its members."
+                ),
+            );
         }
         for entry in entries {
             let name = entry.key.name.as_str();
@@ -295,7 +313,7 @@ impl<'a> Checker<'a> {
                     "entity" | "relation" => {
                         "A group shows no entity or relation of its own: it names appearances that do"
                     }
-                    "at" | "size" | "from" | "to" | "rotate" => {
+                    "from" | "to" | "rotate" => {
                         "A group takes its place and its size from its members"
                     }
                     _ => "A group has only a name, its members and the look of its frame",
@@ -413,6 +431,16 @@ impl<'a> Checker<'a> {
         self.node(&entry.value, ty, field);
     }
 
+    /// Checks a scalar written as a version, a number, a length or a percent.
+    fn figure(&mut self, node: &Node, ty: &Type, field: Field<'_>) {
+        let (expected, check): (&str, fn(&str) -> bool) = match ty {
+            Type::Version => ("a version such as `1.0.0`", is_version),
+            Type::Percent => ("a number from 0 to 100", is_percent),
+            _ => ("a number", is_number),
+        };
+        self.scalar_matching(node, field, expected, check);
+    }
+
     fn node(&mut self, node: &Node, ty: &Type, field: Field<'_>) {
         if self.split_expression(node) {
             return;
@@ -426,10 +454,9 @@ impl<'a> Checker<'a> {
             Type::Identifier | Type::Name => self.identifier(node, field),
             Type::Reference => self.reference(node, field),
             Type::Qualified => self.qualified(node, field),
-            Type::Version => {
-                self.scalar_matching(node, field, "a version such as `1.0.0`", is_version);
+            Type::Version | Type::Number | Type::Length | Type::Percent => {
+                self.figure(node, ty, field);
             }
-            Type::Number | Type::Length => self.scalar_matching(node, field, "a number", is_number),
             Type::Duration => self.with_unit(node, field, "a duration", &["ms", "s"]),
             Type::Angle => self.with_unit(node, field, "an angle", &["deg"]),
             Type::Color => self.color(node, field),
@@ -472,7 +499,8 @@ impl<'a> Checker<'a> {
                     self.spelled("a range `[lowest, highest]`", "a range `lowest, highest`");
                 self.tuple(node, field, 2, expected, is_number);
             }
-            Type::Points => self.points(node, field),
+            Type::Points => self.points(node, field, 2),
+            Type::Bends => self.points(node, field, 1),
             Type::Choice(words) => self.choice(node, field, words),
             Type::Targets => match &node.kind {
                 NodeKind::Sequence { items, .. } => {
@@ -684,9 +712,11 @@ impl<'a> Checker<'a> {
     }
 
     /// Checks the `points` of a line drawn by hand: two points or more, each two numbers.
-    fn points(&mut self, node: &Node, field: Field<'_>) {
+    /// Checks a list of points `[x, y]` of two numbers each, at least `least` of them: the
+    /// points of a line drawn by hand, or the bends of a connector.
+    fn points(&mut self, node: &Node, field: Field<'_>, least: usize) {
         let fits = node.items().is_some_and(|points| {
-            points.len() >= 2
+            points.len() >= least
                 && points.iter().all(|point| {
                     point.items().is_some_and(|numbers| {
                         numbers.len() == 2
@@ -699,10 +729,17 @@ impl<'a> Checker<'a> {
                 })
         });
         if !fits {
-            let expected = self.spelled(
-                "points `[[x, y], [x, y], ...]`, two numbers each and two points or more",
-                "points `x,y x,y ...`, two numbers each and two points or more",
-            );
+            let expected = if least >= 2 {
+                self.spelled(
+                    "points `[[x, y], [x, y], ...]`, two numbers each and two points or more",
+                    "points `x,y x,y ...`, two numbers each and two points or more",
+                )
+            } else {
+                self.spelled(
+                    "bends `[[x, y], ...]`, two numbers each and one point or more",
+                    "bends `x,y ...`, two numbers each and one point or more",
+                )
+            };
             self.wrong_type(node, field, expected);
         }
     }
@@ -866,12 +903,17 @@ impl<'a> Checker<'a> {
         // the browser draws nothing for it.
         let name = field.name;
         let word = &scalar.value;
-        let words = THEME_COLORS.join("`, `");
+        let words = THEME_COLORS
+            .iter()
+            .filter(|color| !SHADES.iter().any(|shade| color.starts_with(shade)))
+            .copied()
+            .collect::<Vec<_>>()
+            .join("`, `");
         self.error(
             "LCL-S014",
             node.span,
             format!(
-                "`{name}` takes a color, and `{word}` is not a color of the theme. Write {} such as `{}`, or one of `{words}`.",
+                "`{name}` takes a color, and `{word}` is not a color of the theme. Write {} such as `{}`, one of `{words}`, or a shade of a color of the palette, `faint-`, `pale-`, `soft-` or `deep-` before it, such as `pale-blue`.",
                 self.spelled("a quoted hexadecimal color", "a hexadecimal color"),
                 self.spelled("\"#6B7280\"", "#6B7280")
             ),
@@ -1157,9 +1199,38 @@ pub const THEME_COLORS: &[&str] = &[
     "pale-teal",
     "pale-vermilion",
     "pale-purple",
+    "pale-sky",
     "pale-yellow",
     "pale-gray",
+    "faint-blue",
+    "faint-orange",
+    "faint-teal",
+    "faint-vermilion",
+    "faint-purple",
+    "faint-sky",
+    "faint-yellow",
+    "faint-gray",
+    "soft-blue",
+    "soft-orange",
+    "soft-teal",
+    "soft-vermilion",
+    "soft-purple",
+    "soft-sky",
+    "soft-yellow",
+    "soft-gray",
+    "deep-blue",
+    "deep-orange",
+    "deep-teal",
+    "deep-vermilion",
+    "deep-purple",
+    "deep-sky",
+    "deep-yellow",
+    "deep-gray",
 ];
+
+/// The prefixes of the shades of a color of the palette among [`THEME_COLORS`], from the
+/// lightest fill to the strongest line, as the color picker of the studio offers them.
+const SHADES: &[&str] = &["faint-", "pale-", "soft-", "deep-"];
 
 /// Keys that were renamed while the language is at a version 0 of its form: a key written
 /// under its former name gets `LCL-S004` with the new name as its fix, and no `LCL-S005` for
@@ -1179,6 +1250,14 @@ fn parenthesis_depth(text: &str) -> i64 {
         ')' => depth - 1,
         _ => depth,
     })
+}
+
+/// A number from 0 to 100, as an opacity in percent.
+fn is_percent(text: &str) -> bool {
+    is_number(text)
+        && text
+            .parse::<f64>()
+            .is_ok_and(|value| (0.0..=100.0).contains(&value))
 }
 
 fn is_hex_color(text: &str) -> bool {

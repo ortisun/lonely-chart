@@ -167,7 +167,8 @@ stories:
 
 1.  **Make the group.** An appearance with `members` is a group: it names appearances of the
     same view, by their `id`, entity or relation, and may name another group. It has an `id`
-    and no place or size of its own, since it takes them from its members.
+    and takes its place and size from its members, unless it writes its own, which makes it a
+    container ([below](#hold-boxes-in-a-container)).
 2.  **Give it a frame, or not.** `shape: rectangle` draws a line around the members, 20 units
     away from them, in the stroke of a connector unless `stroke`, `stroke-width` or `fill`
     say otherwise. Without `shape`, the group is not drawn and only groups.
@@ -203,7 +204,7 @@ What the compiler refuses, and what it warns about:
 
 | You write | The compiler says |
 |---|---|
-| `at`, `size`, `text` or another key of a drawn appearance on a group, or `shape: ellipse` | [`LCL-S013`](../../reference/diagnostics.md#lcl-s013-a-group-has-a-key-that-a-group-may-not-have) |
+| `from`, `to`, `rotate` or another key of a line or a box that a group does not take, `shape: ellipse`, or `at` without `size` | [`LCL-S013`](../../reference/diagnostics.md#lcl-s013-a-group-has-a-key-that-a-group-may-not-have) |
 | A member that the view of the group does not show | [`LCL-R007`](../../reference/diagnostics.md#lcl-r007-a-group-holds-what-its-view-does-not-show) |
 | Two groups that hold each other | [`LCL-V004`](../../reference/diagnostics.md#lcl-v004-a-group-holds-itself) |
 | The same member twice in one group | [`LCL-V005`](../../reference/diagnostics.md#lcl-v005-a-group-lists-a-member-twice) |
@@ -211,6 +212,70 @@ What the compiler refuses, and what it warns about:
 
 The OSI Model of `examples/golden/` frames each host's stack as a group, and follows the
 bits across the cable with a pan.
+
+## Hold boxes in a container
+
+A container is a group that writes its own place and size: a box drawn where it is written,
+with its title at its top left, that holds the boxes inside it, as a swimlane of a BPMN
+modeler or a frame of Excalidraw holds its shapes. A lane is a container inside another one.
+Fixture 127 draws a company with two lanes, the shop and the warehouse, and a legend locked
+under them:
+
+```xml
+<appearance id="legend" shape="rectangle" at="120, 900" size="560, 100" text="Each lane is one team." fill="pale-yellow" locked="true"/>
+<appearance id="company" members="shop warehouse" shape="rectangle" at="120, 120" size="1680, 720" text="The company" stroke="muted"/>
+<appearance id="shop" members="order pay" shape="rectangle" at="160, 180" size="1600, 300" text="The shop"/>
+<appearance id="warehouse" members="pick ship" shape="rectangle" at="160, 500" size="1600, 300" text="The warehouse"/>
+<appearance entity="order" shape="rectangle" at="360, 280" size="280, 100"/>
+```
+
+1.  **Write its place, its size and its title.** `at` and `size` go together: the frame
+    stands there whatever its members do, and `text` is its title. A group without them is
+    still the frame of design 6, 20 units around its members.
+2.  **List what it holds.** `members` names the boxes and the lanes inside it, as for any
+    group. A container may hold nothing yet, `members=""`, as a new lane does.
+3.  **Act on it as one.** `reveal: company` shows the company, both lanes and the four steps;
+    `move` of a lane takes its frame and its members together, each keeping its place in it.
+4.  **Lock what the studio should not pick up.** `locked="true"`, on any appearance of a
+    canvas view, makes the studio pass it by: a click, a drag over an area and Tab leave it,
+    until the right button on it unlocks it. The player ignores the key.
+
+Build it:
+
+```bash
+lonely-chart build company
+```
+
+```text
+Wrote `company/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+From that run on 2026-12-15, the plan keeps the container's place, size and title with its
+members, and the lock as the word `true`, since a property of the plan holds no Boolean:
+
+```json
+{"name": "shop", "entity": null, "relation": null, "members": ["order", "pay"], "properties": {"shape": "rectangle", "at": [160, 180], "size": [1600, 300], "text": "The shop"}}
+{"name": "legend", "entity": null, "relation": null, "properties": {"shape": "rectangle", "at": [120, 900], "size": [560, 100], "text": "Each lane is one team.", "fill": "pale-yellow", "locked": "true"}}
+```
+
+![The studio at the start of the scene in the light theme: the company, a large frame titled The company, holds two lanes, The shop with Take the order and Take the payment, and The warehouse with Pick the items and Ship the parcel, joined by arrows; under the company, a pale yellow legend says Each lane is one team.](../../assets/studio/structure-containers.jpg)
+
+A container with `at` and no `size` is refused, with what to do, from fixture 128; the XSD
+accepts it, since the two keys are each optional:
+
+```text
+error[LCL-S013]: A container takes its place and its size together, so a group with `at` needs `size` too. Give it `size`, or remove `at` to take its bounds from its members.
+  --> nosize/document.lcl.xml:30:74
+   |
+30 |         <appearance id="warehouse" members="pick ship" shape="rectangle" at="160, 500" text="The warehouse"/>
+   |                                                                          ^^
+```
+
+In the studio, the tool Frame draws a container, a box dropped in it joins it, Add a lane
+puts a lane under one, and Ctrl Shift L locks what is selected
+([Hold boxes in a container](../studio/select-and-move-on-the-canvas.md#hold-boxes-in-a-container)).
+The choices are in [design 11](../../architecture/designs/11-structure-on-the-canvas.md).
 
 ## Let the compiler lay out a view
 
@@ -363,17 +428,28 @@ forms:
 *   **A word of the theme**, drawn in the color of the theme the player shows, so it changes
     with the light and the dark theme: `foreground`, `background`, `muted`, `accent`, and the
     categorical palette `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow` and
-    `gray`, and the pale fills `pale-blue`, `pale-orange`, `pale-teal`, `pale-vermilion`,
-    `pale-purple`, `pale-yellow` and `pale-gray`, each a hue of the palette mixed into the
-    fill of a box, so the theme's text keeps 4.5:1 on it in both themes. The showroom's theme
-    section shows each word beside its token and its value.
+    `gray`, and four more shades of each color of the palette, the row of five shades that
+    the color picker of the studio offers, from the lightest to the strongest:
+
+    | Shade | Word | What it is for |
+    |---|---|---|
+    | 1 | `faint-blue` | A quiet fill: the theme's text keeps 4.5:1 on it |
+    | 2 | `pale-blue` | The fill of a box, as the backgrounds of Excalidraw: the text keeps 4.5:1 on it |
+    | 3 | `soft-blue` | A stronger fill, halfway to the hue: the text still keeps 4.5:1 on it |
+    | 4 | `blue` | A line or a stroke: 3:1 or more on the canvas |
+    | 5 | `deep-blue` | A line that stands out from the canvas more than the hue |
+
+    The same prefixes go before `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow` and
+    `gray`. Each shade has its own value in each theme, so `deep-blue` is darker than `blue`
+    on the light canvas and lighter on the dark one. The showroom's theme section shows each
+    word beside its token and its value.
 *   **A quoted hexadecimal color**, such as `"#E8F1FD"`, drawn as written in both themes. It
     is quoted, because after a space `#` starts a comment (`LCL-S012`).
 
 Leave the key out to take the theme's color for a node. The `stroke` of a `text` shape colors
 its words, as the stroke of a text does in Excalidraw. A view's `background` takes the same
 words. A word that is not one of the
-nineteen is an error, because the browser would draw nothing for it. This document writes
+44 is an error, because the browser would draw nothing for it. This document writes
 `grey` for the second box:
 
 ```yaml
@@ -387,7 +463,7 @@ lonely-chart build colors
 ```
 
 ```text
-error[LCL-S014]: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, or one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`, `pale-blue`, `pale-orange`, `pale-teal`, `pale-vermilion`, `pale-purple`, `pale-yellow`, `pale-gray`.
+error[LCL-S014]: `stroke` takes a color, and `grey` is not a color of the theme. Write a quoted hexadecimal color such as `"#6B7280"`, one of `foreground`, `background`, `muted`, `accent`, `blue`, `orange`, `teal`, `vermilion`, `purple`, `sky`, `yellow`, `gray`, or a shade of a color of the palette, `faint-`, `pale-`, `soft-` or `deep-` before it, such as `pale-blue`.
   --> colors/document.lcl:18:89
    |
 18 |       - {entity: response, shape: rectangle, at: [1160, 490], size: [300, 100], stroke: grey, fill: "#E8F1FD"}
@@ -523,6 +599,66 @@ error[LCL-S006]: `points` takes points `x,y x,y ...`, two numbers each and two p
 In the studio, the tools Diamond and Draw write these keys
 ([Draw with the tools](../studio/select-and-move-on-the-canvas.md#draw-with-the-tools)).
 
+## Bend a connector, fix its sides, and route it around
+
+A connector leaves and enters its two boxes where its route chooses: a straight one on their
+outlines, an elbow on the sides that face each other. Three keys of its appearance change
+that, as an edge of draw.io takes waypoints and fixed points:
+
+| Key | Values | What it does |
+|---|---|---|
+| `via` | Bends, each `x,y` in units of the scene, separated by spaces; in YAML `[[x, y], ...]`. One or more | The connector passes through each bend in turn. A straight one runs from bend to bend; an elbow joins each two points with one turn |
+| `from-side` | `top`, `right`, `bottom`, `left` | The connector leaves the middle of that side of the box it starts from |
+| `to-side` | `top`, `right`, `bottom`, `left` | The connector enters the middle of that side of the box it ends on |
+
+An elbow with no bends that would cross another box of its view goes around it instead. It
+keeps 24 units from every box, runs 24 units straight out of the side it leaves, and takes the
+way of least length, each turn counting as 60 units of length. A box that overlaps one of its two ends,
+such as a frame drawn around them, is not gone around. An elbow with bends leaves and enters
+the sides whose route is shortest with the fewest turns, never one that turns back on itself
+or crosses a box.
+
+Fixture 123 puts a firewall between a client and a server, and a monitor above them:
+
+```xml
+<appearance relation="request" connector="elbow"/>
+<appearance relation="reply" connector="elbow" line="dashed" from-side="bottom" to-side="bottom"/>
+<appearance relation="watches" line="dotted" via="1600,180"/>
+```
+
+```bash
+lonely-chart build network
+```
+
+```text
+Wrote `network/document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+From that run on 2026-12-14, the plan keeps each key as written:
+`{"connector": "elbow", "line": "dashed", "from-side": "bottom", "to-side": "bottom"}` for the
+reply, and `{"line": "dotted", "via": [[1600, 180]]}` for the watch. The player draws the
+request over the firewall, from the right side of the client to the left side of the server,
+24 units above the firewall; the reply under it, from the bottom of the server to the bottom of
+the client; and the watch from the monitor across to its bend above the server, then down:
+
+![The player at the end of the scene in the light theme: Client, a pale vermilion Firewall and Server in a row, Monitor above; the request leaves Client to the right, rises over Firewall and drops into Server; the dashed reply leaves the bottom of Server, runs under Firewall and enters the bottom of Client; the dotted watch runs from Monitor across to above Server and down into it](../../assets/language/connectors-bent-fixed-and-routed-around-light.jpg)
+
+A bend of one number has no place, so the compiler refuses it, with the form it expects, and
+so does the XSD:
+
+```text
+error[LCL-S006]: `via` takes bends `x,y ...`, two numbers each and one point or more, and `1600,180 40` is not one.
+  --> bend/document.lcl.xml:29:59
+   |
+29 |         <appearance relation="watches" line="dotted" via="1600,180 40"/>
+   |                                                           ^^^^^^^^^^^
+```
+
+The three keys belong to a connector: the inspector of a box does not offer them. In the
+studio, the handles of a connector selected write them
+([Change the route of a connector](../studio/select-and-move-on-the-canvas.md#change-the-route-of-a-connector)).
+
 ## Place the words of a box
 
 A box of a canvas view takes two keys that say where its words stand, as the text
@@ -559,6 +695,44 @@ The plan keeps the keys as written, and only when written: `browser` holds
 
 A value out of the lists is refused by the schema, with the values it takes. On the drawing
 of an asset, `vertical-align="top"` puts its words over it, and `middle` on it.
+
+## Fade a thing and square its corners
+
+An appearance of a canvas view takes two more keys, as the style panel of Excalidraw sets
+them:
+
+| Key | Values | When absent |
+|---|---|---|
+| `opacity` | A number from 0 to 100, the percent of the thing that is seen, its words included | `100` |
+| `edges` | `sharp` or `round`: the corners of a rectangle or a diamond | `round` |
+
+The player multiplies `opacity` with how far an action has revealed the thing, so a draft at
+40 fades in to 40 and not further, and a thing at 0 is still on the canvas, where the studio
+selects it. A box of a Mermaid file keeps its own corners. This document, fixture 125, draws
+a draft half seen beside a plan with sharp corners, each in a shade of blue:
+
+```xml
+<appearance entity="plan" shape="rectangle" at="1120, 440" size="400, 200" fill="soft-blue" edges="sharp"/>
+<appearance entity="draft" shape="rectangle" at="400, 440" size="400, 200" fill="faint-blue" stroke="deep-blue" opacity="40"/>
+<appearance relation="becomes" opacity="40"/>
+```
+
+```bash
+lonely-chart build document.lcl.xml
+```
+
+```text
+Wrote `document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+The plan keeps the keys as written: `draft` holds `"opacity": 40` and `plan` holds
+`"edges": "sharp"`. An opacity outside 0 to 100 is refused, and so is it by the XSD, as
+fixture 126 shows:
+
+```text
+error[LCL-S006]: `opacity` takes a number from 0 to 100, and `140` is not one.
+```
 
 ## When no plan is written
 
@@ -625,6 +799,9 @@ kept.
     [Move a story to another machine](move-a-story-to-another-machine.md).
 *   **Imports are not resolved**, so a document that imports a library cannot be built
     whole.
+*   **A container does not follow its members.** A member moved out of its frame stays a
+    member until the document or the studio says otherwise; the compiler does not check
+    that a member stands inside.
 *   **The frame of a group keeps 20 units from its members**, a number of the player, not a
     token of the theme, and it is a rectangle with the rounded corners of the theme.
 *   **A color is a word of the theme or a hexadecimal**, with no second form such as
@@ -633,6 +810,14 @@ kept.
 *   **Automatic layout does not lay out a group as one box**, and a box with `at` does not
     steer the others, so a laid-out box may meet it, and a connector to it may cross a box
     ([design 8, build step 3](../../architecture/designs/08-automatic-layout.md#4-build-steps)).
+*   **Only an elbow goes around.** A straight connector runs through what stands in its way,
+    as a straight arrow of Excalidraw does, and a connector with bends goes where its bends
+    put it, its sides chosen to keep it out of the boxes it can.
+*   **A fixed side is fixed at its middle.** An end fixed to a side leaves or enters the
+    middle of that side, not another point of it.
+*   **The route of automatic layout comes first.** A connector of a laid-out view keeps the
+    route the layout gave it while both its boxes stand where the layout put them, and that
+    route may cross a box; `via`, `from-side` or `to-side` replace it.
 *   **`LCL-L002` is given only after a transition.** At the start of a scene the camera may
     come from the scene before, on one path and not another, so the compiler does not warn
     there.
@@ -642,6 +827,11 @@ kept.
 Laying out and routing 50 boxes and 80 relations adds a median of 0.45 milliseconds to a
 compile in WebAssembly, and 200 boxes add 2.9 milliseconds, measured on 2026-12-12
 ([connector routing](../../verification/2026-12-12-connector-routing.md)).
+
+On 2026-12-14, a route around the boxes of a view, searched again and not remembered, took a
+median of 0.30 milliseconds among 10 boxes, 1.16 among 40 and 3.71 among 100, in Node.js on an
+Apple M3 Max; a route already found is remembered, so a frame that moves nothing searches
+none ([the route of a connector](../../verification/2026-12-14-the-route-of-a-connector.md)).
 
 Writing the plan of a document of 1,000 entities takes a median of 0.32 milliseconds, and
 the plan is 364,113 bytes, 10,652 with gzip. The plans of the 12 valid fixtures and of the
@@ -660,6 +850,10 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Hold boxes in a container": a group with `at`, `size` and `text` is a container, `locked` on an appearance, and `LCL-S013` for `at` without `size`, with fixtures 127 and 128 ([design 11](../../architecture/designs/11-structure-on-the-canvas.md)). |
+| 2026-12-14 | "Fade a thing and square its corners": `opacity` and `edges`, with fixtures 125 and 126. |
+| 2026-12-14 | "Color an appearance": the five shades of each color of the palette, `faint-`, `pale-`, `soft-`, the hue and `deep-`, as the color picker offers them. |
+| 2026-12-14 | "Bend a connector, fix its sides, and route it around": the keys `via`, `from-side` and `to-side`, and an elbow that goes around the boxes in its way, with fixtures 123 and 124 ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |
 | 2026-12-14 | "Draw a decision and a line by hand": the shape `diamond` and the `points` of a line, with fixtures 121 and 122. |
 | 2026-12-14 | The pale fills of the theme; the stroke of a text colors its words; a connector `curved`; fourteen arrowheads in the color of the line; a box dashed or dotted, with a `font-size`, with fixture 120 ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |
 | 2026-12-13 | "Place the words of a box": `text-align` and `vertical-align`, with fixture 119. |

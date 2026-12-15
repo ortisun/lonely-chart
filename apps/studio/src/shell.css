@@ -79,25 +79,6 @@
   min-width: 0;
 }
 
-.studio-zoom {
-  position: absolute;
-  right: var(--lc-space-2);
-  bottom: var(--lc-space-2);
-  margin: 0;
-  padding: var(--lc-space-1) var(--lc-space-2);
-  border: var(--lc-stroke-divider) solid var(--lc-color-border);
-  border-radius: var(--lc-radius-control);
-  background: var(--lc-color-floating);
-  color: var(--lc-color-text-default);
-  font: var(--lc-font-size-xs) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-
-.studio-zoom-hint {
-  color: var(--lc-color-text-muted);
-}
-
 /* The field of text shows only the words and the caret, where the canvas draws them, as
    Excalidraw does: no border and no background, the words of the box left out while it is
    open. */
@@ -790,7 +771,8 @@
   display: grid;
   gap: var(--lc-space-3);
   width: var(--lc-size-drawer);
-  max-height: calc(100% - 4 * var(--lc-space-2) - var(--lc-size-control));
+  /* Room under it for the zoom and the history at the lower left of the canvas. */
+  max-height: calc(100% - 6 * var(--lc-space-2) - 2 * var(--lc-size-control) - 2 * var(--lc-space-1));
   padding: var(--lc-space-3);
   overflow-y: auto;
   border: var(--lc-stroke-divider) solid var(--lc-color-border);
@@ -943,6 +925,31 @@
 
 .studio-drawer-pill-edged {
   border-color: var(--lc-color-text-default);
+}
+
+/* The library's tiles draw their boxes in outline, in the text color, and carry a cross that
+   removes the entry, shown when the pointer or the focus is on the tile (design 12). */
+.studio-drawer-sketch {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.studio-drawer-entry {
+  position: relative;
+}
+
+.studio-drawer-entry-remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  opacity: 0;
+}
+
+.studio-drawer-entry:hover .studio-drawer-entry-remove,
+.studio-drawer-entry:focus-within .studio-drawer-entry-remove {
+  opacity: 1;
 }
 
 .studio-drawer-tile-title {
@@ -1098,4 +1105,294 @@
 
 .studio-proposals-said[data-refused] {
   font-weight: var(--lc-font-weight-strong);
+}
+
+/* The main menu's way to the keys is a button that reads as its links. */
+button.studio-menu-link {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+button.studio-menu-link .ds-keys {
+  margin-inline-start: auto;
+}
+
+/* The zoom and the history at the lower left of the canvas, as Excalidraw keeps them, each a
+   toolbar of its own on the floating surface of the tools. */
+.studio-corner {
+  position: absolute;
+  bottom: var(--lc-space-2);
+  left: var(--lc-space-2);
+  z-index: 2;
+  display: flex;
+  gap: var(--lc-space-2);
+}
+
+.studio-corner-group {
+  padding: var(--lc-space-1);
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-floating);
+  box-shadow: var(--lc-shadow-floating);
+}
+
+.studio-corner-zoom {
+  min-width: calc(var(--lc-size-control) * 1.5);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* The minimap at the lower right while the view is zoomed or moved: the scene in small, its
+   boxes and lines in the muted color, the part shown outlined in the color of the selection. */
+.studio-minimap {
+  position: absolute;
+  right: var(--lc-space-2);
+  bottom: var(--lc-space-2);
+  z-index: 2;
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-control);
+  background: var(--lc-color-floating);
+  box-shadow: var(--lc-shadow-floating);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.studio-minimap-scene {
+  fill: var(--lc-color-canvas);
+}
+
+.studio-minimap-box {
+  fill: var(--lc-color-divider);
+  stroke: var(--lc-color-text-muted);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.studio-minimap-line {
+  fill: none;
+  stroke: var(--lc-color-text-muted);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.studio-minimap-view {
+  fill: none;
+  stroke: var(--lc-color-selection);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Find on the canvas, at the upper right of the canvas, as Excalidraw opens its find. */
+.studio-find {
+  position: absolute;
+  top: var(--lc-space-2);
+  right: var(--lc-space-2);
+  z-index: 3;
+  display: grid;
+  gap: var(--lc-space-2);
+  width: var(--lc-size-drawer);
+  padding: var(--lc-space-3);
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-floating);
+  background: var(--lc-color-floating);
+  box-shadow: var(--lc-shadow-floating);
+}
+
+.studio-find-row {
+  display: flex;
+  align-items: end;
+  gap: var(--lc-space-1);
+}
+
+.studio-find-row .ds-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.studio-find-count {
+  margin: 0;
+  color: var(--lc-color-text-muted);
+  font: var(--lc-font-size-xs) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.studio-find-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-find-item {
+  width: 100%;
+  min-height: var(--lc-size-control);
+  padding: 0 var(--lc-space-2);
+  border: 0;
+  border-radius: var(--lc-radius-control);
+  background: none;
+  color: var(--lc-color-text-default);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.studio-find-item:hover,
+.studio-find-item[aria-current="true"] {
+  background: var(--lc-color-hover);
+}
+
+.studio-find-item:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+}
+
+.studio-find-item mark {
+  background: none;
+  color: inherit;
+  font-weight: var(--lc-font-weight-strong);
+  text-decoration: underline;
+}
+
+/* The panel of the layers (design 11, decision 5): over the right of the canvas, under Find, one
+   row a part, each container's parts one step in, with the eye and the lock at the end. */
+.studio-layers {
+  position: absolute;
+  top: var(--lc-space-2);
+  right: var(--lc-space-2);
+  bottom: var(--lc-space-2);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lc-space-2);
+  box-sizing: border-box;
+  width: var(--lc-size-drawer);
+  padding: var(--lc-space-3);
+  border: var(--lc-stroke-divider) solid var(--lc-color-border);
+  border-radius: var(--lc-radius-floating);
+  background: var(--lc-color-floating);
+  box-shadow: var(--lc-shadow-floating);
+}
+
+.studio-layers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.studio-layers-title {
+  margin: 0;
+  font-size: var(--lc-font-size-md);
+  font-weight: var(--lc-font-weight-strong);
+}
+
+.studio-layers-empty {
+  margin: 0;
+  color: var(--lc-color-text-muted);
+}
+
+.studio-layers-list {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.studio-layers-row {
+  display: flex;
+  align-items: center;
+  gap: var(--lc-space-1);
+}
+
+.studio-layers-row[data-depth="1"] { padding-inline-start: var(--lc-space-3); }
+.studio-layers-row[data-depth="2"] { padding-inline-start: calc(var(--lc-space-3) * 2); }
+.studio-layers-row[data-depth="3"] { padding-inline-start: calc(var(--lc-space-3) * 3); }
+.studio-layers-row[data-depth="4"] { padding-inline-start: calc(var(--lc-space-3) * 4); }
+
+.studio-layers-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--lc-space-2);
+  min-width: 0;
+  min-height: var(--lc-size-control);
+  padding: 0 var(--lc-space-2);
+  border: 0;
+  border-radius: var(--lc-radius-control);
+  background: none;
+  color: var(--lc-color-text-default);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.studio-layers-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-layers-name:hover,
+.studio-layers-name[aria-current="true"] {
+  background: var(--lc-color-hover);
+}
+
+.studio-layers-name:focus-visible {
+  outline: var(--lc-stroke-ring) solid var(--lc-color-focus);
+}
+
+/* A part the eye hides reads faint, with its name kept. */
+.studio-layers-row[data-hidden] .studio-layers-name {
+  color: var(--lc-color-text-muted);
+}
+
+/* The dialog of the keys: its groups in columns, each key beside what it does. */
+.ds-dialog:has(.studio-shortcuts) {
+  width: min(calc(var(--lc-size-dialog) * 2.5), calc(100vw - var(--lc-space-6)));
+  max-height: calc(100vh - var(--lc-space-6));
+  overflow-y: auto;
+}
+
+.studio-shortcuts {
+  columns: 3 calc(var(--lc-size-drawer) - var(--lc-space-6));
+  column-gap: var(--lc-space-5);
+  font-size: var(--lc-font-size-sm);
+}
+
+.studio-shortcuts-group {
+  break-inside: avoid;
+  margin-bottom: var(--lc-space-4);
+}
+
+.studio-shortcuts-name {
+  margin: 0 0 var(--lc-space-2);
+  font: var(--lc-font-weight-strong) var(--lc-font-size-sm) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
+}
+
+.studio-shortcuts-list {
+  margin: 0;
+}
+
+.studio-shortcuts-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lc-space-3);
+  padding: calc(var(--lc-space-1) / 2) 0;
+  border-bottom: var(--lc-stroke-divider) solid var(--lc-color-divider);
+}
+
+.studio-shortcuts-row dt {
+  margin: 0;
+}
+
+.studio-shortcuts-row dd {
+  margin: 0;
+  text-align: end;
+}
+
+.studio-shortcuts-gesture {
+  color: var(--lc-color-text-muted);
+  font: var(--lc-font-size-xs) / var(--lc-font-line-height-tight) var(--lc-font-family-sans);
 }

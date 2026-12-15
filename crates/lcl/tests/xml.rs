@@ -427,7 +427,7 @@ fn the_compiler_and_the_xsd_agree_on_every_invalid_fixture() {
         }
     }
     assert!(failures.is_empty(), "{failures}");
-    assert_eq!(refused, 12, "the XSD says the error of 12 invalid fixtures");
+    assert_eq!(refused, 14, "the XSD says the error of 14 invalid fixtures");
 }
 
 fn span_json(source: &str, index: &LineIndex, span: Span) -> Json {

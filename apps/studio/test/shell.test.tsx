@@ -314,7 +314,7 @@ describe("the selection", () => {
     await press("receiver", { shift: true });
     await settle();
     // Two boxes: the rows of a box, with its defaults pressed, and the alignment of two things.
-    expect([...(panel()?.querySelectorAll("[data-choice], section") ?? [])].map((each) => each.getAttribute("data-choice") ?? each.getAttribute("aria-label"))).toEqual(["Stroke", "Background", "Stroke width", "Stroke style", "Font size", "Text align", "Text position", "Layers", "Align", "Actions"]);
+    expect([...(panel()?.querySelectorAll("[data-choice], section") ?? [])].map((each) => each.getAttribute("data-choice") ?? each.getAttribute("aria-label"))).toEqual(["Stroke", "Background", "Stroke width", "Stroke style", "Edges", "Font size", "Text align", "Text position", "Opacity", "Layers", "Align", "Actions"]);
     expect(option("Stroke style", "Solid")?.getAttribute("aria-checked")).toBe("true");
     await choose("Stroke style", "Dashed");
     await choose("Background", "Pale blue");
@@ -325,6 +325,46 @@ describe("the selection", () => {
     // The default removes the key, so the document keeps only what differs from the theme.
     await choose("Stroke style", "Solid");
     expect(text()).toContain("text: Sender, fill: pale-blue}");
+    // Sharp edges, as Excalidraw's Edges; the default, Round, is pressed until then.
+    expect(option("Edges", "Round")?.getAttribute("aria-checked")).toBe("true");
+    await choose("Edges", "Sharp");
+    expect(text()).toContain("text: Sender, fill: pale-blue, edges: sharp}");
+    // The color picker: the color chosen opens the grid, a letter takes a color, a digit a shade of its hue.
+    await act(async () => {
+      panel()?.querySelector<HTMLElement>("[data-choice-color='Stroke'] .ds-option-more")?.click();
+    });
+    await settle();
+    const picker = document.querySelector<HTMLElement>("[role='dialog'][aria-label='Stroke color']");
+    expect([...(picker?.querySelectorAll(".ds-choices-label") ?? [])].map((each) => each.textContent)).toEqual(["Colors", "Shades"]);
+    expect(picker?.querySelector("input")?.labels?.[0]?.textContent).toBe("Hex code");
+    const key = async (letter: string) => {
+      await act(async () => {
+        // The dialog holds the focus when it opens, as in a browser, so the keys come from it.
+        (picker as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: letter, bubbles: true, cancelable: true }));
+      });
+      await settle();
+    };
+    await key("z");
+    expect(said()).toBe("Stroke: Blue, on 2 things.");
+    expect([...(picker?.querySelectorAll(".ds-choices:nth-of-type(2) [aria-label]") ?? [])].map((each) => each.getAttribute("aria-label")?.split(",")[0])).toEqual(["Faint blue", "Pale blue", "Soft blue", "Blue", "Deep blue"]);
+    await key("5");
+    expect(text()).toContain("text: Sender, fill: pale-blue, edges: sharp, stroke: deep-blue}");
+    await act(async () => {
+      picker?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(document.querySelector("[role='dialog'][aria-label='Stroke color']")).toBeNull();
+    // The opacity, from 0 to 100 by tens: an arrow on the thumb is one change.
+    const thumb = panel()?.querySelector<HTMLInputElement>("[data-choice='Opacity'] input[type='range']");
+    expect(thumb?.value).toBe("100");
+    await act(async () => {
+      thumb?.focus();
+      thumb?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(text()).toContain("edges: sharp, stroke: deep-blue, opacity: 90}");
+    expect(said()).toBe("Opacity: 90, on 2 things.");
+    thumb?.blur();
     // A connector alone: its own rows, and the arrowheads of Excalidraw.
     await press(null);
     await settle();
@@ -603,12 +643,16 @@ describe("the move", () => {
     await settle();
     const svg = () => host.querySelector(".studio-stage svg");
     expect(svg()?.getAttribute("viewBox")).toBe("0 0 1920 1080");
-    expect(host.querySelector(".studio-zoom")).toBeNull();
+    expect(host.querySelector(".studio-corner-zoom")?.textContent).toBe("100%");
+    expect(host.querySelector(".studio-minimap")).toBeNull();
     await nudge("+");
     await settle();
     expect(svg()?.getAttribute("viewBox")).toBe("480 270 960 540");
     expect(said()).toBe("Zoom 200%.");
-    expect(host.querySelector(".studio-zoom")?.textContent).toBe("200% Shift 1 shows the whole scene");
+    expect(host.querySelector(".studio-corner-zoom")?.textContent).toBe("200%");
+    // The minimap shows the part of the scene on screen.
+    const view = host.querySelector(".studio-minimap [data-minimap-view]");
+    expect([view?.getAttribute("x"), view?.getAttribute("y"), view?.getAttribute("width"), view?.getAttribute("height")]).toEqual(["480", "270", "960", "540"]);
     // The wheel pans: 50 pixels down is 50 units at 200% on a canvas of 960 pixels.
     await act(async () => {
       host.querySelector(".studio-stage")?.dispatchEvent(new WheelEvent("wheel", { deltaY: 50, bubbles: true, cancelable: true }));
@@ -632,7 +676,8 @@ describe("the move", () => {
     await settle();
     expect(svg()?.getAttribute("viewBox")).toBe("0 0 1920 1080");
     expect(said()).toBe("Zoom 100%, the whole scene.");
-    expect(host.querySelector(".studio-zoom")).toBeNull();
+    expect(host.querySelector(".studio-corner-zoom")?.textContent).toBe("100%");
+    expect(host.querySelector(".studio-minimap")).toBeNull();
   });
 
   test("a press that moves less than the threshold is a click, and moves nothing", async () => {
@@ -1074,7 +1119,7 @@ describe("the move", () => {
     // The copy is selected, and its pad stands beside it.
     const pad = () => host.querySelector<HTMLElement>(".studio-pad");
     expect(pad()?.getAttribute("aria-label")).toBe("Make from Sender");
-    expect([...(pad()?.querySelectorAll("button") ?? [])].map((each) => each.getAttribute("aria-label"))).toEqual(["Add a connected box", "Connect to…", "Change the shape", "Delete"]);
+    expect([...(pad()?.querySelectorAll("button") ?? [])].map((each) => each.getAttribute("aria-label"))).toEqual(["Add a connected box", "Connect to…", "Change the shape", "Replace with an asset…", "Delete"]);
     // One step of undo takes the copy, its thing and its connector away.
     await act(async () => {
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
@@ -1112,7 +1157,7 @@ describe("the move", () => {
     await settle();
     const menu = () => document.querySelector<HTMLElement>("[role='menu'][aria-label='Menu of Receiver']");
     expect([...(menu()?.querySelectorAll("[role='menuitem']") ?? [])].map((each) => each.textContent?.replace(/[⌘⇧]|Ctrl|Shift|Delete$|Enter$/g, "").trim())).toContain("Add a connected box");
-    expect(menu()?.querySelectorAll("[role='separator']").length).toBe(3);
+    expect(menu()?.querySelectorAll("[role='separator']").length).toBe(4);
     await act(async () => {
       [...(menu()?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])].find((each) => each.textContent?.startsWith("Delete"))?.click();
     });
@@ -1138,7 +1183,7 @@ describe("the move", () => {
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
     await settle();
     const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
-    expect([...host.querySelectorAll(".studio-tools button")].map((each) => each.getAttribute("aria-label"))).toEqual(["Keep the tool in use", "Hand", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw", "Text", "Eraser", "Assets"]);
+    expect([...host.querySelectorAll(".studio-tools button")].map((each) => each.getAttribute("aria-label"))).toEqual(["Keep the tool in use", "Hand", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw", "Text", "Frame", "Eraser", "Space", "Assets"]);
     expect(tool("Selection")?.getAttribute("aria-pressed")).toBe("true");
     // Arrow: a drag from anywhere inside Sender, at 250 and 270 pixels, to Receiver.
     await act(async () => {
@@ -1305,6 +1350,75 @@ describe("the move", () => {
     expect(tool("Eraser")?.getAttribute("aria-pressed")).toBe("true");
   });
 
+  test("Frame holds what it is drawn around, the lock lets a click pass, Space makes room, and Layers lists and hides", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const stageOf = () => host.querySelector(".studio-stage") as HTMLElement;
+    const code = () => codeView().state.doc.toString();
+    const said = () => host.querySelector(".studio-announce")?.textContent;
+    const stroke = async (from: readonly [number, number], to: readonly [number, number]) => {
+      await act(async () => {
+        const at = { bubbles: true, pointerId: 1, button: 0, clientX: from[0], clientY: from[1] };
+        stageOf().dispatchEvent(new PointerEvent("pointerdown", at));
+        stageOf().dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: (from[0] + to[0]) / 2, clientY: (from[1] + to[1]) / 2 }));
+        stageOf().dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: to[0], clientY: to[1] }));
+        stageOf().dispatchEvent(new PointerEvent("pointerup", { ...at, clientX: to[0], clientY: to[1] }));
+      });
+      await settle();
+    };
+    // Frame, F: a drag around Sender draws a container that holds it, in front of it in the list.
+    await act(async () => {
+      tool("Frame")?.click();
+    });
+    await stroke([150, 230], [360, 320]);
+    expect(code()).toContain("{id: frame, members: [sender], shape: rectangle, at: [300, 420], size: [420, 220], text: Frame}");
+    expect(code().indexOf("id: frame,")).toBeLessThan(code().indexOf("{entity: sender,"));
+    expect(said()).toBe("Added Frame around Sender. Press Enter to write its title.");
+    // Ctrl Shift L locks the container selected, and lets go of it.
+    await act(async () => {
+      (host.querySelector("main") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "L", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(code()).toContain("text: Frame, locked: true}");
+    expect(said()).toBe("Locked Frame: a click passes it by. The right button on it unlocks it.");
+    // The right button on what is locked offers only Unlock, and the canvas offers Unlock all.
+    await act(async () => {
+      host.querySelector("[data-key='wire/frame']")?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 160, clientY: 232 }));
+    });
+    await settle();
+    const items = () => [...document.querySelectorAll<HTMLElement>("[role='menu'] [role='menuitem']")].map((each) => each.textContent?.split(/Ctrl|⌘/)[0]?.trim());
+    expect(items()).toEqual(["Unlock"]);
+    await act(async () => {
+      document.querySelector<HTMLElement>("[role='menu'] [role='menuitem']")?.click();
+    });
+    await settle();
+    expect(code()).not.toContain("locked: true");
+    // Space, S: a drag to the right from between the boxes moves Receiver 120 units right.
+    await act(async () => {
+      tool("Space")?.click();
+    });
+    await stroke([500, 200], [560, 210]);
+    expect(code()).toContain("{entity: receiver, shape: rectangle, at: [1360, 480], size: [360, 120], text: Receiver}");
+    expect(said()).toBe("Made 120 units of room across: moved 1 thing.");
+    // Layers lists the container with what it holds one step in; its eye hides it on the canvas only.
+    await act(async () => {
+      [...host.querySelectorAll<HTMLButtonElement>("button")].find((each) => each.getAttribute("aria-label") === "Layers")?.click();
+    });
+    await settle();
+    const rows = () => [...host.querySelectorAll<HTMLElement>(".studio-layers-row")].map((row) => `${row.dataset.depth}:${row.querySelector(".studio-layers-name")?.textContent}`);
+    // Front first: the connector, written last, is drawn on top.
+    expect(rows()).toEqual(["0:sends a message", "0:Receiver", "0:Frame", "1:Sender"]);
+    const before = code();
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>(".studio-layers [aria-label='Hide Receiver']")?.click();
+    });
+    await settle();
+    expect(host.querySelector("[data-key='receiver']")).toBeNull();
+    expect(code()).toBe(before);
+    expect(said()).toBe("Receiver is hidden on the canvas while you work. The story still shows it.");
+  });
+
   test("a drag with Alt copies what it moves, Shift keeps a move on one axis, and the Hand only pans", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
@@ -1337,6 +1451,41 @@ describe("the move", () => {
     await drag("sender", 50, 50);
     expect(code()).toBe(before);
     expect(host.querySelector(".studio-stage svg")?.getAttribute("viewBox")).not.toBe(viewBox);
+  });
+
+  test("a connector selected shows the handles of its route: the one between its ends adds a bend, and a double click on a bend removes it", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    const code = () => codeView().state.doc.toString();
+    const at = { bubbles: true, pointerId: 1, button: 0, clientX: 300, clientY: 200 };
+    await act(async () => {
+      const wire = host.querySelector("[data-key='sends-to']");
+      wire?.dispatchEvent(new PointerEvent("pointerdown", at));
+      wire?.dispatchEvent(new PointerEvent("pointerup", at));
+    });
+    await settle();
+    expect(host.querySelectorAll("[data-handles] circle[data-end]")).toHaveLength(4);
+    expect(host.querySelectorAll("[data-handles] circle[data-insert]")).toHaveLength(2);
+    expect(host.querySelector("[data-handles] circle[data-bend]")).toBeNull();
+    // The handle halfway along the connector, dragged 100 pixels down, is a bend.
+    await act(async () => {
+      const insert = host.querySelector("[data-handles] circle[data-insert='0']");
+      insert?.dispatchEvent(new PointerEvent("pointerdown", at));
+      insert?.dispatchEvent(new PointerEvent("pointermove", { ...at, clientY: 300 }));
+      insert?.dispatchEvent(new PointerEvent("pointerup", { ...at, clientY: 300 }));
+    });
+    await settle();
+    expect(code()).toMatch(/\{relation: sends-to, [^}]*via: \[\[-?\d+, -?\d+\]\]\}/);
+    expect(said()).toBe("Added a bend to sends a message.");
+    expect(host.querySelectorAll("[data-handles] circle[data-bend]")).toHaveLength(2);
+    // A double click on the bend takes it away, and the connector writes no bends.
+    await act(async () => {
+      host.querySelector("[data-handles] circle[data-bend='0']")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 300, clientY: 300 }));
+    });
+    await settle();
+    expect(code()).not.toContain("via:");
+    expect(said()).toBe("Removed bend 1 of sends a message.");
   });
 
   test("T, Escape and the numbers choose the tools, Q keeps the tool, and Enter puts a text in the middle", async () => {
@@ -2194,7 +2343,7 @@ describe("the asset drawer", () => {
     });
     await settle();
     expect(toggle()?.getAttribute("aria-pressed")).toBe("true");
-    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["lonely-chart/annotations", "lonely-chart/aws", "lonely-chart/azure", "lonely-chart/badges", "lonely-chart/brands", "lonely-chart/gcp", "lonely-chart/icons", "lonely-chart/infrastructure", "lonely-chart/logos", "lonely-chart/messaging", "lonely-chart/shapes"]);
+    expect([...host.querySelectorAll("#studio-drawer .studio-drawer-set")].map((each) => each.getAttribute("aria-label"))).toEqual(["Your library", "lonely-chart/annotations", "lonely-chart/aws", "lonely-chart/azure", "lonely-chart/badges", "lonely-chart/brands", "lonely-chart/gcp", "lonely-chart/icons", "lonely-chart/infrastructure", "lonely-chart/logos", "lonely-chart/messaging", "lonely-chart/shapes"]);
     // A large set shows its first 60 drawings, and says how many more a word finds.
     expect(tiles()).toHaveLength(456);
     expect([...host.querySelectorAll("#studio-drawer .studio-drawer-more")].map((each) => each.textContent)).toEqual(["And 703 more. Type a name to find one.", "And 584 more. Type a name to find one.", "And 3,477 more. Type a name to find one.", "And 2,025 more. Type a name to find one.", "And 156 more. Type a name to find one.", "And 1,370 more. Type a name to find one.", "And 3,417 more. Type a name to find one."]);
@@ -2309,6 +2458,83 @@ describe("the asset drawer", () => {
     await settle();
     expect(codeView().state.doc.toString()).toMatch(/<appearance id="server" asset="infrastructure\.server" at="-?\d+, -?\d+" size="101, 120"\/>/);
     expect(codeView().state.doc.toString()).toContain('            <reveal target="server"/>\n');
+  });
+
+  test("keeps a box in the library, places it in another document, removes it, and replaces a box by a drawing with its connector kept", async () => {
+    vi.useFakeTimers();
+    const PLACED = readFileSync(resolve(repository, "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl.xml"), "utf8");
+    const storage = memoryStorage();
+    const menuOn = async (key: string, title: string) => {
+      await act(async () => {
+        host.querySelector(`[data-key='${key}']`)?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 300, clientY: 300 }));
+      });
+      await settle();
+      return document.querySelector<HTMLElement>(`[role='menu'][aria-label='Menu of ${title}']`);
+    };
+    const choose = async (menu: HTMLElement | null, label: string) => {
+      await act(async () => {
+        [...(menu?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])].find((each) => each.textContent?.startsWith(label))?.click();
+      });
+      await settle();
+    };
+    // Add to library, in the menu of Transport, keeps it in the browser's storage.
+    await render("osi/document.lcl", fakeServe({ text: OSI }).fetcher, storage);
+    await settle();
+    await choose(await menuOn("transport", "4 Transport"), "Add to library");
+    expect(said()).toBe("Kept Transport in your library. Open Assets to place it in any document.");
+    const kept = JSON.parse(storage.getItem("lonely-chart:studio:library") ?? "[]") as { title: string }[];
+    expect(kept.map((entry) => entry.title)).toEqual(["Transport"]);
+    // In another document, the drawer shows it first; a press places it with its entity.
+    await act(async () => root.render(<></>));
+    await render("request/document.lcl", fakeServe({ text: PLACED }).fetcher, storage);
+    await settle();
+    await act(async () => {
+      toggle()?.click();
+    });
+    await settle();
+    const library = () => host.querySelector<HTMLElement>("#studio-drawer [aria-label='Your library']");
+    const entry = () => library()?.querySelector<HTMLButtonElement>(".studio-drawer-tile");
+    expect(entry()?.textContent).toBe("Transport");
+    expect(entry()?.querySelectorAll("rect")).toHaveLength(1);
+    await act(async () => {
+      entry()?.click();
+    });
+    await settle();
+    const text = () => codeView().state.doc.toString();
+    expect(text()).toContain('<entity id="transport" title="Transport">');
+    expect(text()).toMatch(/<appearance entity="transport" shape="rectangle" at="\d+, \d+" size="400, 100" text="4 Transport"\/>/);
+    expect(said()).toBe("Placed Transport as transport.");
+    // The cross on the tile removes the entry.
+    await act(async () => {
+      library()?.querySelector<HTMLButtonElement>("[aria-label='Remove Transport from your library']")?.click();
+    });
+    await settle();
+    expect(said()).toBe("Removed Transport from your library.");
+    expect(storage.getItem("lonely-chart:studio:library")).toBe("[]");
+    expect(library()?.textContent).toContain("Select boxes, then choose Add to library");
+    await act(async () => {
+      toggle()?.click();
+    });
+    await settle();
+    // Replace with an asset…, in the menu of Server, opens the drawer to replace it.
+    await choose(await menuOn("server", "Server"), "Replace with an asset…");
+    expect(drawer()?.querySelector("h2")?.textContent).toBe("Replace Server");
+    expect(library()).toBeNull();
+    const search = document.activeElement as HTMLInputElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(search, "cylind");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      tiles()[0]?.click();
+    });
+    await settle();
+    // Server, 120 by 140 at 680, 110, keeps its middle, 740, 180: the cylinder, 100 by 120, stands at 690, 120.
+    expect(text()).toContain('<appearance entity="server" asset="shapes.cylinder" at="690, 120" size="100, 120" text="Server"/>');
+    expect(text()).toContain('<appearance relation="asks"/>');
+    expect(said()).toBe("Replaced Server with Cylinder and imported lonely-chart/shapes. Its connections stay.");
+    expect(drawer()).toBeNull();
   });
 });
 
@@ -2720,5 +2946,100 @@ describe("the keys between regions", () => {
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain("Problems");
     expect(dialog?.textContent).toMatch(/error LCL-[A-Z]\d{3}, line \d+, column \d+/);
+  });
+});
+
+describe("finding the way", () => {
+  const said = () => host.querySelector(".studio-announce")?.textContent;
+  const svg = () => host.querySelector(".studio-stage svg");
+  const corner = (label: string) => host.querySelector<HTMLButtonElement>(`.studio-corner button[aria-label^="${label}"]`);
+  const key = async (target: Element | null, init: KeyboardEventInit) =>
+    act(async () => {
+      target?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+    });
+  const type = async (input: HTMLInputElement | null, value: string) =>
+    act(async () => {
+      if (!input) return;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+  test("the buttons of the lower left zoom, show the whole scene, undo and redo", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    expect(corner("Undo")?.disabled).toBe(true);
+    expect(corner("Redo")?.disabled).toBe(true);
+    await act(async () => corner("Zoom in")?.click());
+    await settle();
+    expect(svg()?.getAttribute("viewBox")).toBe("480 270 960 540");
+    expect(said()).toBe("Zoom 200%.");
+    await act(async () => corner("Zoom 200%")?.click());
+    await settle();
+    expect(svg()?.getAttribute("viewBox")).toBe("0 0 1920 1080");
+    // An edit: Undo can apply, and undoes it; Redo can apply then.
+    await key(host.querySelector("main"), { key: "Tab" });
+    await key(host.querySelector("main"), { key: "ArrowRight" });
+    await settle();
+    expect(codeView().state.doc.toString()).not.toBe(FIXTURE);
+    expect(corner("Undo")?.disabled).toBe(false);
+    await act(async () => corner("Undo")?.click());
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+    expect(corner("Redo")?.disabled).toBe(false);
+  });
+
+  test("Ctrl F finds a box by its words, selects it and says which one of how many, and Escape closes", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await key(host.querySelector("main"), { key: "f", ctrlKey: true });
+    const panel = () => host.querySelector(".studio-find");
+    expect(panel()).not.toBeNull();
+    // The connector is found by its label, in the row of the boxes it joins, between them.
+    await type(panel()?.querySelector("input") ?? null, "e");
+    expect(panel()?.querySelector(".studio-find-count")?.textContent).toBe("3 found");
+    expect([...(panel()?.querySelectorAll(".studio-find-item") ?? [])].map((item) => item.textContent)).toEqual(["Sender", "sends a message", "Receiver"]);
+    await key(panel()?.querySelector("input") ?? null, { key: "Enter" });
+    await settle();
+    expect(said()).toBe("1 of 3: Sender.");
+    expect(host.querySelector("[data-selection] rect")).not.toBeNull();
+    // Shift Enter goes back, round to the last.
+    await key(panel()?.querySelector("input") ?? null, { key: "Enter", shiftKey: true });
+    await settle();
+    expect(said()).toBe("3 of 3: Receiver.");
+    await type(panel()?.querySelector("input") ?? null, "router");
+    expect(panel()?.querySelector(".studio-find-count")?.textContent).toBe("Nothing on this scene holds these words.");
+    await key(panel()?.querySelector("input") ?? null, { key: "Escape" });
+    expect(panel()).toBeNull();
+  });
+
+  test("? shows every key, in groups", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await key(host.querySelector("main"), { key: "?", shiftKey: true });
+    const keys = document.querySelector(".studio-shortcuts");
+    expect([...(keys?.querySelectorAll(".studio-shortcuts-name") ?? [])].map((name) => name.textContent)).toEqual(["Tools", "Edit", "Arrange", "View"]);
+    expect(keys?.textContent).toContain("Search or run a command");
+  });
+
+  test("Ctrl K finds a command by its words and runs it; a command that cannot apply says why", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await key(document.body, { key: "k", ctrlKey: true });
+    const input = () => document.querySelector<HTMLInputElement>(".ds-palette input");
+    expect(input()).not.toBeNull();
+    await type(input(), "group");
+    const items = () => [...document.querySelectorAll(".ds-palette-item")];
+    expect(items().map((item) => item.textContent)).toEqual(["GroupSelect two things or more to group them.ArrangeCtrl+G"]);
+    expect(items()[0]?.getAttribute("aria-disabled")).toBe("true");
+    await type(input(), "zoom in");
+    expect(items()[0]?.textContent).toContain("Zoom in");
+    await act(async () => (items()[0] as HTMLElement).click());
+    await settle();
+    expect(document.querySelector(".ds-palette")).toBeNull();
+    expect(svg()?.getAttribute("viewBox")).toBe("480 270 960 540");
   });
 });

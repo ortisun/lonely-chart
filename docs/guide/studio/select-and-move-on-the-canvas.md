@@ -1,12 +1,12 @@
 ---
-title: "Add, select, move, resize, turn, delete, copy, connect and type on the canvas"
+title: "Add, select, move, resize, turn, delete, copy, connect, route and type on the canvas"
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Add boxes with the tools or from a box, select, drag, resize, turn, delete, copy, group, connect and style them, use the menus, type and place their words, and undo."
+summary: "Add, select, drag, resize, turn, delete, copy, keep in a library, replace, group, contain, lock, connect, route and style what the canvas shows, type its words, zoom, find, run a command, and undo."
 ---
 
-# Add, select, move, resize, turn, delete, copy, connect and type on the canvas
+# Add, select, move, resize, turn, delete, copy, connect, route and type on the canvas
 
 The studio's canvas is a tool, not only a picture: you add boxes, arrows and texts with the
 tools over it, select boxes on it, move them,
@@ -19,7 +19,7 @@ open, with its code shown.
 
 ## Use the tools over the canvas
 
-The lock, ten tools and **Assets** float over the top of the canvas, in Excalidraw's order and
+The lock, twelve tools and **Assets** float over the top of the canvas, in Excalidraw's order and
 with its keys. A tool is used once, then the canvas is back to **Selection**; **Escape** goes
 back without using it. The lock, **Q**, keeps the tool in use after it is used, until **Q**
 again or **Escape**.
@@ -35,7 +35,9 @@ again or **Escape**.
 | **Line** | **L** or **6** | A drag draws a straight line from the press to the release, its angle kept to steps of 15 degrees with **Shift**. |
 | **Draw** | **P** or **7** | A drag draws a line by hand. |
 | **Text** | **T** or **8** | A drag draws the place of the text, a click puts it there; either opens its field, its words selected. **Enter** puts it in the middle. |
+| **Frame** | **F** | A drag draws a container around the boxes it covers, which then holds them ([Hold boxes in a container](#hold-boxes-in-a-container)). |
 | **Eraser** | **E** or **0** | A click deletes what is under the pointer, a drag everything it passes over. It stays the tool. |
+| **Space** | **S** | A drag across or down from a line moves what stands beyond it by the length of the drag, and widens the containers it crosses; a drag back takes room away. |
 
 A double click on the empty canvas puts a text there too. A tool chosen says in the status
 line how it is used, and the pointer is a crosshair until it is, a hand for **Hand**. While a
@@ -110,6 +112,7 @@ what concerns the whole document and the studio, and nothing that does not work 
 |---|---|
 | **All documents** | Goes to the home page, with every document of the folder. |
 | **Play** | Plays the document, as **Play** in the top bar; absent while the document has an error. |
+| **Keys** | Shows every key of the studio, as **?** does. |
 | **Theme** | **As the system**, **Light** or **Dark**: the theme of the studio and of its canvas, kept for the next visit. |
 | **Canvas background** | The background of the view on screen, written into the document as `background`; **Default background** removes it. More colors offers every pale color of the theme and a hexadecimal color. |
 
@@ -349,6 +352,67 @@ eight things, one more than a viewer takes in at once:
 Ctrl C then copied the copy, the system's clipboard held its line, and Ctrl V added
 `transport-3` 20 units further. Two Ctrl Z gave back the golden file byte for byte.
 
+## Keep boxes in your library
+
+What you draw often, a labeled server, a pair of boxes that go together, a legend, can be kept
+and placed again in any document, as Excalidraw's library keeps it
+([design 12](../../architecture/designs/12-a-library-and-a-replaced-shape.md)).
+
+1.  Select the boxes, then choose **Add to library** in the menu of the right button, or in
+    the command palette. A connector, a group and a container are not kept, as a copy does
+    not keep them.
+2.  Open **Assets**. **Your library** comes first, each entry with a sketch of its boxes and
+    their words as its title. The search finds an entry by its title too.
+3.  Press an entry to place it in the free middle of the view, or drag it where it goes.
+    Its boxes keep their names when the document does not use them, the entity of each box
+    comes with it when the document lacks it, and a set of drawings it needs is imported.
+4.  The cross on a tile, shown when the pointer is on it, removes the entry.
+
+The library is kept in your browser, the same for every document you open in it.
+
+On 2026-12-15, in Google Chrome, **4 Transport** and **5 Session** of the golden OSI model,
+selected with Shift, and **Add to library** in the menu of the right button said "Kept
+Transport and Session in your library. Open Assets to place it in any document."
+
+![The studio in the light theme: 4 Transport selected in the OSI model, and the menu of the right button over it with Cut, Copy, Duplicate, Delete, Add to library, then Edit the words, Connect to…, Add a connected box, Replace with an asset…, then the layers, the groups and Lock](../../assets/studio/library-menu.jpg)
+
+In fixture 60, a user asking a server, **Assets** showed the entry first:
+
+![The studio in the light theme with the asset drawer open over the left of the canvas: Your library, with one tile, two stacked rectangles titled Transport and Session, above the set lonely-chart/annotations](../../assets/studio/library-drawer.jpg)
+
+A press said "Placed Transport and Session as transport and session." and wrote the two
+entities into the model, the boxes at 280, 215 and 280, 85, and `<reveal target="transport
+session"/>` at the end of the scene; the top bar said **No problems**. The view of fixture 60,
+960 by 400, had no free place for the two boxes, so they stood in its middle, over the lock.
+A drop of the entry further right placed `transport-2` and `session-2`, since the names were
+taken, and Cmd Z took them away. The cross on the tile said "Removed Transport and Session from
+your library."
+
+## Replace a box by a drawing
+
+A rectangle that turns out to be a database becomes the drawing of a database without losing
+what points at it, as a task becomes a gateway in a BPMN modeler. Select the box and press
+**Replace with an asset…** in its pad, or choose it in its menu or the command palette. The
+drawer opens titled "Replace" and the words of the box; a press on a drawing draws the box
+with it, around the same middle. Its name, its entity, its words and every connector and
+action that names it stay. **Change the shape** in the pad turns it back into a rectangle, a
+diamond or an ellipse. Escape closes the drawer and leaves the box as it was.
+
+In the same run, **Server** selected and **Replace with an asset…** opened the drawer; the
+search `cylinder` kept one drawing:
+
+![The studio in the light theme: Server selected, with its pad of five buttons; the drawer over the left is titled Replace Server, says Press a drawing to draw Server with it. Its name, its words and its connections stay., and shows the Cylinder of lonely-chart/shapes](../../assets/studio/library-replace.jpg)
+
+A press said "Replaced Server with Cylinder and imported lonely-chart/shapes. Its connections
+stay." The appearance became
+`<appearance entity="server" asset="shapes.cylinder" at="690, 120" size="100, 120" text="Server"/>`,
+and the arrow GET / still reached it:
+
+![The studio in the light theme: the server is now a cylinder, still titled Server, selected, and the arrow GET / from the user ends on it](../../assets/studio/library-replaced.jpg)
+
+**Change the shape** and **Rectangle** then said "Shape: rectangle." and wrote
+`shape="rectangle"` in place of the asset, the size kept.
+
 ## Group and ungroup
 
 With two boxes or more selected, press **Ctrl G**, or **Cmd G** on a Mac, or press **Group**
@@ -367,6 +431,64 @@ said **No problems**:
 Cmd Shift G took it apart, selecting the two layers, and two Cmd Z gave back the golden file
 byte for byte. A group that a `move` of a scene moves as one block is not taken apart: change
 the move in the code first.
+
+## Hold boxes in a container
+
+A container is a box that holds other boxes, as a swimlane of a BPMN modeler or a frame of
+Excalidraw does: a move of it takes what it holds, and a box dropped in it joins it. A lane is
+a container inside another one. The document writes it as a group with its own place, size
+and title ([the language](../language/build-a-plan.md#hold-boxes-in-a-container)).
+
+*   **Draw one.** Choose **Frame**, **F**, and drag around the boxes it should hold. The
+    container is written before them, so it is drawn under them, titled Frame, and joins the
+    container it was drawn in. Its title stands 60 units above the highest box it holds: a
+    drag close around the boxes grows upward to leave room for it. **Enter** writes its title,
+    as for the words of a box.
+*   **Put a box in or take it out.** Drag a box and drop it inside a container: it joins the
+    innermost container under it, and leaves the one it was in. Dropped outside every
+    container, it leaves its own.
+*   **Add a lane.** Select a container: its pad offers **Add a lane**, and so do its menu of
+    the right button and the command palette. The lane takes the width and the height of the
+    container, under it, in the container that holds it, which grows; what stood below
+    moves down by the same height.
+*   **Make room.** Choose **Space**, **S**, and drag from where room is needed: across, and
+    what stands wholly to the right of the line moves right; down, and what stands below
+    moves down. A container the line crosses grows, and a bend of a connector beyond the line
+    moves. A drag back takes room away, a container never below 40 units. When what moves
+    passes the edge of the view, the view grows to hold it, with the margin it had.
+*   **Lock.** **Ctrl Shift L**, or **Cmd Shift L** on a Mac, or **Lock** in the menu of the
+    right button, writes `locked="true"` on what is selected and lets go of it. A click, a
+    drag over an area, Tab and the Eraser pass it by, to what is under it. The right button
+    on it offers only **Unlock**; on the empty canvas, **Unlock all**. The player ignores the
+    lock.
+*   **See the layers.** **Layers** in the top bar lists the parts of the view, the one drawn
+    on top first, each container followed by what it holds, one step in. A row selects its
+    part; its eye hides the part on the canvas while you work, which the file does not keep;
+    its lock writes the lock.
+
+On 2026-12-15, in Google Chrome, on a copy of fixture 127, a drag of Take the payment from the
+shop into the warehouse said "Moved Take the payment into The warehouse." and wrote
+`members="pick ship pay"` on the warehouse and `members="order"` on the shop. **Frame** and a
+drag around Take the order wrote
+`<appearance id="frame" members="order" shape="rectangle" at="330, 220" size="340, 190" text="Frame"/>`
+before it, and the shop then held `frame`. **Add a lane** on the warehouse said "Added a lane
+under The warehouse. The view is now 1920 by 1380.": the lane stood at 160, 800, the company
+grew to 1020 units high and the legend moved down to 1200. **Space** and a drag of 200 units
+to the right drew the band of the room:
+
+![The studio in the light theme: Space in use in the tools; a pale blue band between two dashed lines crosses the company from top to bottom, between Pick the items and Ship the parcel](../../assets/studio/structure-space.jpg)
+
+The release said "Made 200 units of room across: moved 1 thing and widened 4 containers. The
+view is now 2120 by 1380." Ship the parcel, selected, and Cmd Shift L said "Locked Ship the
+parcel: a click passes it by. The right button on it unlocks it."; a click on it then selected
+nothing, and the right button on it offered only Unlock:
+
+![The studio in the light theme: the company with its three lanes; the menu of the right button over Ship the parcel holds one item, Unlock, with Cmd Shift L](../../assets/studio/structure-locked.jpg)
+
+**Layers** listed the view, the lanes one step in and their boxes two, the legend and Ship
+the parcel locked; the eye of the legend hid it on the canvas and left the file as it was:
+
+![The studio in the light theme with the panel Layers open over the right of the canvas: the three connectors, The company, then Lane, The warehouse with Ship the parcel, Pick the items and Take the payment, The shop with Frame and Take the order, and Each lane is one team.; the locks of Ship the parcel and of the legend are pressed](../../assets/studio/structure-layers.jpg)
 
 ## Connect two boxes
 
@@ -427,6 +549,63 @@ rectangles of the set `shapes` in a document with no model wrote:
 The reveal that named `rectangle` names its entity now, by the same word, so the story is
 unchanged. A box whose name a thing of the model already has is refused, with "The model
 already has a thing named ... Give this box another name in the code to connect it."
+
+## Change the route of a connector
+
+Click a connector to select it: a round handle stands on each of its ends, a filled one on
+each of its bends, and a fainter, smaller one halfway along the line between each two of
+those, as Excalidraw shows the points of an arrow selected. Each handle answers the pointer
+in a circle of 24 pixels.
+
+| Drag or click | What it does | What the document gains |
+|---|---|---|
+| The handle between two points | Adds a bend where it is let go, snapped level with the point before or after it within 8 pixels | `via="x,y"` on the connector, the bends in order |
+| A bend | Moves it, snapped the same way | The bend's new `x,y` in `via` |
+| A bend, twice | Removes it | `via` without it; no `via` when none is left |
+| An end, onto another box | Joins the connector to that box; the relation of the model joins its thing | The relation's `from` or `to` |
+| An end, within 20 pixels of the middle of a side of a box | Fixes the end to that side, as a fixed point of draw.io. While an end is dragged, the box under it shows its four ports, which stand at those points | `from-side` or `to-side` |
+| An end, further inside a box | Frees the end: the route chooses the side | No `from-side` or `to-side` |
+
+The route redraws under the pointer during the drag, and stays drawn after the release while
+the edit is written. **Ctrl Z** undoes the drag in one step. An elbow that would cross
+another box of the view goes around it, without a bend
+([how a route goes around](../language/build-a-plan.md#bend-a-connector-fix-its-sides-and-route-it-around)).
+The inspector shows the same three keys under **Advanced**, where the keyboard reaches them.
+
+On 2026-12-14, a session in Google Chrome opened fixture 123, a firewall between a client and
+a server. The request, an elbow from the client to the server, went over the firewall by
+itself; selected, it showed its two ends and one handle in the middle:
+
+![The request selected: it leaves Client to the right, rises over the pale vermilion Firewall, runs along its top and drops into Server; a round handle on each end and a faint one in the middle of the top run; the dashed reply runs under Firewall](../../assets/studio/route-handles-light.jpg)
+
+The middle handle, dragged down under the firewall to 960, 860 and let go, wrote
+`<appearance relation="request" connector="elbow" via="960,860"/>`, and the status line said
+"Added a bend to request.". The elbow now leaves the bottom of the client, runs under the
+firewall through the bend, and enters the bottom of the server:
+
+![The request with one bend under Firewall: it leaves the bottom of Client, runs down and across under Firewall through a filled handle, and rises into the bottom of Server; faint handles halfway on each side of the bend](../../assets/studio/route-bend-light.jpg)
+
+A double click on the bend wrote the connector back without `via`. Then the start of the
+reply, dragged from the bottom of the server onto the middle of the right side of the
+monitor, showed the monitor's ports and the route from there while the pointer moved:
+
+![The start of the reply dragged onto Monitor: Monitor is outlined thickly with its four ports, and the dashed reply already runs from the middle of its right side down beside Firewall and under it into the bottom of Client](../../assets/studio/route-end-light.jpg)
+
+The release changed two lines, and said "Connected the start of reply to Monitor at the middle
+of its right side.":
+
+```xml
+<relation id="reply" from="monitor" to="client" label="reply"/>
+<appearance relation="reply" connector="elbow" line="dashed" from-side="right" to-side="bottom"/>
+```
+
+**Ctrl Z** put both back as they were. The end of a connector moves only onto a box:
+
+| What you tried | What is said |
+|---|---|
+| Drop an end on the empty canvas | "An end of a connector stays on a box. Drop it on a box to connect it there." |
+| Drop an end on the box at its other end | "A connector does not join a box to itself. Drop the end on another box." |
+| Select a connector of a Mermaid view | It shows no handles: its route comes from its file |
 
 ## Make from what is selected
 
@@ -497,14 +676,16 @@ the style of a selection. It offers the rows the things selected take, in this o
 
 | Row | Takes | Values |
 |---|---|---|
-| **Stroke** | Boxes, texts, connectors, lines, drawings, groups | The theme's own, then foreground, vermilion, bluish green, blue and orange; the button after them opens every color of the theme and a hexadecimal color. The stroke of a text colors its words. |
-| **Background** | Boxes, groups | The theme's own, then four pale fills; the button after them opens every pale fill, the canvas, and a hexadecimal color. |
+| **Stroke** | Boxes, texts, connectors, lines, drawings, groups | Five quick swatches, the theme's own, foreground, vermilion, bluish green and blue, then the color chosen, which opens the picker (see below). The stroke of a text colors its words. |
+| **Background** | Boxes, groups | The theme's own and four pale fills, then the color chosen, which opens the picker with every hue at its pale shade and the canvas. |
 | **Stroke width** | Boxes, connectors, lines, groups | Thin, the theme's own; bold; extra bold. |
 | **Stroke style** | Boxes, connectors, lines | Solid, dashed, dotted. |
+| **Edges** | Rectangles and diamonds | Sharp, round, the default: the corners of the shape. |
 | **Arrow type** | Connectors | Straight, curved, elbow. |
 | **Start**, **End** | Connectors, lines | None, arrow, triangle and circle in the row; the button after them opens all fourteen arrowheads, and shows the one chosen when the row does not have it. |
 | **Font size** | Boxes, texts | S 24, M 32, L 48 and XL 64 scene units. |
 | **Text align**, **Text position** | Boxes, texts | Left, center, right; top, middle, bottom. |
+| **Opacity** | Anything but a group | A slider from 0 to 100 by tens; the release of the thumb, or each arrow key, is one change. |
 | **Layers** | Anything | Send to back, send backward, bring forward, bring to front. |
 | **Align** | Two things or more | The six alignments, and with three or more the two distributions. |
 | **Actions** | Anything | Duplicate, delete, and group two things or more or ungroup a group. |
@@ -522,6 +703,43 @@ With Queue and Worker selected, the panel shows the rows of a box and the alignm
 things; the stroke differs, so no stroke is pressed:
 
 ![The studio in the light theme: the style panel over the left of the canvas, with Stroke, Background, Stroke width, Stroke style, Font size, Text align, Text position and Layers, for Queue and Worker, both outlined](../../assets/studio/style-panel-light.jpg)
+
+### Choose a color in the picker
+
+The swatch after the quick ones shows the color chosen, and opens the picker of Excalidraw:
+
+1.  **The colors the document uses**, when it writes colors of its own such as `#1f6feb`,
+    the most used first.
+2.  **Colors**, a grid of five a row: for a stroke the theme's own, foreground, muted and
+    accent, then gray, vermilion, orange, yellow, bluish green, sky blue, blue and reddish
+    purple. A letter takes a color of the grid, row by row: Q W E R T, A S D F G, Z X.
+3.  **Shades**, the five of the hue chosen, from the lightest to the strongest: `faint-`,
+    `pale-`, `soft-`, the hue, `deep-`. The keys 1 to 5 take them. A color that is not a hue,
+    such as the theme's own, says "This color has no shades."
+4.  **Hex code**, a color of its own, six digits and Enter; it does not change with the theme.
+
+The picker stays open while you try colors; Escape or a press outside closes it. Every color
+but the hex code is a word of the theme, so it changes with the light and the dark theme and
+keeps its contrast. A shade that is light for a line says so in its tooltip, "under 3:1 on the
+canvas", and one that is dark for words on a background, "under 4.5:1 with the text".
+
+On 2026-12-15, in a document of four shapes, the diamond Review? selected, the swatch of the
+stroke, then **S** and **5**, wrote `stroke="deep-orange"` on its line, and the picker showed
+the five shades of orange with the strongest pressed
+([the note](../../verification/2026-12-15-the-color-picker-of-the-style-panel.md)):
+
+![The studio in the light theme: the diamond Review? selected, the style panel at the left with the rows Edges and Opacity, and the picker open beside it with the grid of colors, orange pressed, the five shades of orange with the strongest pressed, and the field Hex code](../../assets/studio/color-picker-light.jpg)
+
+The same, in the dark theme, where each word is drawn from the dark tokens:
+
+![The studio in the dark theme: the same picker over a dark canvas, the shades of orange from dark to light, the strongest pressed](../../assets/studio/color-picker-dark.jpg)
+
+**Sharp** in **Edges** then wrote `edges="sharp"` on the diamond. The draft, at an opacity of
+40, is drawn faint and can still be selected; its slider says 40:
+
+![The studio in the light theme: Draft selected, drawn faint at 40, the slider of Opacity at 40, the diamond Review? with sharp corners and Plan with sharp corners](../../assets/studio/edges-and-opacity-light.jpg)
+
+### Style a connector
 
 The connector selected then, **Elbow** and **Many** from the arrowheads of the end wrote
 `<appearance relation="queue-to-worker" stroke="blue" connector="elbow" line="dashed" head="crowfoot-many" tail="circle"/>`.
@@ -566,15 +784,79 @@ trackpad, or turn the wheel with **Ctrl** held, to zoom under the pointer. Scrol
 selected, and **Shift 1** shows the whole scene again. The document does not change, and
 undo does not see it.
 
-In this run, ten small steps of a pinch over 4 Transport zoomed to 272%, and Transport
-stayed under the pointer, within a pixel. The corner of the canvas said the zoom:
+The corner at the lower left of the canvas holds the same actions as buttons, as in
+Excalidraw: **Zoom out**, the zoom itself, which a click turns back to the whole scene,
+**Zoom in**, then **Undo** and **Redo**. A button that cannot act is greyed: Zoom in at
+1600%, Zoom out at 25%, Undo before the first change and Redo when no undo came before it.
 
-![The canvas zoomed in on 5 Session, 4 Transport and 3 Network, with large letters; in the lower right corner a readout says 272% Shift 1 shows the whole scene](../../assets/studio/zoom-light.jpg)
+While the view is zoomed or moved, a minimap stands at the lower right of the canvas, as in
+draw.io and the BPMN modelers. It draws the whole scene small, its boxes and connectors in
+light lines, and frames the part in sight. A press on the minimap brings the view to that
+place, and a drag moves the view with the pointer. At the whole scene the minimap goes
+away, since the canvas shows everything already.
 
-Then Space and a drag of 200 by 100 pixels moved the view 178 units across, with Network
-selected Shift 2 said "Zoom 400%, on what is selected.", minus said "Zoom 200%." and Shift 1
-said "Zoom 100%, the whole scene." and took the readout away. The file was the golden one
-throughout.
+In this run, at 1440 by 900 pixels, in the OSI Model, two clicks on **Zoom in** said "Zoom
+400%." and showed 480 by 270 units around Transport. The corner said 400%, Undo and Redo
+were greyed, and the minimap framed Transport in the stack of layers:
+
+![The canvas zoomed in on 4 Transport, with 5 Session above and 3 Network below; at the lower left the corner holds minus, 400% and plus, then Undo and Redo; at the lower right the minimap draws the seven layers small, with a blue frame around Transport](../../assets/studio/zoom-light.jpg)
+
+A press near the lower right of the minimap moved the view to 1302, 736, the same 480 by 270
+units, and **Shift 1** said "Zoom 100%, the whole scene." and took the minimap away. The file
+was the golden one throughout.
+
+## Find on the canvas
+
+Press **Ctrl F**, or **Cmd F** on a Mac, with the focus anywhere but the code: **Find on the
+canvas** opens over the top right of the canvas, as in draw.io. Type words. It finds the
+boxes and connectors of the scene on screen whose words or identifier hold them, with no
+regard to capitals or accents, in reading order: the row above first, then left to right. It
+says which thing of how many is shown, lists the first eight with the words found marked,
+and leaves out what the moment does not show yet. **Enter** goes to the next thing and
+**Shift Enter** to the one before, a click on a thing of the list goes to it, and going to a
+thing selects it and brings it into sight. **Escape** closes Find and gives the focus back to
+the canvas. Ctrl F inside the code stays the search of the code.
+
+In this run, zoomed in on the lower right of the OSI Model, Ctrl F and "trans" said "1 found"
+and listed 4 Transport, with Trans marked. Enter selected Transport, said "1 of 1: 4
+Transport." and brought the view back to it:
+
+![Find on the canvas over the top right of the canvas: the words trans typed, 1 of 1 under them, and 4 Transport listed with Trans underlined; on the canvas 4 Transport is selected with its handles, at 400%](../../assets/studio/find-light.jpg)
+
+When nothing holds the words, Find says "Nothing on this scene holds these words." and
+Enter does nothing.
+
+## Run a command from the palette
+
+Press **Ctrl K**, or **Cmd K** on a Mac, or click **Search** in the top bar: the command
+palette opens over the canvas, as in VS Code, Figma and Excalidraw. Type words: it finds the
+commands of the studio by the start of their words or by other words they go by, the best
+first, then the ones used lately. Each command shows its group and its keys, so the palette
+also teaches the keys. **Enter** or a click runs the command and closes the palette; Escape
+closes it with nothing run.
+
+The palette holds every command of the studio: undo and redo, save, copy, cut, paste,
+duplicate, delete, select all, group and ungroup, the four layers, each tool, the zoom, Find,
+the panels, the theme, each scene of the story, Play, all documents and the keys. A command
+that cannot apply now is hidden, and when its whole name is typed it shows greyed, with why.
+
+In this run, with Transport selected at 400%, Ctrl K and "zoom" listed four commands, each in
+the group View with its key:
+
+![The command palette over the canvas, the words zoom typed, 4 commands, and Zoom in with plus, Zoom out with minus, Zoom to the whole scene with Shift 1 and Zoom to what is selected with Shift 2, each in the group View](../../assets/studio/palette-light.jpg)
+
+"zoom to the whole" and Enter closed the palette and said "Zoom 100%, the whole scene.".
+Ctrl K, "find" and Enter opened Find with the focus in its field. With nothing selected,
+"group" showed Group greyed, saying "Select two things or more to group them.".
+
+## See every key
+
+Press **?** with the focus on the canvas, or choose **Keys** in the main menu or in the
+palette: a dialog lists every key of the studio in four groups, Tools, Edit, Arrange and
+View, each with what it does. The keys show as the computer writes them: Ctrl on Windows and
+Linux, the command sign on a Mac.
+
+![The dialog Keys over the studio in three columns: Tools from Hand H to Back to Selection Escape, Edit from Undo to Move along one axis, Arrange from Group to Space evenly down, and View from Zoom in to Go to the next region](../../assets/studio/keys-light.jpg)
 
 ## Type the words of a box
 
@@ -628,8 +910,9 @@ word at 20, 40 of the box, anchored at its start.
 
 ## Undo a move
 
-A drag is one step of undo, whatever its length: **Ctrl Z**, or **Cmd Z** on a Mac, puts
-every box it moved back, in the code and in the file. In this run, Ctrl Z after the drag of
+A drag is one step of undo, whatever its length: **Ctrl Z**, or **Cmd Z** on a Mac, or
+**Undo** in the corner at the lower left of the canvas, puts every box it moved back, in the
+code and in the file. In this run, Ctrl Z after the drag of
 Transport gave back `at: [760, 490]`, and the file held it when read 1.4 seconds later.
 
 ## When a move is refused
@@ -639,7 +922,7 @@ nothing moves, and the status line read by screen readers says why:
 
 | What you tried | What is said | What to do |
 |---|---|---|
-| Drag a connector | "A connector follows the boxes it joins. Move one of them." | Move a box it joins |
+| Drag a connector | "A connector follows the boxes it joins. Move one of them." | Move a box it joins, or select the connector and drag a handle of its route |
 | Drag a part of a view drawn from a Mermaid file | "A view of kind mermaid places its parts from its source. Change the source to move them." | Edit the `.mmd` file; its layout places the parts |
 | Drag a box at a moment while a `move` of it goes on | "It is moving at this moment. Choose the moment after its move to change where it goes." | Choose the moment after that move in **In this scene**, or the end of the scene |
 | Drag a box that a `move` places with other things, or through its group | "A move of this scene takes it with other things. Change the `to` of that move in the code." | Change that `to` in the code, or split the move |
@@ -668,9 +951,13 @@ compiler's reason, and the code is unchanged.
 *   **Whole scene units.** A move is rounded to whole units of the scene, a turn to whole
     degrees.
 *   **A turned box is resized in the code.** Its square handles come back at 0 degrees.
-*   **A connector takes its route from its boxes.** An elbow leaves and reaches the sides
-    that face each other, and turns halfway between them; its bends are not dragged by
-    hand.
+*   **A connector turns once between two of its points.** An elbow joins each two of its
+    ends and bends with one turn, so a bend sets where the line turns; a segment of an
+    elbow is not dragged alone, as in Excalidraw, but by the handle beside it, which adds a
+    bend.
+*   **An end moved joins the relation.** The relation of the model takes the box an end is
+    dropped on, in every view that draws it; a view that does not show that box no longer
+    draws the connector.
 *   **A selection by area takes what is wholly inside.** A box the rectangle only crosses
     stays out, as in draw.io.
 *   **A link of a Mermaid view has the style of its file.** `line`, `head` and `tail` style
@@ -690,8 +977,20 @@ compiler's reason, and the code is unchanged.
 *   **A connected copy goes the way of its port.** The pad's and the menu's **Add a
     connected box** put it to the right; the ports choose the other sides. The copy is a new
     thing with the title of its box; rename it in the inspector or the code.
-*   **The pad changes a box into a rectangle, a diamond or an ellipse.** A text, a line and a
-    drawing keep their shape; a drawing is replaced from the asset drawer.
+*   **The pad changes a box or a drawing into a rectangle, a diamond or an ellipse.** A text
+    and a line keep their shape; a box takes a drawing with **Replace with an asset…**.
+*   **The library is your browser's.** Another browser, or a private window, has its own; an
+    entry keeps no connector between its boxes, and is not renamed or exported to a file.
+*   **A press places in the free middle of the view.** When the view has no room for what is
+    placed, it goes in the middle, over what is there; drag it where it goes, or make room
+    with **Space** first.
+*   **A container holds what its document lists.** A member dragged out of its frame by a
+    move of the scene, or by a change in the code, stays a member; the drop of the studio is
+    what changes membership. A container is not resized to its members.
+*   **The eye of Layers is for this session.** What it hides is shown again when the studio
+    is opened again, and the player always shows it.
+*   **Space moves what has a place written.** What automatic layout placed stays where the
+    layout puts it.
 *   **A text grows, it does not wrap.** Its words stay on one line; a text never shrinks
     when words are taken away.
 
@@ -733,7 +1032,23 @@ the menu of the right button opened 3.7 milliseconds after the press (median of 
 ([making from what is selected](../../verification/2026-12-14-making-from-what-is-selected.md)).
 A third used every tool of the toolbar, the lock, Alt and Shift on a drag; a line drawn by
 hand reached the canvas 21.6 milliseconds after the release (median of 10)
-([the tools of drawing](../../verification/2026-12-14-the-tools-of-drawing.md)).
+([the tools of drawing](../../verification/2026-12-14-the-tools-of-drawing.md)). A fourth
+added, moved and removed a bend, fixed and moved an end, and undid it; the code showed a bend
+moved 13.4 milliseconds after the release (median of 10), and no frame between the release
+and the edit drew the route back where it was
+([the route of a connector](../../verification/2026-12-14-the-route-of-a-connector.md)).
+A fifth used the corner, the minimap, Find, the palette and the keys; the palette was drawn
+12.4 milliseconds after Ctrl K (median of 20) and Find 2.9 milliseconds after Ctrl F (median
+of 20) ([finding the way](../../verification/2026-12-14-finding-the-way.md)).
+On 2026-12-15, a sixth drew a frame, moved a box from one lane to another, added a lane, made
+room with Space, locked a box and hid the legend; the panel Layers was drawn 5.4 milliseconds
+after its button (median of 10), and a frame reached the canvas 18.5 milliseconds after the
+release of its drag (median of 5)
+([structure on the canvas](../../verification/2026-12-15-structure-on-the-canvas.md)).
+A seventh kept two boxes in the library, placed them in another document by a press and by a
+drop, removed the entry, and replaced a connected box by a drawing and back; an entry reached
+the canvas 12.5 milliseconds after its press (median of 5)
+([a library and a replaced shape](../../verification/2026-12-15-a-library-and-a-replaced-shape.md)).
 
 ## Related pages
 
@@ -748,6 +1063,11 @@ hand reached the canvas 21.6 milliseconds after the release (median of 10)
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Keep boxes in your library" and "Replace a box by a drawing": Add to library, Your library in the asset drawer, and Replace with an asset… ([the note](../../verification/2026-12-15-a-library-and-a-replaced-shape.md)). |
+| 2026-12-15 | "Hold boxes in a container": the tools Frame and Space, a box dropped in or out of a container, Add a lane, the lock and the panel Layers ([the note](../../verification/2026-12-15-structure-on-the-canvas.md)). |
+| 2026-12-15 | "Choose a color in the picker", and the rows Edges and Opacity of the style panel ([the note](../../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |
+| 2026-12-14 | "Zoom and pan" gains the corner of the zoom and the history and the minimap, in place of the readout of the zoom; "Find on the canvas", "Run a command from the palette" and "See every key"; Keys in the main menu ([the note](../../verification/2026-12-14-finding-the-way.md)). |
+| 2026-12-14 | "Change the route of a connector": the handles of its ends and bends, a bend added, moved and removed, an end fixed to a side or moved to another box; an elbow goes around the boxes in its way ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |
 | 2026-12-14 | "Draw with the tools": Hand, Diamond, Ellipse, Line, Draw and the Eraser, the lock, Excalidraw's keys, Shift for a square and a level line, Alt to copy and Shift to keep one axis on a drag ([the note](../../verification/2026-12-14-the-tools-of-drawing.md)). |
 | 2026-12-14 | "Make from what is selected": a click on a port adds a connected copy, the pad of the box selected, the menu of the right button, and Ctrl A ([the note](../../verification/2026-12-14-making-from-what-is-selected.md)). |
 | 2026-12-14 | "Style what is selected", from the style panel, in place of "Style a connector" from the inspector, with arrow types, fourteen arrowheads and the keys of the layers; "Use the main menu"; the inspector opens folded ([the note](../../verification/2026-12-14-the-style-panel-and-the-main-menu.md)). |

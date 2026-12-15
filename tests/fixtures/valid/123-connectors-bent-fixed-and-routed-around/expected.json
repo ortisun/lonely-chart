@@ -1,0 +1,4 @@
+{
+  "summary": "A connector takes bends in `via`, each `x,y` it passes through, and the sides it leaves and enters in `from-side` and `to-side`; an elbow that would cross another box of its view goes around it.",
+  "diagnostics": []
+}

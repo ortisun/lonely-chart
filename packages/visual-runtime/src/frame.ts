@@ -23,6 +23,7 @@ import {
 import type { Mark } from "./marks.ts";
 import { documentPaint, type Paint } from "./paint.ts";
 import { type PlanIndex, type Point, type Rect, appearanceAt, appearanceSize, keyOf, number, point, text } from "./plan.ts";
+import { type Box, type Side, crosses, isSide, outline, routeAround, shortened, sideMiddle, throughBends } from "./route.ts";
 import {
   type Position,
   type StateOptions,
@@ -142,11 +143,28 @@ export interface NodeFrame {
   readonly height: number;
   /** For a line or a connector, the points it passes through, in scene units. */
   readonly points: readonly Point[];
+  /**
+   * For a connector whose appearance writes `via`, its bends in scene units, each also a point
+   * of {@link NodeFrame.points}, so that an editor draws a handle on each.
+   */
+  readonly bends?: readonly Point[];
   /** Degrees, clockwise. */
   readonly rotate: number;
   readonly labels: readonly Label[];
   /** From 0 to 1: how far it is revealed and faded. A node at 0 is not drawn. */
   readonly opacity: number;
+  /**
+   * From 0 to 1: the `opacity` its canvas writes, in percent there, which the renderer
+   * multiplies with {@link NodeFrame.opacity}. Kept apart, so a thing drawn at 0 is still on
+   * the canvas and can be selected, as in Excalidraw. Absent at 100.
+   */
+  readonly alpha?: number;
+  /**
+   * The corners of a rectangle or a diamond of a canvas: a diamond of a canvas is `round`
+   * unless it writes `edges: sharp`, and a rectangle is round when this is absent. Absent for
+   * a box of a Mermaid file, which keeps its own corners, a diamond's sharp.
+   */
+  readonly edges?: "sharp" | "round";
   /**
    * From 0 to 1: how far a spotlight that does not name it dims it. The renderer takes
    * `SPOTLIGHT_DIM` of the shape's opacity at 1, and draws the label in the muted color of
@@ -597,6 +615,7 @@ function between(from: NodeFrame, to: NodeFrame, p: number): NodeFrame {
       ? { lifeline: lerp(from.lifeline ?? 0, to.lifeline ?? 0, p) }
       : {}),
     opacity: lerp(from.opacity, to.opacity, p),
+    ...(from.alpha !== undefined || to.alpha !== undefined ? { alpha: lerp(from.alpha ?? 1, to.alpha ?? 1, p) } : {}),
     dimmed: lerp(from.dimmed, to.dimmed, p),
     focus: p < 0.5 ? from.focus : to.focus,
     labels,
@@ -668,9 +687,14 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
     if (!relation || !from || !to) continue;
     const runs = text(appearance.properties["connector"]);
     const elbow = runs === "elbow" || runs === "curved";
+    const via = bendsOf(appearance.properties["via"]);
+    const fromSide = sideOf(appearance.properties["from-side"]);
+    const toSide = sideOf(appearance.properties["to-side"]);
+    const shaped = via !== null || fromSide !== null || toSide !== null;
     const still = (end: string) => state.moved[`${view.id}|${end}`] === undefined;
-    const route = appearance.route && still(relation.from) && still(relation.to) ? appearance.route : undefined;
-    const routed = route ? route.map(([x, y]) => [x, y] as Point) : connect(from, to, elbow);
+    const route = !shaped && appearance.route && still(relation.from) && still(relation.to) ? appearance.route : undefined;
+    const around = elbow ? [...shapes.values()].filter((node) => node.key !== relation.from && node.key !== relation.to && obstructs(node)) : [];
+    const routed = route ? route.map(([x, y]) => [x, y] as Point) : connect(from, to, elbow, { via, fromSide, toSide, around });
     nodes.set(key, {
       key,
       shape: "connector",
@@ -679,6 +703,7 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
       width: 0,
       height: 0,
       points: runs === "curved" ? curved(routed) : routed,
+      ...(via ? { bends: via } : {}),
       rotate: 0,
       labels: relation.label ? [{ text: relation.label, opacity: 1 }] : [],
       opacity: presence(state, key),
@@ -688,6 +713,7 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
       stroke: text(appearance.properties["stroke"]) ?? null,
       strokeWidth: number(appearance.properties["stroke-width"]) ?? null,
       ...ends(appearance),
+      ...alphaOf(appearance),
     });
   }
   return nodes;
@@ -804,6 +830,30 @@ function aligned(appearance: Appearance): Pick<NodeFrame, "textAlign" | "vertica
     ...(across === "left" || across === "center" || across === "right" ? { textAlign: across } : {}),
     ...(down === "top" || down === "middle" || down === "bottom" ? { verticalAlign: down } : {}),
   };
+}
+
+/**
+ * The `opacity` a canvas writes, from 0 to 100 percent, as the fraction the renderer draws
+ * with; nothing when it is absent, 100 or not a number.
+ *
+ * @example
+ * alphaOf({ properties: { opacity: 40 } } as Appearance); // { alpha: 0.4 }
+ */
+function alphaOf(appearance: Appearance): Pick<NodeFrame, "alpha"> {
+  const percent = number(appearance.properties["opacity"]);
+  if (percent === undefined || percent === null || !Number.isFinite(percent) || percent >= 100) return {};
+  return { alpha: Math.max(0, percent) / 100 };
+}
+
+/**
+ * The corners of a rectangle or a diamond of a canvas, as Excalidraw draws them: a diamond is
+ * round unless it writes `edges: sharp`, and a rectangle, round already, says only that it is
+ * sharp. Nothing for another shape.
+ */
+function edgesOf(shape: string | null | undefined, edges: string | null | undefined): Pick<NodeFrame, "edges"> {
+  if (shape === "diamond") return { edges: edges === "sharp" ? "sharp" : "round" };
+  if ((shape === undefined || shape === null || shape === "rectangle") && edges === "sharp") return { edges: "sharp" };
+  return {};
 }
 
 /** The `line` and `font-size` a canvas writes on a box, each only when written and usable. */
@@ -944,6 +994,8 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     stroke: text(properties["stroke"]) ?? null,
     strokeWidth: number(properties["stroke-width"]) ?? null,
     ...(shape === "line" ? ends(appearance) : { ...aligned(appearance), ...boxStyle(appearance) }),
+    ...alphaOf(appearance),
+    ...edgesOf(asset ? "asset" : shape, text(properties["edges"])),
     ...(asset ? { asset: asset.id, drawing: asset.drawing, ...(asset.mark ? { productMark: asset.mark } : {}), ...(asset.badge ? { badge: asset.badge } : {}) } : {}),
   };
 }
@@ -980,6 +1032,10 @@ function boundsOfPoints(points: readonly Point[]): { x: number; y: number; width
  * the groups it holds, where they are in this frame. A group without a shape draws nothing. The
  * frame is never drawn while every member is hidden, as a connector is not drawn while an end
  * is hidden.
+ *
+ * A container, a group with its own `at` and `size` (design 11, decision 1), always draws its
+ * frame, where it is written or where a move took it, whatever its members do, shows its
+ * `text` as its title at its top left, and is drawn as soon as it is revealed, empty or not.
  */
 function frameNode(
   index: PlanIndex,
@@ -989,7 +1045,37 @@ function frameNode(
   appearance: Appearance,
   shapes: ReadonlyMap<string, NodeFrame>,
 ): NodeFrame | undefined {
-  if (text(appearance.properties["shape"]) === undefined) return undefined;
+  const properties = appearance.properties;
+  const own = appearanceAt(appearance);
+  const ownSize = appearanceSize(appearance);
+  // The keys in the order the frame of a group always had, which the golden snapshots keep.
+  const style = {
+    dimmed: dimming(state, key),
+    focus: focused(state, key),
+    fill: text(properties["fill"]) ?? null,
+    stroke: text(properties["stroke"]) ?? null,
+    strokeWidth: number(properties["stroke-width"]) ?? null,
+  };
+  if (own && ownSize) {
+    const [x, y] = state.moved[`${view}|${key}`] ?? own;
+    const title = text(properties["text"]);
+    return {
+      key,
+      shape: "frame",
+      x,
+      y,
+      width: ownSize[0],
+      height: ownSize[1],
+      points: [],
+      rotate: 0,
+      labels: title ? [{ text: title, opacity: 1 }] : [],
+      opacity: presence(state, key),
+      textAlign: "left",
+      verticalAlign: "top",
+      ...style,
+    };
+  }
+  if (text(properties["shape"]) === undefined) return undefined;
   const members = leaves(index, view, key);
   let left = Infinity;
   let top = Infinity;
@@ -1006,7 +1092,6 @@ function frameNode(
     shown = Math.max(shown, state.shown[member] ?? 0);
   }
   if (!Number.isFinite(left)) return undefined;
-  const properties = appearance.properties;
   return {
     key,
     shape: "frame",
@@ -1018,11 +1103,7 @@ function frameNode(
     rotate: 0,
     labels: [],
     opacity: Math.min(presence(state, key), shown),
-    dimmed: dimming(state, key),
-    focus: focused(state, key),
-    fill: text(properties["fill"]) ?? null,
-    stroke: text(properties["stroke"]) ?? null,
-    strokeWidth: number(properties["stroke-width"]) ?? null,
+    ...style,
   };
 }
 
@@ -1093,12 +1174,7 @@ function labelsOf(index: PlanIndex, state: WorldState, appearance: Appearance): 
   return label ? [{ text: label, opacity: 1 }] : [];
 }
 
-/**
- * How far the end of a connector stops short of the outline of the box it points at, in scene
- * units, so that its arrowhead stands clear of the box's stroke, as Excalidraw leaves a gap
- * between a bound arrow and its shape. Its start touches the outline it leaves.
- */
-export const CONNECTOR_END_GAP = 6;
+export { CONNECTOR_END_GAP } from "./route.ts";
 
 /**
  * How much two boxes side by side must share of their height, or two boxes one above the
@@ -1107,6 +1183,18 @@ export const CONNECTOR_END_GAP = 6;
  */
 export const ELBOW_STRAIGHT_OVERLAP = 24;
 
+/** What shapes a connector beyond its two boxes: its bends, its fixed sides, and the boxes an elbow goes around. */
+export interface ConnectOptions {
+  /** The bends it passes through, in scene units, or null for none. */
+  readonly via?: readonly Point[] | null;
+  /** The side of `from` it leaves, or null for the one its route chooses. */
+  readonly fromSide?: Side | null;
+  /** The side of `to` it enters, or null for the one its route chooses. */
+  readonly toSide?: Side | null;
+  /** The other boxes of its view, which an elbow goes around rather than through, and which an elbow through bends leaves and enters by sides that keep it out of them. */
+  readonly around?: readonly Box[];
+}
+
 /**
  * The points of a connector between two boxes. A straight one runs between the outlines of
  * the two shapes along the line between their centers: the outline of an ellipse or a diamond,
@@ -1114,16 +1202,40 @@ export const ELBOW_STRAIGHT_OVERLAP = 24;
  * elbow arrow: it leaves the middle of the side that faces the other box and enters the middle
  * of the facing side, in one straight segment when the boxes share enough of their height or
  * width, otherwise in three, turning halfway between them; boxes that overlap on both axes are
- * joined by one turn. The end stops {@link CONNECTOR_END_GAP} short of the outline.
+ * joined by one turn. An elbow that this way would cross one of the boxes `around` goes
+ * around them instead ({@link routeAround}). With bends, the connector passes through each
+ * ({@link throughBends}); with a fixed side, it leaves or enters the middle of that side, an
+ * elbow on the way of least length and turns. The end stops {@link CONNECTOR_END_GAP} short of
+ * the outline.
  *
  * @example
- * connect({ x: 0, y: 0, width: 100, height: 60, ... }, { x: 300, y: 200, width: 100, height: 60, ... }, true);
+ * connect({ x: 0, y: 0, width: 100, height: 60 }, { x: 300, y: 200, width: 100, height: 60 }, true);
  * // [[100, 30], [200, 30], [200, 230], [294, 230]]
  */
-export function connect(from: NodeFrame, to: NodeFrame, elbow: boolean): Point[] {
+export function connect(from: Box, to: Box, elbow: boolean, options: ConnectOptions = {}): Point[] {
+  const { via = null, fromSide = null, toSide = null, around = [] } = options;
+  if (via && via.length > 0) return shortened(throughBends(from, to, via, elbow, fromSide, toSide, around));
   const a: Point = [from.x + from.width / 2, from.y + from.height / 2];
   const b: Point = [to.x + to.width / 2, to.y + to.height / 2];
-  if (!elbow) return shortened([outline(from, b), outline(to, a)]);
+  if (!elbow) {
+    const start = fromSide ? sideMiddle(from, fromSide) : null;
+    const end = toSide ? sideMiddle(to, toSide) : null;
+    return shortened([start ?? outline(from, end ?? b), end ?? outline(to, start ?? a)]);
+  }
+  if (fromSide || toSide) {
+    const routed = routeAround(from, to, around, fromSide ? [fromSide] : undefined, toSide ? [toSide] : undefined);
+    if (routed) return shortened(routed);
+  }
+  const plain = elbowBetween(from, to, a, b);
+  if (around.length > 0 && crosses(plain, around)) {
+    const routed = routeAround(from, to, around);
+    if (routed) return shortened(routed);
+  }
+  return shortened(plain);
+}
+
+/** The elbow of {@link connect} between two boxes, before its end is shortened. */
+function elbowBetween(from: Box, to: Box, a: Point, b: Point): Point[] {
   const one = sides(from);
   const other = sides(to);
   const across = Math.max(other.left - one.right, one.left - other.right);
@@ -1136,10 +1248,10 @@ export function connect(from: NodeFrame, to: NodeFrame, elbow: boolean): Point[]
     const bottom = Math.min(one.bottom, other.bottom);
     if (bottom - top >= ELBOW_STRAIGHT_OVERLAP) {
       const y = (top + bottom) / 2;
-      return shortened([[startX, y], [endX, y]]);
+      return ([[startX, y], [endX, y]]);
     }
     const middle = (startX + endX) / 2;
-    return shortened([[startX, a[1]], [middle, a[1]], [middle, b[1]], [endX, b[1]]]);
+    return ([[startX, a[1]], [middle, a[1]], [middle, b[1]], [endX, b[1]]]);
   }
   if (down > 0) {
     const downward = other.top >= one.bottom;
@@ -1149,13 +1261,13 @@ export function connect(from: NodeFrame, to: NodeFrame, elbow: boolean): Point[]
     const right = Math.min(one.right, other.right);
     if (right - left >= ELBOW_STRAIGHT_OVERLAP) {
       const x = (left + right) / 2;
-      return shortened([[x, startY], [x, endY]]);
+      return ([[x, startY], [x, endY]]);
     }
     const middle = (startY + endY) / 2;
-    return shortened([[a[0], startY], [a[0], middle], [b[0], middle], [b[0], endY]]);
+    return ([[a[0], startY], [a[0], middle], [b[0], middle], [b[0], endY]]);
   }
   const corner: Point = [b[0], a[1]];
-  return shortened([outline(from, corner), corner, outline(to, corner)]);
+  return ([outline(from, corner), corner, outline(to, corner)]);
 }
 
 /** How many straight pieces draw a curve of {@link curved}: enough to look smooth at any zoom of a view. */
@@ -1193,39 +1305,30 @@ export function curved(points: readonly Point[]): Point[] {
 }
 
 /** The four sides of a box, in scene units. */
-function sides(box: NodeFrame): { left: number; right: number; top: number; bottom: number } {
+function sides(box: Box): { left: number; right: number; top: number; bottom: number } {
   return { left: box.x, right: box.x + box.width, top: box.y, bottom: box.y + box.height };
 }
 
-/**
- * The points with the last one moved {@link CONNECTOR_END_GAP} back along the last segment,
- * when that segment is long enough to keep a length of its own.
- */
-function shortened(points: Point[]): Point[] {
-  const end = points.at(-1);
-  const before = points.at(-2);
-  if (!end || !before) return points;
-  const length = Math.hypot(end[0] - before[0], end[1] - before[1]);
-  if (length <= 2 * CONNECTOR_END_GAP) return points;
-  const k = (length - CONNECTOR_END_GAP) / length;
-  return [...points.slice(0, -1), [before[0] + (end[0] - before[0]) * k, before[1] + (end[1] - before[1]) * k]];
+
+/** The bends a connector's `via` writes, in scene units, or null when it writes none or a point of no two numbers. */
+function bendsOf(value: PropertyValue | undefined): Point[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  const bends: Point[] = [];
+  for (const each of value) {
+    const one = point(each);
+    if (!one) return null;
+    bends.push([one[0], one[1]]);
+  }
+  return bends;
 }
 
-/**
- * Where the segment from the center of a node toward a point crosses its outline: the ellipse
- * of an ellipse, the four edges of a diamond, otherwise the rectangle of the box.
- */
-function outline(box: NodeFrame, toward: Point): Point {
-  const cx = box.x + box.width / 2;
-  const cy = box.y + box.height / 2;
-  const dx = toward[0] - cx;
-  const dy = toward[1] - cy;
-  if (dx === 0 && dy === 0) return [cx, cy];
-  const rx = box.width / 2;
-  const ry = box.height / 2;
-  let scale: number;
-  if (box.shape === "ellipse" && rx > 0 && ry > 0) scale = 1 / Math.hypot(dx / rx, dy / ry);
-  else if (box.shape === "diamond" && rx > 0 && ry > 0) scale = 1 / (Math.abs(dx) / rx + Math.abs(dy) / ry);
-  else scale = Math.min(dx === 0 ? Infinity : rx / Math.abs(dx), dy === 0 ? Infinity : ry / Math.abs(dy));
-  return [cx + dx * Math.min(scale, 1), cy + dy * Math.min(scale, 1)];
+/** The side a connector's `from-side` or `to-side` names, or null. */
+function sideOf(value: PropertyValue | undefined): Side | null {
+  const word = text(value);
+  return isSide(word) ? word : null;
+}
+
+/** Whether an elbow goes around a node of its view: a box, and not a line, a connector or the frame of a group. */
+function obstructs(node: NodeFrame): boolean {
+  return node.shape !== "line" && node.shape !== "connector" && node.shape !== "frame" && node.width > 0 && node.height > 0;
 }

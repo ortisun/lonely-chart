@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, DASH, DOTS, HANDLES, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, portArrow, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, cylinderPath, fitted, labelSize, textWidth, themeFromTokens, wordsAt, wrappedLabel } from "../src/index.ts";
+import { CURSOR_GAP, DASH, DOTS, HANDLES, INSERT_HANDLE_OPACITY, ROUTE_HANDLE_PIXELS, routeHandles, roundDiamond, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, portArrow, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, cylinderPath, fitted, labelSize, textWidth, themeFromTokens, wordsAt, wrappedLabel } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -237,6 +237,32 @@ describe("the SVG renderer", () => {
     expect(element.querySelectorAll("[data-handles] rect")).toHaveLength(0);
   });
 
+  test("draws the handles of the route of a connector: its ends, its bends, and one halfway between each two that adds a bend", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.setViewport(960, 540);
+    const wire: NodeFrame = { ...box("w", 0), shape: "connector", x: 0, y: 0, width: 0, height: 0, points: [[100, 300], [500, 300], [500, 700], [900, 700]], bends: [[500, 300]] };
+    expect(routeHandles(wire)).toEqual({ ends: [[100, 300], [900, 700]], bends: [[500, 300]], inserts: [[300, 300], [500, 700]] });
+    // Without bends, one handle in the middle of the line drawn.
+    expect(routeHandles({ points: [[0, 0], [100, 0], [100, 100]] }).inserts).toEqual([[100, 0]]);
+    renderer.setSelection(["w"]);
+    renderer.setHandles("w", { route: true });
+    renderer.render(frame([box("a", 100), wire]));
+    const dots = (mark: string) => [...element.querySelectorAll<SVGCircleElement>(`[data-handles] circle[data-${mark}]`)].filter((_, at) => at % 2 === 1);
+    expect(dots("end").map((each) => [each.dataset["end"], each.getAttribute("cx"), each.getAttribute("cy")])).toEqual([["from", "100", "300"], ["to", "900", "700"]]);
+    expect(dots("bend").map((each) => [each.dataset["bend"], each.getAttribute("cx"), each.getAttribute("fill")])).toEqual([["0", "500", theme.selection]]);
+    expect(dots("insert").map((each) => [each.dataset["insert"], each.getAttribute("cx"), each.getAttribute("cy"), each.getAttribute("opacity")])).toEqual([["0", "300", "300", String(INSERT_HANDLE_OPACITY)], ["1", "500", "700", String(INSERT_HANDLE_OPACITY)]]);
+    // A dot of 10 pixels is 20 units across; its target, 24 pixels, 48.
+    expect(dots("end")[0]?.getAttribute("r")).toBe(String(ROUTE_HANDLE_PIXELS));
+    expect(element.querySelector("[data-handles] circle[data-end]")?.getAttribute("r")).toBe("24");
+    expect(dots("end")[0]?.getAttribute("fill")).toBe(theme.canvas);
+    expect(element.querySelector("[data-handles] circle[data-end] title")?.textContent).toBe("Start");
+    // Without the route asked for, a connector shows none.
+    renderer.setHandles("w", { resize: true, rotate: true });
+    renderer.render(frame([box("a", 100), wire]));
+    expect(element.querySelectorAll("[data-handles] circle")).toHaveLength(0);
+  });
+
   test("draws a ghost faint and marked, and gives a drawing of lines a target over its whole box", () => {
     const element = svg();
     const renderer = createRenderer(element, theme);
@@ -292,6 +318,28 @@ describe("the SVG renderer", () => {
     expect(look("bare")[0]).not.toBe("");
     expect(look("line")).toEqual(["", "", ""]);
     expect(look("two-way")).toEqual(["", "url(#lc-arrow)", "url(#lc-arrow)"]);
+  });
+
+  test("draws a sharp box with square corners, a diamond of a canvas round, and multiplies the opacity a canvas writes", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.render(
+      frame([
+        { ...box("round", 0, []), x: 0, y: 0, width: 400, height: 200 },
+        { ...box("sharp", 0, []), x: 0, y: 300, width: 400, height: 200, edges: "sharp" },
+        { ...box("decision", 0, []), shape: "diamond", x: 600, y: 0, width: 400, height: 280, edges: "round", alpha: 0.4 },
+        { ...box("mermaid", 0, []), shape: "diamond", x: 600, y: 400, width: 400, height: 280 },
+      ]),
+    );
+    const at = (key: string) => element.querySelector(`[data-key="${key}"]`);
+    expect(at("round")?.querySelector("rect")?.getAttribute("rx")).toBe(String(theme.radius));
+    expect(at("sharp")?.querySelector("rect")?.hasAttribute("rx")).toBe(false);
+    expect(at("decision")?.querySelector("path")?.getAttribute("d")).toBe(roundDiamond(400, 280, theme.radius));
+    expect(at("decision")?.querySelector("path")?.getAttribute("d")).toContain(" Q 200 0 ");
+    expect(at("decision")?.getAttribute("opacity")).toBe("0.4");
+    // A diamond of a Mermaid file writes no edges, and keeps its sharp corners.
+    expect(at("mermaid")?.querySelector("path")?.getAttribute("d")).toBe("M 200 0 L 400 140 L 200 280 L 0 140 Z");
+    expect(at("mermaid")?.getAttribute("opacity")).toBe("1");
   });
 
   test("draws every tip of TIPS in the color of its line, hollow ones filled with the canvas and lines stroked only", () => {

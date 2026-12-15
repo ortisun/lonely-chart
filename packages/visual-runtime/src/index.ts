@@ -4,7 +4,8 @@
 export { clamp01, ease, lerp } from "./easing.ts";
 export { MAX_TREE_DEPTH, bound, evaluate, holdsBinding, isBinding, signalReader } from "./expression.ts";
 export { type CaptureLine, type EvidenceLine, type SourceLink, captureOf, evidenceOf, sourceLink } from "./evidence.ts";
-export { BORDER_STYLES, type BorderStyle, CONNECTOR_END_GAP, CURVE_PIECES, DEFAULT_SIZE, ELBOW_STRAIGHT_OVERLAP, type Frame, type FrameOptions, HEAD_STYLES, type HeadStyle, type Label, type LineStyle, type NodeFrame, compose, connect, curved, frameAt, handPoints, stateLabel } from "./frame.ts";
+export { BORDER_STYLES, type BorderStyle, type ConnectOptions, CURVE_PIECES, DEFAULT_SIZE, ELBOW_STRAIGHT_OVERLAP, type Frame, type FrameOptions, HEAD_STYLES, type HeadStyle, type Label, type LineStyle, type NodeFrame, compose, connect, curved, frameAt, handPoints, stateLabel } from "./frame.ts";
+export { type Box, CONNECTOR_END_GAP, ROUTE_CLEARANCE, ROUTE_TURN_COST, SIDES, type Side, crosses, facingSide, isSide, outline, routeAround, sideMiddle, throughBends } from "./route.ts";
 export {
   type EntityDetails,
   type Exploration,

@@ -1,0 +1,4 @@
+{
+  "summary": "An appearance of a canvas takes `opacity`, from 0 to 100 percent, as the slider of Excalidraw writes it, and a box `edges`, sharp or round, round when absent. The fills and the stroke are shades of the palette: `soft-blue`, `faint-blue` and `deep-blue`.",
+  "diagnostics": []
+}

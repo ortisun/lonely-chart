@@ -23,6 +23,8 @@ pub enum Type {
     Number,
     /// A number in scene units.
     Length,
+    /// A number from 0 to 100, such as the opacity of an appearance in percent.
+    Percent,
     /// A number with `ms` or `s`.
     Duration,
     /// A number with `deg`.
@@ -48,6 +50,9 @@ pub enum Type {
     /// The points of a line drawn by hand, each `[x, y]` of two numbers, two points or more:
     /// `[[0, 0], [12, 4]]`; in XML `0,0 12,4`, as SVG writes them.
     Points,
+    /// The bends of a connector, each `[x, y]` of two numbers, one point or more:
+    /// `[[600, 200]]`; in XML `600,200`, as [`Type::Points`] writes them.
+    Bends,
     /// One of a fixed list of words.
     Choice(&'static [&'static str]),
     /// A reference, or a list of references.
@@ -140,6 +145,9 @@ pub const SHAPES: &[&str] = &["rectangle", "ellipse", "diamond", "text", "line"]
 /// How a connector runs between its boxes: in a straight line, at right angles, or in a curve
 /// that leaves and enters as an elbow does.
 pub const CONNECTORS: &[&str] = &["straight", "elbow", "curved"];
+/// A side of a box where an end of a connector leaves or arrives, fixed rather than chosen by
+/// the route, as draw.io fixes an edge to a point of its shape.
+pub const SIDES: &[&str] = &["top", "right", "bottom", "left"];
 /// How the line of a connector or of a `line` shape is drawn: solid when absent.
 pub const LINE_STYLES: &[&str] = &["solid", "dashed", "dotted"];
 /// What an end of a connector or of a `line` shape is drawn with: the end of a connector has
@@ -167,6 +175,9 @@ pub const TEXT_ALIGNS: &[&str] = &["left", "center", "right"];
 /// Where the words of a box stand up and down: in its middle when absent, and under a drawing
 /// of an asset.
 pub const VERTICAL_ALIGNS: &[&str] = &["top", "middle", "bottom"];
+/// The corners of a rectangle or a diamond of a canvas: round when absent, as Excalidraw draws
+/// them, or sharp.
+pub const EDGES: &[&str] = &["sharp", "round"];
 pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
 pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "drawio", "excalidraw", "bpmn", "image"];
 /// The kinds of evidence (decision record 32).
@@ -465,10 +476,16 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("stroke", Type::Color).basic(),
         optional("stroke-width", Type::Length),
         optional("rotate", Type::Angle),
+        optional("edges", Type::Choice(EDGES)),
+        optional("opacity", Type::Percent),
         optional("connector", Type::Choice(CONNECTORS)),
         optional("line", Type::Choice(LINE_STYLES)),
         optional("head", Type::Choice(HEADS)),
         optional("tail", Type::Choice(HEADS)),
+        optional("via", Type::Bends),
+        optional("from-side", Type::Choice(SIDES)),
+        optional("to-side", Type::Choice(SIDES)),
+        optional("locked", Type::Boolean),
     ],
 };
 
@@ -482,15 +499,36 @@ pub const CONNECTOR_KEYS: &[&str] = &[
     "tail",
     "stroke",
     "stroke-width",
+    "via",
+    "from-side",
+    "to-side",
+    "locked",
 ];
+
+/// The keys of [`CONNECTOR_KEYS`] that only a connector takes, so that the inspector of a box
+/// leaves them out: its bends and the sides it leaves and enters.
+pub const CONNECTOR_ONLY: &[&str] = &["via", "from-side", "to-side"];
 
 /// The keys of [`CONNECTOR_KEYS`] shown first, as the style bar of draw.io or Excalidraw shows
 /// the route, the dashes and the arrowheads of an arrow.
 pub const CONNECTOR_BASIC: &[&str] = &["connector", "line", "head", "tail", "stroke"];
 
 /// The keys a group may have (design 6, section 8, change c): its name, its members, and the
-/// look of its frame. Its place and its size come from its members.
-pub const GROUP_KEYS: &[&str] = &["id", "members", "shape", "stroke", "stroke-width", "fill"];
+/// look of its frame. Its place and its size come from its members, unless it is a container
+/// (design 11, decision 1): then `at` and `size` give its frame, and `text` its title.
+/// `locked` keeps the studio from selecting it on the canvas (design 11, decision 3).
+pub const GROUP_KEYS: &[&str] = &[
+    "id",
+    "members",
+    "shape",
+    "stroke",
+    "stroke-width",
+    "fill",
+    "at",
+    "size",
+    "text",
+    "locked",
+];
 
 /// The one shape a group's frame takes.
 pub const GROUP_SHAPE: &str = "rectangle";

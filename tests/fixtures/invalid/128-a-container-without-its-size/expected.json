@@ -1,0 +1,22 @@
+{
+  "summary": "A container takes its place and its size together, so a group with `at` and no `size` is an error; the XSD cannot say that one attribute needs another, so it accepts the file.",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-S013",
+      "severity": "error",
+      "message": "A container takes its place and its size together, so a group with `at` needs `size` too. Give it `size`, or remove `at` to take its bounds from its members.",
+      "span": {
+        "start": {
+          "line": 31,
+          "column": 56
+        },
+        "end": {
+          "line": 31,
+          "column": 58
+        },
+        "text": "at"
+      }
+    }
+  ]
+}

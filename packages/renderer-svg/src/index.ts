@@ -138,11 +138,80 @@ export const GAP_TICK_PIXELS = 4;
 /** The opacity of the tint inside the rectangle of a selection by area, so the boxes under it stay readable. */
 export const MARQUEE_FILL_OPACITY = 0.08;
 
-/** Which handles {@link Renderer.setHandles} draws: the eight that resize, the one that turns. */
+/** Which handles {@link Renderer.setHandles} draws: the eight that resize, the one that turns, and those of the route of a connector. */
 export interface HandleKinds {
   readonly resize?: boolean;
   readonly rotate?: boolean;
+  /** For a connector: a handle on each end and on each bend, and one halfway between each two, which adds a bend. */
+  readonly route?: boolean;
 }
+
+/**
+ * The width of a handle of the route of a connector on screen, in pixels: an end, drawn in the
+ * color of the canvas with the outline of the selection, as Excalidraw draws the ends of a
+ * selected arrow, and a bend, filled with the color of the selection, as draw.io fills a
+ * waypoint, so the two differ by their fill as well as by their place.
+ */
+export const ROUTE_HANDLE_PIXELS = 10;
+
+/**
+ * The width of the handle that adds a bend, halfway between two points of a route, in pixels:
+ * smaller and fainter than an end or a bend, as Excalidraw draws the middle of a segment.
+ */
+export const INSERT_HANDLE_PIXELS = 8;
+
+/** The opacity of the handle that adds a bend, until the pointer is on it. */
+export const INSERT_HANDLE_OPACITY = 0.6;
+
+/** Where the handles of the route of a connector stand, in scene units. */
+export interface RouteHandles {
+  /** Its start and its end. */
+  readonly ends: readonly [readonly [number, number], readonly [number, number]];
+  /** Its bends, in the order it passes through them. */
+  readonly bends: readonly (readonly [number, number])[];
+  /** Halfway along the line between each two of its ends and bends: the handle before the bend of the same index adds a bend there. */
+  readonly inserts: readonly (readonly [number, number])[];
+}
+
+/**
+ * Where the handles of the route of a connector stand: on its two ends, on each bend, and
+ * halfway along the line it draws between each two of those, so each handle stands on the line.
+ *
+ * @example
+ * routeHandles({ ...connector, points: [[0, 0], [100, 0], [100, 100]], bends: [[100, 0]] });
+ * // { ends: [[0, 0], [100, 100]], bends: [[100, 0]], inserts: [[50, 0], [100, 50]] }
+ */
+export function routeHandles(node: Pick<NodeFrame, "points" | "bends">): RouteHandles {
+  const points = node.points;
+  const first = points[0] ?? [0, 0];
+  const last = points.at(-1) ?? first;
+  const bends = node.bends ?? [];
+  const control = [first, ...bends, last];
+  const inserts: (readonly [number, number])[] = [];
+  let from = 0;
+  for (let index = 0; index + 1 < control.length; index += 1) {
+    const target = control[index + 1] as readonly [number, number];
+    // The point of the line nearest the next end or bend, after the one before it.
+    let to = index + 2 === control.length ? points.length - 1 : from;
+    if (index + 2 < control.length) {
+      let best = Infinity;
+      for (let at = from; at < points.length; at += 1) {
+        const point = points[at] as readonly [number, number];
+        const away = Math.hypot(point[0] - target[0], point[1] - target[1]);
+        if (away < best) {
+          best = away;
+          to = at;
+        }
+      }
+    }
+    const piece = points.slice(from, to + 1);
+    const start = control[index] as readonly [number, number];
+    inserts.push(piece.length >= 2 ? halfway(piece) : [(start[0] + target[0]) / 2, (start[1] + target[1]) / 2]);
+    from = to;
+  }
+  return { ends: [first, last], bends, inserts };
+}
+
 
 const HANDLE_CURSORS: Readonly<Record<Handle, string>> = {
   nw: "nwse-resize",
@@ -294,6 +363,34 @@ export function portArrow(port: Port, x: number, y: number, size: number): strin
   const r = (value: number) => Math.round(value * 100) / 100;
   const [backX, backY] = [x - dx * size, y - dy * size];
   return `M ${r(backX - dy * size)} ${r(backY - dx * size)} L ${r(x + dx * size)} ${r(y + dy * size)} L ${r(backX + dy * size)} ${r(backY + dx * size)} Z`;
+}
+
+/**
+ * The outline of a diamond of `width` by `height` with round corners, as Excalidraw draws
+ * one: each corner cut at `radius` along both of its sides, or at a quarter of a side when
+ * that is shorter, and joined by a quadratic curve through the corner.
+ *
+ * @example
+ * roundDiamond(400, 280, 12); // "M 190.169 6.882 Q 200 0 209.831 6.882 L 390.169 133.118 Q 400 140 ..."
+ */
+export function roundDiamond(width: number, height: number, radius: number): string {
+  const corners: readonly (readonly [number, number])[] = [
+    [width / 2, 0],
+    [width, height / 2],
+    [width / 2, height],
+    [0, height / 2],
+  ];
+  const side = Math.hypot(width / 2, height / 2);
+  const cut = side > 0 ? Math.min(radius, side / 4) / side : 0;
+  const toward = (from: readonly [number, number], to: readonly [number, number]): string =>
+    `${round(from[0] + (to[0] - from[0]) * cut)} ${round(from[1] + (to[1] - from[1]) * cut)}`;
+  let path = "";
+  corners.forEach((corner, at) => {
+    const before = corners[(at + 3) % 4] as readonly [number, number];
+    const after = corners[(at + 1) % 4] as readonly [number, number];
+    path += `${at === 0 ? "M" : "L"} ${toward(corner, before)} Q ${round(corner[0])} ${round(corner[1])} ${toward(corner, after)} `;
+  });
+  return `${path}Z`;
 }
 
 /** A circle of radius 4.5 in the box of a tip, in four cubic curves, which every exporter reads. */
@@ -703,12 +800,66 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     }
   }
 
+  // The handles of the route of a connector: each a transparent circle of the size of a target
+  // that takes the pointer, and over it the dot that shows, both marked with what they hold.
+  function placeRouteHandles(node: NodeFrame, scale: number): void {
+    const unit = 1 / (scale > 0 ? scale : 1);
+    const { ends, bends, inserts } = routeHandles(node);
+    const grips: { mark: string; value: string; at: readonly [number, number]; size: number; fill: string; opacity: number; label: string }[] = [
+      ...inserts.map((at, index) => ({ mark: "insert", value: String(index), at, size: INSERT_HANDLE_PIXELS, fill: theme.canvas, opacity: INSERT_HANDLE_OPACITY, label: "Add a bend" })),
+      ...bends.map((at, index) => ({ mark: "bend", value: String(index), at, size: ROUTE_HANDLE_PIXELS, fill: theme.selection, opacity: 1, label: `Bend ${index + 1}` })),
+      { mark: "end", value: "from", at: ends[0], size: ROUTE_HANDLE_PIXELS, fill: theme.canvas, opacity: 1, label: "Start" },
+      { mark: "end", value: "to", at: ends[1], size: ROUTE_HANDLE_PIXELS, fill: theme.canvas, opacity: 1, label: "End" },
+    ];
+    const shape = `route:${grips.map((grip) => grip.mark[0]).join("")}`;
+    if (handleLayer.dataset["shape"] !== shape) {
+      handleLayer.replaceChildren();
+      handleLayer.dataset["shape"] = shape;
+      for (const grip of grips) {
+        const area = make("circle");
+        const dot = make("circle");
+        for (const circle of [area, dot]) {
+          circle.dataset[grip.mark] = grip.value;
+          circle.setAttribute("pointer-events", "all");
+          circle.setAttribute("cursor", grip.mark === "insert" ? "copy" : "move");
+        }
+        area.setAttribute("fill", "transparent");
+        const title = make("title");
+        title.textContent = grip.label;
+        area.append(title);
+        dot.setAttribute("stroke-width", "1");
+        dot.setAttribute("vector-effect", "non-scaling-stroke");
+        handleLayer.append(area, dot);
+      }
+    }
+    handleLayer.removeAttribute("transform");
+    grips.forEach((grip, index) => {
+      const area = handleLayer.children[index * 2] as SVGCircleElement;
+      const dot = handleLayer.children[index * 2 + 1] as SVGCircleElement;
+      for (const [circle, radius] of [
+        [area, (HANDLE_TARGET_PIXELS / 2) * unit],
+        [dot, (grip.size / 2) * unit],
+      ] as const) {
+        setAttribute(circle, "cx", String(round(grip.at[0])));
+        setAttribute(circle, "cy", String(round(grip.at[1])));
+        setAttribute(circle, "r", String(round(radius)));
+      }
+      setAttribute(dot, "fill", grip.fill);
+      setAttribute(dot, "stroke", theme.selection);
+      setAttribute(dot, "opacity", String(grip.opacity));
+    });
+  }
+
   function placeHandles(frame: Frame, scale: number, gap: number): void {
     // A box shows its handles under the pointer too, its ports standing further out.
     const node = handled === null ? undefined : frame.nodes.find((candidate) => candidate.key === handled);
     const squares = handleKinds.resize !== false && node !== undefined && !node.rotate;
     const turning = handleKinds.rotate !== false;
     handlesOn = null;
+    if (node && node.shape === "connector" && handleKinds.route === true && node.points.length >= 2) {
+      placeRouteHandles(node, scale);
+      return;
+    }
     if (!node || node.points.length > 0 || !inside(node, frame.camera) || (!squares && !turning)) {
       handleLayer.replaceChildren();
       handleLayer.removeAttribute("transform");
@@ -950,7 +1101,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     const placed = node.place ? `matrix(${node.place[0]} 0 0 ${node.place[0]} ${node.place[1]} ${node.place[2]})` : "";
     const transform = [placed, own].filter((part) => part !== "").join(" ");
     setAttribute(group, "transform", transform);
-    setAttribute(group, "opacity", String(round(node.opacity)));
+    // The opacity a canvas writes multiplies how far the node is revealed, so a thing drawn at
+    // 0 is still in the scene, where an editor can select it.
+    setAttribute(group, "opacity", String(round(node.opacity * (node.alpha ?? 1))));
     // A ghost is a node the moment does not show, drawn faint for an editor to select.
     setAttribute(group, "data-ghost", node.ghost ? "true" : "");
 
@@ -1000,22 +1153,20 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         setAttribute(shape, "width", String(node.width));
         setAttribute(shape, "height", String(node.height));
         // A rounded box of a Mermaid file is a pill, and one of a drawing has the corners its
-        // tool gives it; a note has square corners and the canvas behind it, so it reads as a
-        // remark and not as a part.
+        // tool gives it; a note, a box with sharp edges and a rectangle of BPMN have square
+        // corners, and a note the canvas behind it, so it reads as a remark and not as a part.
         const radius =
           kind === "rounded"
             ? Math.min(node.width, node.height) * (node.rounding ?? 0.5)
-            : kind === "note"
+            : kind === "note" || node.edges === "sharp" || node.rounding === 0
               ? 0
-              : node.rounding === 0
-                ? 0
-                : theme.radius;
+              : theme.radius;
         setAttribute(shape, "rx", radius > 0 ? String(round(radius)) : "");
         setAttribute(shape, "fill", fill ?? (kind === "note" ? theme.canvas : theme.nodeFill));
       } else if (kind === "diamond") {
         const w = round(node.width);
         const h = round(node.height);
-        setAttribute(shape, "d", `M ${round(w / 2)} 0 L ${w} ${round(h / 2)} L ${round(w / 2)} ${h} L 0 ${round(h / 2)} Z`);
+        setAttribute(shape, "d", node.edges === "round" ? roundDiamond(w, h, theme.radius) : `M ${round(w / 2)} 0 L ${w} ${round(h / 2)} L ${round(w / 2)} ${h} L 0 ${round(h / 2)} Z`);
         setAttribute(shape, "fill", fill ?? theme.nodeFill);
       } else if (kind === "cylinder") {
         setAttribute(shape, "d", cylinderPath(node.width, node.height));

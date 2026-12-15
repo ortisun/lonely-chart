@@ -16,8 +16,14 @@ theme has its own values, darker on the light canvas and lighter on the dark one
 | `light/` | The default theme: the canvas and the controls of the player |
 | `dark/` | The theme the player uses when the system asks for a dark appearance. A theme of its own, not an inversion: its accent is lighter and less saturated, and a panel is lighter than the canvas instead of casting a shadow |
 
-`colors.json` holds the twelve words a document may write for a color, each with the token
-it names: `foreground`, `background`, `muted`, `accent` and the eight colors of the palette.
+`colors.json` holds the 44 words a document may write for a color, each with the token
+it names: `foreground`, `background`, `muted`, `accent`, the eight colors of the palette, and
+four more shades of each of them, which the color picker of the studio offers in a row of
+five as Excalidraw does: `faint-<hue>` (`color.faint.*`), `pale-<hue>` (`color.pale.*`),
+`soft-<hue>` (`color.soft.*`), the hue itself, and `deep-<hue>` (`color.deep.*`). The first
+three are fills on which the text keeps 4.5:1; `deep-<hue>` stands out from the canvas more
+than the hue. The shades are built in OKLab from the hue, the fill of a node and the text, so
+each keeps its order of contrast in both themes.
 The compiler accepts exactly these words (`LCL-S014` refuses another), and the renderer draws
 each one in the color of the current theme ([Build a plan, "Color an appearance"](../../docs/guide/language/build-a-plan.md#color-an-appearance)).
 A test of `crates/lcl` keeps the words of the compiler and of this file equal, and checks that
@@ -81,6 +87,31 @@ figure differs or falls under what the pair needs.
 | `color.text.default` on `color.pale.purple` | 10.55:1 | 4.5:1 |
 | `color.text.default` on `color.pale.yellow` | 10.78:1 | 4.5:1 |
 | `color.text.default` on `color.pale.gray` | 10.84:1 | 4.5:1 |
+| `color.text.default` on `color.pale.sky` | 10.93:1 | 4.5:1 |
+| `color.text.default` on `color.faint.blue` | 13.55:1 | 4.5:1 |
+| `color.text.default` on `color.faint.orange` | 13.71:1 | 4.5:1 |
+| `color.text.default` on `color.faint.teal` | 13.55:1 | 4.5:1 |
+| `color.text.default` on `color.faint.vermilion` | 13.65:1 | 4.5:1 |
+| `color.text.default` on `color.faint.purple` | 13.62:1 | 4.5:1 |
+| `color.text.default` on `color.faint.sky` | 13.80:1 | 4.5:1 |
+| `color.text.default` on `color.faint.yellow` | 13.70:1 | 4.5:1 |
+| `color.text.default` on `color.faint.gray` | 13.60:1 | 4.5:1 |
+| `color.text.default` on `color.soft.blue` | 5.86:1 | 4.5:1 |
+| `color.text.default` on `color.soft.orange` | 6.23:1 | 4.5:1 |
+| `color.text.default` on `color.soft.teal` | 6.04:1 | 4.5:1 |
+| `color.text.default` on `color.soft.vermilion` | 6.00:1 | 4.5:1 |
+| `color.text.default` on `color.soft.purple` | 5.97:1 | 4.5:1 |
+| `color.text.default` on `color.soft.sky` | 6.69:1 | 4.5:1 |
+| `color.text.default` on `color.soft.yellow` | 6.34:1 | 4.5:1 |
+| `color.text.default` on `color.soft.gray` | 6.22:1 | 4.5:1 |
+| `color.deep.blue` on `color.canvas` | 7.28:1 | 3:1 |
+| `color.deep.orange` on `color.canvas` | 6.73:1 | 3:1 |
+| `color.deep.teal` on `color.canvas` | 7.12:1 | 3:1 |
+| `color.deep.vermilion` on `color.canvas` | 6.91:1 | 3:1 |
+| `color.deep.purple` on `color.canvas` | 7.14:1 | 3:1 |
+| `color.deep.sky` on `color.canvas` | 6.39:1 | 3:1 |
+| `color.deep.yellow` on `color.canvas` | 6.70:1 | 3:1 |
+| `color.deep.gray` on `color.canvas` | 7.02:1 | 3:1 |
 | `color.text.default` on `color.floating` | 15.93:1 | 4.5:1 |
 | `color.text.muted` on `color.floating` | 6.55:1 | 4.5:1 |
 | `color.focus` on `color.floating` | 6.05:1 | 3:1 |
@@ -135,6 +166,31 @@ figure differs or falls under what the pair needs.
 | `color.text.default` on `color.pale.purple` | 6.06:1 | 4.5:1 |
 | `color.text.default` on `color.pale.yellow` | 4.68:1 | 4.5:1 |
 | `color.text.default` on `color.pale.gray` | 6.36:1 | 4.5:1 |
+| `color.text.default` on `color.pale.sky` | 5.56:1 | 4.5:1 |
+| `color.text.default` on `color.faint.blue` | 9.36:1 | 4.5:1 |
+| `color.text.default` on `color.faint.orange` | 9.13:1 | 4.5:1 |
+| `color.text.default` on `color.faint.teal` | 9.24:1 | 4.5:1 |
+| `color.text.default` on `color.faint.vermilion` | 9.54:1 | 4.5:1 |
+| `color.text.default` on `color.faint.purple` | 9.22:1 | 4.5:1 |
+| `color.text.default` on `color.faint.sky` | 8.73:1 | 4.5:1 |
+| `color.text.default` on `color.faint.yellow` | 8.31:1 | 4.5:1 |
+| `color.text.default` on `color.faint.gray` | 9.38:1 | 4.5:1 |
+| `color.text.default` on `color.soft.blue` | 4.71:1 | 4.5:1 |
+| `color.text.default` on `color.soft.orange` | 4.69:1 | 4.5:1 |
+| `color.text.default` on `color.soft.teal` | 4.61:1 | 4.5:1 |
+| `color.text.default` on `color.soft.vermilion` | 4.72:1 | 4.5:1 |
+| `color.text.default` on `color.soft.purple` | 4.67:1 | 4.5:1 |
+| `color.text.default` on `color.soft.sky` | 4.77:1 | 4.5:1 |
+| `color.text.default` on `color.soft.yellow` | 4.66:1 | 4.5:1 |
+| `color.text.default` on `color.soft.gray` | 4.69:1 | 4.5:1 |
+| `color.deep.blue` on `color.canvas` | 9.22:1 | 3:1 |
+| `color.deep.orange` on `color.canvas` | 9.92:1 | 3:1 |
+| `color.deep.teal` on `color.canvas` | 9.77:1 | 3:1 |
+| `color.deep.vermilion` on `color.canvas` | 8.59:1 | 3:1 |
+| `color.deep.purple` on `color.canvas` | 9.95:1 | 3:1 |
+| `color.deep.sky` on `color.canvas` | 11.65:1 | 3:1 |
+| `color.deep.yellow` on `color.canvas` | 13.88:1 | 3:1 |
+| `color.deep.gray` on `color.canvas` | 9.20:1 | 3:1 |
 | `color.text.default` on `color.floating` | 11.07:1 | 4.5:1 |
 | `color.text.muted` on `color.floating` | 6.03:1 | 4.5:1 |
 | `color.focus` on `color.floating` | 5.77:1 | 3:1 |
@@ -162,6 +218,7 @@ figure differs or falls under what the pair needs.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The shades `faint`, `soft` and `deep` of each color of the palette, and `pale.sky`, with their contrasts, for the color picker of the studio. |
 | 2026-12-12 | The screens of a slide show, `color.presentation.black` and `color.presentation.white`, the same in both themes; three pairs added to each table: the words of the end of the show, the focus ring and the toolbar's border on black. |
 | 2026-12-12 | The tokens of the studio ([design 10](../../docs/architecture/designs/10-the-studio.md), decision 10): the accent under the pointer and pressed, the divider, the backgrounds of a quiet control, the floating surface and its shadow, `color.selection` apart from `color.spotlight`, the guide, the three status colors, the type scale, spacing, radii, sizes, the focus ring and motion; 18 pairs added to each table. |
 | 2026-12-11 | The categorical palette `color.category`, eight colors after Okabe and Ito for the objects of a timeline, each with its contrast on the canvas in both tables. |

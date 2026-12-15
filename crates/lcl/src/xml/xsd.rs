@@ -513,6 +513,7 @@ impl Generator {
                 "Version" => self.pattern(name, "A version MAJOR.MINOR.PATCH, such as `0.1.0`.", r"[0-9]+\.[0-9]+\.[0-9]+"),
                 "Number" => self.pattern(name, "A number written with digits and at most one point, such as `1920` or `-0.5`.", NUMBER),
                 "Length" => self.pattern(name, "A length in the units of the scene: a number.", NUMBER),
+                "Percent" => self.pattern(name, "A number from 0 to 100, such as `60`.", r"(100(\.0+)?|[0-9]{1,2}(\.[0-9]+)?)"),
                 "Duration" => self.pattern(name, "A duration: a number with its unit, `ms` or `s`, such as `400ms` or `1.2s` (LCL-S007, LCL-S008).", &format!("{NUMBER}(ms|s)")),
                 "Angle" => self.pattern(name, "An angle: a number with `deg`, such as `45deg`.", &format!("{NUMBER}deg")),
                 "Expression" => self.pattern(name, "An expression: a text that starts with `=`, such as `=960 + h * unit`. The compiler checks what it says.", r"=(.|\s)*"),
@@ -526,6 +527,7 @@ impl Generator {
                 "Region" => self.pattern(name, "A region `x, y, width, height`, each a number or an expression.", &parts(&expression_part, 4)),
                 "Range" => self.pattern(name, "A range `lowest, highest` of two numbers.", &parts(NUMBER, 2)),
                 "Points" => self.pattern(name, "The points of a line drawn by hand, each `x,y` of two numbers, separated by white space, as SVG writes them: `0,0 12,4 30,9`. Two points or more.", &format!(r"\s*{NUMBER}\s*,\s*{NUMBER}(\s+{NUMBER}\s*,\s*{NUMBER})+\s*")),
+                "Bends" => self.pattern(name, "The bends of a connector, each `x,y` of two numbers, separated by white space, as SVG writes them: `600,200 600,420`. One point or more.", &format!(r"\s*{NUMBER}\s*,\s*{NUMBER}(\s+{NUMBER}\s*,\s*{NUMBER})*\s*")),
                 "Lines" => self.pattern(name, "Lines `first, last` of a file, whole numbers from 1 (LCL-S032). The compiler checks that the first is not after the last.", &parts("0*[1-9][0-9]*", 2)),
                 "Targets" => self.list(name, "What an action acts on: one reference, or several separated by spaces.", "Reference", true),
                 "References" => self.list(name, "References separated by spaces.", "Reference", false),
@@ -561,6 +563,7 @@ fn simple_name(ty: &Type) -> &'static str {
         Type::Version => "Version",
         Type::Number => "Number",
         Type::Length => "Length",
+        Type::Percent => "Percent",
         Type::Duration => "Duration",
         Type::Angle => "Angle",
         Type::Color => "Color",
@@ -572,6 +575,7 @@ fn simple_name(ty: &Type) -> &'static str {
         Type::Region => "Region",
         Type::Range => "Range",
         Type::Points => "Points",
+        Type::Bends => "Bends",
         Type::Lines => "Lines",
         Type::Targets => "Targets",
         Type::RepositoryPath => "RepositoryPath",
@@ -585,7 +589,7 @@ fn simple_name(ty: &Type) -> &'static str {
 
 /// The name of a list of words the schema shares between fields.
 fn choice_name(words: &'static [&'static str]) -> Option<&'static str> {
-    let named: [(&[&str], &str); 12] = [
+    let named: [(&[&str], &str); 13] = [
         (definition::EASINGS, "Easing"),
         (definition::SHAPES, "Shape"),
         (definition::CONNECTORS, "Connector"),
@@ -593,6 +597,7 @@ fn choice_name(words: &'static [&'static str]) -> Option<&'static str> {
         (definition::HEADS, "Head"),
         (definition::TEXT_ALIGNS, "TextAlign"),
         (definition::VERTICAL_ALIGNS, "VerticalAlign"),
+        (definition::EDGES, "Edges"),
         (definition::EFFECTS, "Effect"),
         (definition::VIEW_KINDS, "ViewKind"),
         (definition::EVIDENCE_KINDS, "EvidenceKind"),

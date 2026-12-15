@@ -272,16 +272,27 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     ([the brief](briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md)): the
     tools over the canvas, built on 2026-12-13; (1) the style panel, built on 2026-12-14 with
     the main menu, curved arrows, fourteen arrowheads, the pale fills and the layers
-    ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)); (2) a pad beside a box,
+    ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)), then, at the owner's request
+    ([the brief](briefs/2026-12-14-the-owner-asks-for-the-style-menu-of-excalidraw.md)), the color picker of
+    Excalidraw with five shades of each hue, the edges and the opacity, built on 2026-12-15
+    ([the note](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)), and next the fill of hatching, the
+    sloppiness of a line and the family of the font; (2) a pad beside a box,
     arrows on the ports that add a connected copy, and a menu on the right button, built on
     2026-12-14 with Ctrl A ([the note](../verification/2026-12-14-making-from-what-is-selected.md)); (3) the hand, a lock,
     the eraser, straight lines and lines drawn by hand, the diamond and the ellipse, a copy
     with Alt and a move on one axis with Shift, built on 2026-12-14 with the shape `diamond`
     and the `points` of a line in the language
     ([the note](../verification/2026-12-14-the-tools-of-drawing.md)); (4) arrows bound to their boxes, with labels,
-    bends and fixed points; (5) zoom and undo in a corner, a minimap, find, the keys and the
-    command palette; (6) containers, lanes, locks, layers and a space tool; (7) a library and
-    a shape replaced in place; (8) export of a selection, a mode to view and a mode without
+    bends and fixed points, built on 2026-12-14 with the keys `via`, `from-side` and
+    `to-side`, ends dragged to another box, and an elbow that goes around the boxes in its
+    way ([the note](../verification/2026-12-14-the-route-of-a-connector.md)); (5) zoom and undo in a corner, a minimap, find, the keys and the
+    command palette, built on 2026-12-14 with **Search** in the top bar and **Keys** in the
+    main menu ([the note](../verification/2026-12-14-finding-the-way.md)); (6) containers, lanes, locks, layers and a space tool,
+    built on 2026-12-15 with a group that writes its place and size and the key `locked` in
+    the language ([the note](../verification/2026-12-15-structure-on-the-canvas.md)); (7) a library and
+    a shape replaced in place, built on 2026-12-15 with the library kept in the browser and
+    placed from the asset drawer
+    ([the note](../verification/2026-12-15-a-library-and-a-replaced-shape.md)); (8) export of a selection, a mode to view and a mode without
     panels.
 *   Undo and redo cover every edit. The editor's core is built on 2026-12-12, with one history
     for the code, the canvas, the inspector, the storyboard and the disk, tested by random
@@ -483,7 +494,13 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     its records `stale`. Payment Lifecycle shows it after a change to the sample at
     Build step 8.
 *   Text planted in the sample repository that tries to instruct the agent has no effect,
-    and secrets planted in it do not reach a prompt, a capture or an export.
+    and secrets planted in it do not reach a prompt, a capture or an export. Tested on
+    2026-12-14 for what is built: with and without the planted instruction, discovery
+    writes the same layer, facts, flows and inventory, and the canary is in no plan, offline
+    file or bundle; a proposal that holds a secret is refused by `propose`, `apply` and
+    **Accept**, and no answer of a tool holds one
+    ([the note](../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)). No prompt is sent to a model yet, and a
+    capture is checked by the person, since no scan reads a picture.
 *   The MCP server exposes the same tools, as the command `lonely-chart mcp`
     ([design 29](../architecture/designs/29-presentations-of-the-flows.md), Contract 5).
     Built on 2026-12-13: `lonely-chart mcp --root` serves `sweep`, `discover`, `flows`,
@@ -582,6 +599,12 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | The seventh wave, a library and a replaced shape, is built: Add to library, Your library in the asset drawer, and Replace with an asset…. |
+| 2026-12-15 | The sixth wave, structure, is built: containers and lanes, the tools Frame and Space, the lock and the panel of the layers. |
+| 2026-12-15 | The color picker of Excalidraw, five shades of each hue, the edges and the opacity, at the owner's request ([the brief](briefs/2026-12-14-the-owner-asks-for-the-style-menu-of-excalidraw.md)). |
+| 2026-12-14 | The fifth wave, finding the way, is built: the corner of the zoom and the history, the minimap, Find on the canvas, the keys and the command palette. |
+| 2026-12-14 | The fourth wave, the route of a connector, is built: bends, fixed sides, an end moved to another box, and an elbow that goes around. |
+| 2026-12-14 | The planted instruction and the canary of the sample are tested end to end, and a proposal that holds a secret is refused ([the note](../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)). |
 | 2026-12-14 | The third wave, the tools of drawing, is built: Hand, Diamond, Ellipse, Line, Draw, the Eraser, the lock, Alt and Shift on a drag. |
 | 2026-12-14 | The second wave, making from what is selected, is built: the connected copy, the pad and the menu of the right button. |
 | 2026-12-14 | `explore` asks before it runs a repository's code ([the note](../verification/2026-12-14-explore-asks-first.md)). |

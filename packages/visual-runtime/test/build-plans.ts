@@ -33,6 +33,8 @@ const DOCUMENTS: Record<string, string> = {
   hooks: "tests/fixtures/valid/134-hooks-open-a-view-and-dive/document.lcl.xml",
   "image-hooks": "tests/fixtures/valid/137-hook-opens-an-image/document.lcl.xml",
   "drill-downs": "tests/fixtures/valid/139-bpmn-subprocess-dives-by-itself/document.lcl.xml",
+  "connectors-bent-fixed-and-routed-around": "tests/fixtures/valid/123-connectors-bent-fixed-and-routed-around/document.lcl.xml",
+  "containers-lanes-and-a-lock": "tests/fixtures/valid/127-containers-lanes-and-a-lock/document.lcl.xml",
 };
 
 declare module "vitest" {

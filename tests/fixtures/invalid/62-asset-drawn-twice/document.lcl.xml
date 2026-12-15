@@ -15,7 +15,7 @@
       <appearances>
         <appearance id="store" shape="ellipse" asset="shapes.cylinder" at="100, 100"/>
         <appearance id="page" asset="shapes.page" at="400, 100" fill="#ffffff"/>
-        <appearance id="arrow" asset="shapes.arrow-right" from="0, 0" to="100, 0"/>
+        <appearance id="arrow" asset="shapes.arrow-right" from="0, 0" to="100, 0" via="50,40"/>
       </appearances>
     </canvas>
   </views>

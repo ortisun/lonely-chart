@@ -85,14 +85,14 @@ accepts it, and the core takes the new text in as any change on disk.
 
 | Part | What it is responsible for |
 |---|---|
-| The React shell, `apps/studio` | The regions, the states of contract 4 of [design 2](designs/02-the-studio-and-the-player.md), the keys F6 and Shift F6, and the controls, all from [the design system](design-system.md) |
+| The React shell, `apps/studio` | The regions, the states of contract 4 of [design 2](designs/02-the-studio-and-the-player.md), the keys F6 and Shift F6, the command palette, whose commands `apps/studio/src/commands.ts` lists and ranks from what the shell and the canvas can do now, and the controls, all from [the design system](design-system.md) |
 | The code, `apps/studio/src/code.ts` | CodeMirror 6 with no history of its own: it sends what is typed and where the cursor is to the core, and shows what the core says, the text, the diagnostics and the selection |
 | The autosave, `apps/studio/src/save.ts` | When to write, what to do with a change on disk, and the conflict between the two; it writes through `serve` with the digest it last saw |
 | [The editor's core](editor.md), `packages/editor` | The text, the last plan that compiled, the diagnostics, the history; typing enters it with origin `code`, a change on disk as one entry with origin `disk` |
 | The worker | The compiler in WebAssembly, holding the open document ([compile in the browser](../guide/language/compile-in-the-browser.md)) |
 | The inspector, `apps/studio/src/inspector.ts`, `inspector-panel.tsx`, `moments.ts` and `scene-actions.ts` | The properties of what is selected, or of the scene and the action chosen in it, as the compiler's `describe` gives them in the document's spelling, the basic keys first; each field's edit is a transaction of origin `inspector`; with nothing selected, "In this scene" lists the actions of the scene from the steps of the plan and their `source`, and chooses the moment the canvas shows, and adds an action after that moment ([Change properties in the inspector](../guide/studio/change-properties-in-the-inspector.md)) |
 | The storyboard, `apps/studio/src/storyboard.ts` and `storyboard-panel.tsx` | The scenes of the story as cards read from the plan, the problems of each, the scene the canvas shows, and a scene moved by the keyboard as a transaction of origin `storyboard` ([Tell the story in the storyboard](../guide/studio/tell-the-story-in-the-storyboard.md)) |
-| The canvas | The runtime computes the frame at the end of the scene the storyboard chose, after the scenes a viewer passes through to reach it, and the renderer draws it into an SVG that React never renders into, with a thin outline around what is selected; a click names the node under it |
+| The canvas | The runtime computes the frame at the end of the scene the storyboard chose, after the scenes a viewer passes through to reach it, and the renderer draws it into an SVG that React never renders into, with a thin outline around what is selected; a click names the node under it. The runtime routes each connector, through its bends and around the boxes in its way (`packages/visual-runtime/src/route.ts`), so the player and the studio draw the same line |
 | The proposals, `apps/studio/src/proposals.ts` and `proposals-panel.tsx` | What an agent proposed for the open document, read every 1.5 seconds: a banner, a dialog with each difference, and **Accept** while nothing is unsaved ([Work with an agent](../guide/repository/work-with-an-agent.md#in-the-studio)) |
 | `serve` | The five files of the studio, under their policy, and the document's text, digest, version, folder and the texts of the files it reads, such as a Mermaid file, and the proposals of a document, accepted by the checks of `lonely-chart apply` ([Commands, `serve`](../reference/commands.md#serve)) |
 
@@ -148,9 +148,13 @@ accepts it, and the core takes the new text in as any change on disk.
     transaction, so one step of undo and one save. A group has no place of its own, so a
     drag of its frame moves its members. A handle follows the same rule for the size: it
     writes `size`, and `at` when the left or the top side moves; the round handle writes
-    `rotate`, and removes it at 0 degrees, so a box turned back reads as it did. What a drag
-    cannot honestly change is refused with its reason, never moved for show: a connector,
-    which follows its boxes; a part of a view drawn from a Mermaid file; a box in the middle
+    `rotate`, and removes it at 0 degrees, so a box turned back reads as it did. A handle of
+    the route of a connector writes what draws the route: a bend its `via`, an end the
+    relation's `from` or `to` and the fixed side, so the elbow the player draws and the one
+    the canvas shows are one, computed by the same `connect` of the runtime
+    (`apps/studio/src/route.ts`). What a drag cannot honestly change is refused with its
+    reason, never moved for show: a connector dragged by its line, which follows its boxes;
+    a part of a view drawn from a Mermaid file; a box in the middle
     of a `move`, or carried by a move of several targets; and a place written as an
     expression (`apps/studio/src/move.ts`).
 *   **The inspector asks the compiler, and knows no key by heart** (design 2, decision 4).
@@ -179,6 +183,13 @@ accepts it, and the core takes the new text in as any change on disk.
     A scene shows only what it reveals, so a paste ends the scene on screen with a `reveal`
     of the copies; the storyboard is where the moment of an entrance is chosen
     (`apps/studio/src/clipboard.ts`).
+*   **The library is the author's, and a copy is what it keeps.** Add to library keeps the
+    text a copy takes in the browser's storage, the same for every document, and a placed
+    entry is a paste that fits the document it lands in: an entity it lacks comes with its
+    box, a set it does not import is imported, and a name it uses is numbered. Replace with an
+    asset… changes the drawing of a box and keeps its name, so every connector and action that
+    names it still holds (`apps/studio/src/library.ts`, `apps/studio/src/replace.ts`,
+    [design 12](designs/12-a-library-and-a-replaced-shape.md)).
 
     ```mermaid
     flowchart LR
@@ -244,7 +255,14 @@ accepts it, and the core takes the new text in as any change on disk.
     what is selected and orders its layers, and the main menu at its top left chooses the
     theme and the background of the canvas; a click on a port adds a connected copy of the
     box, the pad beside the box selected makes from it, and the right button opens a menu of
-    what is under the pointer; the inspector, folded at first, changes every
+    what is under the pointer; the corner at the lower left of the canvas zooms, undoes and
+    redoes, a minimap shows where the view is while it is zoomed, Ctrl F finds things of the
+    scene by their words, Ctrl K opens a palette of every command of the studio, and **?**
+    lists every key; the tool Frame draws a container that holds the boxes inside it, a box
+    dropped in a container joins it, a container adds a lane under it, the tool Space makes
+    room, Ctrl Shift L locks what the canvas should pass by, and **Layers** lists the parts of
+    the view; Add to library keeps boxes for any document, and Replace with an asset… draws a
+    box with a drawing while its connections stay; the inspector, folded at first, changes every
     property of one thing;
     the storyboard chooses and orders the scenes and shows the lanes of a choice; "In this
     scene" adds actions and choices; the asset drawer, over the left of the canvas, places the
@@ -271,6 +289,10 @@ accepts it, and the core takes the new text in as any change on disk.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | The author's library in the browser and a box replaced by a drawing in place, as transactions built from the copy ([design 12](designs/12-a-library-and-a-replaced-shape.md)). |
+| 2026-12-15 | Containers and lanes, the tools Frame and Space, the lock and the panel of the layers; the structure is computed from the plan by `apps/studio/src/structure.ts` and written as transactions ([design 11](designs/11-structure-on-the-canvas.md)). |
+| 2026-12-14 | The corner of the zoom and the history, the minimap, Find on the canvas, the command palette, built on the palette of the design system, and the dialog of the keys, read from the same tables as the canvas. |
+| 2026-12-14 | The handles of the route of a connector write its `via`, its relation's ends and its fixed sides; the runtime routes a connector through its bends and around the boxes in its way. |
 | 2026-12-14 | The tools of drawing: Hand, Diamond, Ellipse, Line, Draw, the Eraser and the lock; a copy with Alt and a move kept on one axis with Shift. |
 | 2026-12-14 | The connected copy, the pad and the menu of the right button. |
 | 2026-12-14 | The style panel and the main menu over the canvas; the inspector folded at first. |

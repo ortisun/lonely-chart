@@ -1,7 +1,7 @@
 // How the canvas looks at the scene: zoom under a point, pan, zoom to a box, within limits.
 import { describe, expect, test } from "vitest";
 
-import { FIT, panBy, viewedCamera, ZOOM_MAX, ZOOM_MIN, zoomAt, zoomLabel, zoomTo } from "../src/viewport.ts";
+import { centeredOn, FIT, inSight, panBy, viewedCamera, ZOOM_MAX, ZOOM_MIN, zoomAt, zoomLabel, zoomTo } from "../src/viewport.ts";
 
 const camera = { x: 0, y: 0, width: 1920, height: 1080 };
 
@@ -29,5 +29,25 @@ describe("the view of the canvas", () => {
     expect(panBy({ zoom: 2, x: 0, y: 0 }, 40, -20)).toEqual({ zoom: 2, x: 40, y: -20 });
     // Transport, 400 by 100 at 760 and 490: 480 by 120 with its margins, so 4 times across.
     expect(zoomTo(camera, { x: 760, y: 490, width: 400, height: 100 })).toEqual({ zoom: 4, x: 0, y: 0 });
+  });
+});
+
+describe("the minimap and find move the view", () => {
+  const camera = { x: 0, y: 0, width: 1920, height: 1080 };
+
+  test("a press on the minimap centers the view there, at the same zoom", () => {
+    expect(centeredOn(camera, { zoom: 2, x: 0, y: 0 }, [1460, 540])).toEqual({ zoom: 2, x: 500, y: 0 });
+    expect(viewedCamera(camera, centeredOn(camera, { zoom: 4, x: 0, y: 0 }, [240, 135]))).toEqual({ x: 0, y: 0, width: 480, height: 270 });
+  });
+
+  test("a thing found already in sight leaves the view as it is", () => {
+    const view = { zoom: 2, x: 0, y: 0 };
+    expect(inSight(camera, view, { x: 600, y: 400, width: 100, height: 100 })).toBe(view);
+    expect(inSight(camera, FIT, { x: 0, y: 0, width: 1920, height: 1080 })).toBe(FIT);
+  });
+
+  test("a thing out of sight is centered at the same zoom, or zoomed out to when it is larger than the part shown", () => {
+    expect(inSight(camera, { zoom: 4, x: 0, y: 0 }, { x: 100, y: 100, width: 200, height: 100 })).toEqual({ zoom: 4, x: -760, y: -390 });
+    expect(inSight(camera, { zoom: 8, x: 0, y: 0 }, { x: 0, y: 0, width: 960, height: 100 })).toEqual(zoomTo(camera, { x: 0, y: 0, width: 960, height: 100 }));
   });
 });

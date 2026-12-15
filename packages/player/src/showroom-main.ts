@@ -6,7 +6,7 @@
 // typesets TeX does. The
 // dialog of a timeline uses the styles of the page of timelines.
 import type { Plan, Scene } from "@lonely-chart/contracts";
-import { type Connecting, type Guides, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
+import { type Connecting, type Guides, type HandleKinds, type Renderer, type Theme, createRenderer } from "@lonely-chart/renderer-svg";
 import {
   PlanIndex,
   type TexRenderer,
@@ -341,7 +341,7 @@ function drawHomePicture(frame: HTMLElement, theme: ThemeName, which: number): v
  * Draw the scene the studio shows into the canvas of a state of its shell: the end of the
  * first scene of the plan, in the theme of the frame, as the studio's canvas draws it.
  */
-function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, selected: readonly string[], handles: string | null, connecting: Connecting | null, guides: Guides | null, camera?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null, timeMs?: number | null, chosen?: string | null, ghost?: number, marquee?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null): void {
+function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, selected: readonly string[], handles: string | null, handleKinds: HandleKinds | null, connecting: Connecting | null, guides: Guides | null, camera?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null, timeMs?: number | null, chosen?: string | null, ghost?: number, marquee?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null): void {
   const plan = SHELL.plans[which];
   if (!plan) return;
   const story = plan.stories[0];
@@ -352,7 +352,7 @@ function drawShellScene(stage: HTMLElement, theme: ThemeName, which: number, sel
   stage.append(svg);
   const renderer = createRenderer(svg, rendererTheme(theme));
   renderer.setSelection(selected);
-  renderer.setHandles(handles);
+  renderer.setHandles(handles, handleKinds ?? undefined);
   renderer.setConnecting(connecting);
   renderer.setGuides(guides);
   renderer.setMarquee(marquee ?? null);

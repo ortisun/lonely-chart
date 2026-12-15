@@ -4,20 +4,26 @@ import type { Plan } from "@lonely-chart/contracts";
 import {
   CONNECTOR_END_GAP,
   CURVE_PIECES,
+  ROUTE_CLEARANCE,
   ELBOW_STRAIGHT_OVERLAP,
   type NodeFrame,
   PlanIndex,
   connect,
+  crosses,
   curved,
   documentPaint,
+  facingSide,
   PlanVersionError,
   ease,
   frameAt,
   handPoints,
   outlineAt,
   pathTo,
+  routeAround,
   sceneTitle,
+  sideMiddle,
   stateAt,
+  throughBends,
 } from "../src/index.ts";
 import { placeOf } from "../src/state.ts";
 
@@ -136,6 +142,70 @@ describe("a diamond and a line drawn by hand", () => {
   });
 });
 
+describe("connectors bent, fixed and routed around", () => {
+  const index = load("connectors-bent-fixed-and-routed-around");
+  const frame = frameAt(index, { story: "main", path: ["the-network"], timeMs: index.story("main").scenes[0]?.durationMs ?? 0 });
+  const firewall = node(frame.nodes, "firewall");
+
+  test("an elbow that would cross a box of its view goes around it, at right angles", () => {
+    const request = node(frame.nodes, "request").points;
+    // From the right side of the client to the left side of the server, never through the firewall.
+    expect(request[0]).toEqual([480, 540]);
+    expect(request.at(-1)?.[1]).toBe(540);
+    expect(crosses(request, [firewall])).toBe(false);
+    for (let index = 1; index < request.length; index += 1) {
+      const [a, b] = [request[index - 1]!, request[index]!];
+      expect(a[0] === b[0] || a[1] === b[1]).toBe(true);
+    }
+    // It keeps the clearance from the firewall: its top runs 24 above it.
+    expect(Math.min(...request.map((point) => point[1]))).toBe(firewall.y - ROUTE_CLEARANCE);
+  });
+
+  test("an end fixed to a side leaves and enters the middle of that side", () => {
+    const reply = node(frame.nodes, "reply").points;
+    // The bottom of the server, then under the firewall, into the bottom of the client, short by the gap of its arrowhead.
+    expect(reply[0]).toEqual([1600, 640]);
+    expect(reply.at(-1)).toEqual([320, 640 + CONNECTOR_END_GAP]);
+    expect(Math.max(...reply.map((point) => point[1]))).toBe(firewall.y + firewall.height + ROUTE_CLEARANCE);
+    expect(crosses(reply, [firewall])).toBe(false);
+  });
+
+  test("a straight connector passes through its bends, which its node names", () => {
+    const watches = node(frame.nodes, "watches");
+    expect(watches.bends).toEqual([[1600, 180]]);
+    expect(watches.points[1]).toEqual([1600, 180]);
+    // It leaves the ellipse of the monitor on its outline toward the bend, at its right end.
+    expect(watches.points[0]).toEqual([1120, 180]);
+    // And enters the top of the server from above, short by its gap.
+    expect(watches.points[2]).toEqual([1600, 440 - CONNECTOR_END_GAP]);
+    expect(node(frame.nodes, "request").bends).toBeUndefined();
+  });
+
+  test("an elbow through bends runs along one axis and turns once onto the other", () => {
+    const box = (x: number) => ({ x, y: 0, width: 100, height: 60 });
+    expect(throughBends(box(0), box(400), [[250, 200]], true)).toEqual([[50, 60], [50, 200], [250, 200], [450, 200], [450, 60]]);
+    // A bend level with a box leaves its side straight toward it.
+    expect(throughBends(box(0), box(400), [[250, 30]], true)).toEqual([[100, 30], [250, 30], [400, 30]]);
+    // A fixed side wins over the side that faces the bend, at its middle.
+    expect(throughBends(box(0), box(400), [[250, 30]], true, "top", null)[0]).toEqual([50, 0]);
+    // A bend dragged under the firewall: out of the bottom of the client and into the bottom of
+    // the server, never back along the line it came by, nor through the firewall.
+    const client = { x: 160, y: 440, width: 320, height: 200 };
+    const server = { x: 1440, y: 440, width: 320, height: 200 };
+    expect(throughBends(client, server, [[960, 860]], true, null, null, [firewall])).toEqual([[320, 640], [320, 860], [960, 860], [1600, 860], [1600, 640]]);
+  });
+
+  test("a route around finds none when the box it leaves is walled in, and the elbow then runs as before", () => {
+    const a = { x: 0, y: 0, width: 100, height: 60 };
+    const b = { x: 600, y: 0, width: 100, height: 60 };
+    // A box that overlaps an end, such as a frame drawn around it, is not gone around.
+    expect(routeAround(a, b, [{ x: -50, y: -50, width: 200, height: 160 }])).toEqual([[100, 30], [600, 30]]);
+    expect(connect(a, b, true, { around: [{ x: 300, y: 200, width: 50, height: 50 }] })).toEqual([[100, 30], [594, 30]]);
+    expect(sideMiddle(a, "bottom")).toEqual([50, 60]);
+    expect(facingSide(a, [400, 40])).toBe("right");
+  });
+});
+
 describe("the background of a view", () => {
   test("is a token for a word of the theme, as written for a hexadecimal, and null when the view writes none", () => {
     const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
@@ -209,6 +279,25 @@ describe("where the words of a box stand", () => {
     expect(frame.nodes.find((each) => each.key === first.entity)).toMatchObject({ line: "dashed", fontSize: 48 });
     const plain = frame.nodes.find((each) => each.key === second.entity);
     expect([plain?.line, plain?.fontSize]).toEqual([undefined, undefined]);
+  });
+  test("an appearance takes its opacity as a fraction apart from how far it is shown, and a box its sharp edges", () => {
+    const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
+    const position = { story: "main", path: ["seven-layers"], timeMs: 1e9 };
+    const view = plan.views.find((each) => each.id === "stack") as Plan["views"][number];
+    const [first, second, third] = view.appearances.filter((each) => each.entity);
+    if (!first || !second || !third) throw new Error("The stack has no three boxes.");
+    Object.assign(first.properties, { opacity: 40, edges: "sharp" });
+    Object.assign(second.properties, { opacity: 0, shape: "diamond" });
+    Object.assign(third.properties, { opacity: 100, shape: "diamond", edges: "sharp" });
+    const frame = frameAt(new PlanIndex(plan), position);
+    const node = (key: string | null | undefined) => frame.nodes.find((each) => each.key === key);
+    // Drawn at 0, a box is still in the frame, revealed, for an editor to select.
+    expect(node(first.entity)).toMatchObject({ opacity: 1, alpha: 0.4, edges: "sharp" });
+    expect(node(second.entity)).toMatchObject({ opacity: 1, alpha: 0, edges: "round" });
+    expect(node(third.entity)).toMatchObject({ opacity: 1, edges: "sharp" });
+    expect(node(third.entity)?.alpha).toBeUndefined();
+    const plain = frame.nodes.find((each) => each.shape === "rectangle" && each.key !== first.entity);
+    expect([plain?.alpha, plain?.edges]).toEqual([undefined, undefined]);
   });
 });
 

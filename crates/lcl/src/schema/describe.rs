@@ -277,6 +277,7 @@ pub fn describe(tree: &SyntaxTree, path: &str) -> Option<Description> {
         .iter()
         .filter(|field| !group || definition::GROUP_KEYS.contains(&field.name))
         .filter(|field| !connector || definition::CONNECTOR_KEYS.contains(&field.name))
+        .filter(|field| connector || !definition::CONNECTOR_ONLY.contains(&field.name))
         .map(|field| {
             let basic = if connector {
                 definition::CONNECTOR_BASIC.contains(&field.name)
@@ -448,7 +449,7 @@ const fn kind_of(ty: Type) -> &'static str {
         Type::Reference => "reference",
         Type::Qualified => "qualified",
         Type::Version => "version",
-        Type::Number => "number",
+        Type::Number | Type::Percent => "number",
         Type::Length => "length",
         Type::Duration => "duration",
         Type::Angle => "angle",
@@ -462,6 +463,7 @@ const fn kind_of(ty: Type) -> &'static str {
         Type::Region => "region",
         Type::Range => "range",
         Type::Points => "points",
+        Type::Bends => "bends",
         Type::Choice(_) => "choice",
         Type::Targets => "targets",
         Type::List(_) => "list",
@@ -540,9 +542,21 @@ mod tests {
             describe(&tree, "views/hosts/appearances/sender-stack").expect("the group is there");
         assert_eq!(group.part, "group");
         let names: Vec<&str> = group.keys.iter().map(|key| key.name).collect();
+        // The place, the size and the title of a container, and the lock, beside the frame.
         assert_eq!(
             names,
-            ["id", "members", "shape", "fill", "stroke", "stroke-width"]
+            [
+                "id",
+                "members",
+                "shape",
+                "at",
+                "size",
+                "text",
+                "fill",
+                "stroke",
+                "stroke-width",
+                "locked"
+            ]
         );
         let view = describe(&tree, "views/stack").expect("the view is there");
         assert_eq!(view.part, "view");

@@ -5,7 +5,7 @@
 export { Banner, type BannerProps, type BannerTone } from "./banner.tsx";
 export { Button, type ButtonProps, type ButtonVariant } from "./button.tsx";
 export { type ChoiceItem, ChoiceField, type ChoiceFieldProps } from "./choice-field.tsx";
-export { ChoiceGroup, type ChoiceGroupProps, type ChoiceOption, ColorChoice, type ColorChoiceProps, isHexColor, QuickChoice, type QuickChoiceProps } from "./choice-group.tsx";
+export { ChoiceGroup, type ChoiceGroupProps, type ChoiceOption, COLOR_KEYS, ColorChoice, type ColorChoiceProps, type ColorFamily, familyHolding, isHexColor, QuickChoice, type QuickChoiceProps } from "./choice-group.tsx";
 export { DialogBody, type DialogBodyProps, ModalDialog } from "./dialog.tsx";
 export { Field, type FieldProps } from "./field.tsx";
 export { IconButton, type IconButtonProps } from "./icon-button.tsx";
@@ -25,3 +25,5 @@ export { cssOfThemes, cssValue, declarations, variableOf } from "./tokens.ts";
  */
 export const PRESSABLE_STYLE_ID = "react-aria-pressable-style";
 export { PopoverButton, type PopoverButtonProps } from "./popover-button.tsx";
+export { CommandPalette, type CommandPaletteProps, PaletteBody, type PaletteItem } from "./palette.tsx";
+export { ValueSlider, type ValueSliderProps } from "./slider.tsx";

@@ -63,6 +63,9 @@ describe("the states of the shell in the showroom", () => {
       ["Connecting", 0, true],
       ["Making from a box", 0, true],
       ["The menu of the right button", 0, true],
+      ["Finding on the canvas", 0, true],
+      ["The command palette", 0, true],
+      ["The keys", 0, true],
       ["Snapping", 0, true],
       ["Zoomed in", 0, true],
       ["Last plan kept", 0, true],
@@ -75,10 +78,12 @@ describe("the states of the shell in the showroom", () => {
       ["Asset drawer, searched", 0, true],
       ["Asset drawer, a set that did not arrive", 0, true],
       ["First steps, all done", 0, true],
+      ["Your library", 0, true],
+      ["Replace with an asset", 0, true],
       ["Proposals of an agent", 0, true],
       ["Proposals, reviewed", 0, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(25);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(28);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(broken(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -96,6 +101,14 @@ describe("the states of the shell in the showroom", () => {
     expect(said("On the canvas")).toContain('class="studio-code-mount"');
     expect(said("Not saved")).toContain("Retry");
     expect(said("Changed on disk")).toContain("Take the file&#x27;s version");
+    // The library (design 12): the drawer shows Your library first, each entry with its sketch;
+    // opened to replace Transport, it names the box and offers no library.
+    expect(said("Your library")).toContain('aria-label="Your library"');
+    expect(said("Your library")).toContain("Transport and Session");
+    expect(said("Your library")).toContain("Application, Presentation and 5 more");
+    expect(said("Replace with an asset")).toContain("Replace Transport</h2>");
+    expect(said("Replace with an asset")).toContain("Its name, its words and its connections stay.");
+    expect(said("Replace with an asset")).not.toContain('aria-label="Your library"');
     // The proposals of an agent: the banner counts them, and the dialog shows the one ready with
     // its difference in words and Accept, and why the other no longer applies.
     expect(said("Proposals of an agent")).toContain("An agent proposes a change to this document, and 1 no longer applies.");
@@ -137,13 +150,24 @@ describe("the states of the shell in the showroom", () => {
     expect(rotatable(plan, "stack", "transport")).not.toHaveProperty("refused");
     expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
     expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
-    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Snapping", "Zoomed in"]);
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Finding on the canvas", "The command palette", "Snapping", "Zoomed in", "Replace with an asset"]);
     // The pad stands beside Transport, with its four buttons; the menu, on Transport.
     const html = (name: string) => states.find((state) => state.name === name)?.html ?? "";
     expect(html("Making from a box")).toContain('aria-label="Make from Transport"');
     expect(html("Making from a box")).toMatch(/data-scene-at="[\d.]+,[\d.]+"/);
     expect(html("The menu of the right button")).toContain('aria-label="Menu of Transport"');
     expect(html("The menu of the right button")).toContain("Add a connected box");
+    // Find holds its words, says which thing of how many, and marks the words in the thing found;
+    // the palette lists the commands of the view its words find, each with its keys; the keys
+    // show every group.
+    expect(html("Finding on the canvas")).toContain('value="trans"');
+    expect(html("Finding on the canvas")).toContain("1 of 1");
+    expect(html("Finding on the canvas")).toContain("4 <mark>Trans</mark>port");
+    expect(html("The command palette")).toContain('value="zoom"');
+    expect(html("The command palette").match(/class="ds-palette-label"[^>]*>([^<]+)</g)?.map((label) => label.replace(/.*>|<$/g, ""))).toEqual(["Zoom in", "Zoom out", "Zoom to the whole scene", "Zoom to what is selected"]);
+    expect(html("The keys").match(/class="studio-shortcuts-name"[^>]*>([^<]+)</g)?.map((name) => name.replace(/.*>|<$/g, ""))).toEqual(["Tools", "Edit", "Arrange", "View"]);
+    // Every state with a document offers the palette in its top bar, and the keys in its menu.
+    expect(html("On the canvas")).toContain('aria-label="Search or run a command"');
     // The inspector shows what the studio shows: the scene with nothing selected, Transport and
     // its entity when it is selected, "Advanced" open in its own state, and why it is empty
     // when the document does not compile or parse.
@@ -209,7 +233,8 @@ describe("the states of the shell in the showroom", () => {
     const zoomed = states.find((state) => state.name === "Zoomed in");
     expect(zoomed?.selection?.view).toEqual({ zoom: 4, x: 0, y: 0 });
     expect(zoomed?.selection?.camera).toEqual({ x: 720, y: 405, width: 480, height: 270 });
-    expect(zoomed?.html).toContain("400% <span class=\"studio-zoom-hint\">Shift 1 shows the whole scene</span>");
+    expect(zoomed?.html).toContain('<span class="studio-corner-zoom">400%</span>');
+    expect(zoomed?.html).toContain('class="studio-minimap-view" x="720" y="405" width="480" height="270"');
     expect(said("Zoomed in")).toContain("Zoom 400%, on what is selected.");
     // "A list of parts" opens the actions of Down the sender on its first together, with its
     // tools and its own list of three actions; the other states keep every list closed.
@@ -226,7 +251,9 @@ describe("the states of the shell in the showroom", () => {
     expect(asText).toContain("Appearances, as text");
     expect(asText).toContain("&lt;appearances&gt;\n  &lt;appearance id=&quot;stack-title&quot;");
     expect(asText).toContain("Ctrl or Cmd with Enter applies it; Escape cancels.");
-  });
+    // It renders every state of the shell several times: 2 seconds alone, four times that under
+    // the parallel load of make check.
+  }, 30_000);
 
   test("show a move whose text compiles to the places its canvas draws", async () => {
     const compiler = await createCompiler(readFileSync(inject("compilerModule")), { sets: folderSets() });

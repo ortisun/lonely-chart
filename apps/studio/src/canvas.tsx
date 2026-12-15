@@ -9,8 +9,11 @@
 // proportions from a corner, and its round handle turns it, Shift snapping the angle. Alt with
 // a letter aligns what is selected, and Alt Shift with H or V spaces it evenly. The wheel pans
 // and, with Ctrl or a pinch, zooms under the pointer; Space held or the middle button drags the
-// view; plus and minus zoom, Shift 1 shows the whole scene and Shift 2 what is selected. How the
-// canvas looks at the scene is its own, never the document's.
+// view; plus and minus zoom, Shift 1 shows the whole scene and Shift 2 what is selected. The
+// corner at its lower left holds the zoom and the history, a minimap at its lower right shows
+// where the view is while it is zoomed or moved, and Ctrl F finds things of the scene by their
+// words (the brief of 2026-12-13, wave 5). How the canvas looks at the scene is its own, never
+// the document's.
 import type { Plan } from "@lonely-chart/contracts";
 import { ContextMenu, MenuList } from "@lonely-chart/design-system";
 import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_HANDLED_PIXELS, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens, wordsAt } from "@lonely-chart/renderer-svg";
@@ -19,13 +22,20 @@ import { type Frame, type NodeFrame, PlanIndex, frameAt, objectsAt, pathTo } fro
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
 import type { Layering } from "./style.ts";
 import { ASSET_DRAG_TYPE } from "./drawer.ts";
-import { CANVAS_MENU, ContextPad, nodeMenu, PAD_REACH_PIXELS } from "./context-pad.tsx";
+import { LIBRARY_DRAG_TYPE } from "./library.ts";
+import { canReplace, padShape } from "./replace.ts";
+import { canvasMenu, ContextPad, LOCKED_MENU, nodeMenu, PAD_REACH_PIXELS } from "./context-pad.tsx";
+import { type Area, type Axis, containerKeys, lockedKeys } from "./structure.ts";
 import { areaBetween, keysInside } from "./marquee.ts";
-import { FIT, panBy, type View, viewedCamera, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
+import { centeredOn, FIT, inSight, panBy, type View, viewedCamera, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
+import { Corner, type HistoryControls, type MiniThing, Minimap } from "./corner.tsx";
+import { FindPanel } from "./find-panel.tsx";
+import { findThings, foundWords, nextFound } from "./find.ts";
 import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
 import { LOCK_KEY, shapeOfTool, type Tool, toolOfKey } from "./tools.ts";
 import { simplified, snapAngle } from "./drawn.ts";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Grip, RouteTarget } from "./route.ts";
+import { type MutableRefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /** How far, in pixels on screen, a press must travel before it is a drag and not a click. */
 export const DRAG_THRESHOLD_PIXELS = 3;
@@ -59,6 +69,17 @@ export interface ResizeSession {
   preview(dx: number, dy: number, keepRatio: boolean): Plan;
   /** The one edit of the resize. */
   commit(dx: number, dy: number, keepRatio: boolean): void;
+}
+
+/**
+ * A drag of a handle of the route of a connector: the plan to draw while it goes on and the
+ * edit at its end, for the pointer at `at` in scene units, over the box `over` when an end is
+ * dragged, `scale` scene units a pixel. The commit says whether it asked for an edit, so that
+ * the canvas keeps the route drawn until the edit lands, or draws it back as it was.
+ */
+export interface RouteSession {
+  preview(at: readonly [number, number], over: RouteTarget | null, scale: number): Plan;
+  commit(at: readonly [number, number], over: RouteTarget | null, scale: number): boolean;
 }
 
 /** What Ctrl or Cmd with C, X, V or D asks of the selection. */
@@ -116,6 +137,16 @@ export interface CanvasProps {
   readonly onAddLine?: (view: string | null, from: readonly [number, number], to: readonly [number, number]) => void;
   /** Add a line drawn by hand through `points`, in scene units, by the tool Draw. */
   readonly onAddSketch?: (view: string | null, points: readonly (readonly [number, number])[]) => void;
+  /** Draw a container over `area`, in scene units: a drag of the tool Frame (design 11, decision 2). */
+  readonly onAddFrame?: (view: string | null, area: Area) => void;
+  /** Make room, or take it away, from `line` on `axis` by `delta` scene units: a drag of the tool Space (design 11, decision 6). */
+  readonly onSpace?: (view: string | null, axis: Axis, line: number, delta: number) => void;
+  /** Lock the things `keys`, or unlock them: Ctrl Shift L, and Lock and Unlock of the menu (design 11, decision 3). */
+  readonly onLockKeys?: (keys: readonly string[], view: string | null, lock: boolean) => void;
+  /** Add a lane under the container `key` (design 11, decision 4). */
+  readonly onAddLane?: (key: string, view: string | null) => void;
+  /** The keys the panel of the layers hides while the author works; drawn by the player still. */
+  readonly hidden?: ReadonlySet<string>;
   /** Copy the boxes `keys` moved by `offset`, in scene units, leaving them where they are: a drag with Alt. */
   readonly onDuplicateMove?: (keys: readonly string[], view: string | null, offset: readonly [number, number]) => void;
   /** Whether the tool in use stays after it is used, as Excalidraw's lock keeps it. */
@@ -158,8 +189,42 @@ export interface CanvasProps {
   readonly onClipboard?: (verb: ClipboardVerb, keys: readonly string[], view: string | null) => void;
   /** Asked to resize the box `key` from `handle`; null when it cannot be resized, which the studio says. */
   readonly onResizeStart?: (key: string, handle: Handle, view: string | null) => ResizeSession | null;
+  /**
+   * Asked to change the route of the connector `key` by a drag of `grip`, its start and end as
+   * drawn being `ends`; null when its route cannot change, which the studio says.
+   */
+  readonly onRouteStart?: (key: string, grip: Grip, view: string | null, ends: readonly [readonly [number, number], readonly [number, number]]) => RouteSession | null;
+  /** Given a double click on the bend `index` of the connector `key`, which removes it. */
+  readonly onBendRemove?: (key: string, index: number, view: string | null) => void;
   /** Given an asset dragged from the drawer and let go on the canvas: the text the drag carries and the point, in scene units. */
   readonly onDropAsset?: (text: string, at: readonly [number, number], view: string | null) => void;
+  /** Given an entry of the library dragged from the drawer and let go on the canvas: its identifier and the point, in scene units (design 12). */
+  readonly onDropEntry?: (id: string, at: readonly [number, number], view: string | null) => void;
+  /** Keep the boxes `keys` in the author's library: Add to library of the menu (design 12, decision 2). */
+  readonly onKeep?: (keys: readonly string[], view: string | null) => void;
+  /** Open the drawer to replace the drawing of the box `key`: Replace with an asset… of the pad and the menu (design 12, decision 5). */
+  readonly onReplaceStart?: (key: string, view: string | null) => void;
+  /** Undo and redo, as the buttons at the lower left offer them; absent, the buttons are not shown. */
+  readonly history?: HistoryControls | undefined;
+  /** Filled with what the canvas does for the command palette: the zoom, find and select all. */
+  readonly control?: MutableRefObject<CanvasControl | null> | undefined;
+  /** Asked to show the keys, by `?` while the canvas has the focus. */
+  readonly onKeys?: (() => void) | undefined;
+}
+
+/** What the canvas does when the command palette asks, as its keys and buttons do. */
+export interface CanvasControl {
+  readonly zoomIn: () => void;
+  readonly zoomOut: () => void;
+  /** The whole scene, as Shift 1. */
+  readonly whole: () => void;
+  /** What is selected, whole, as Shift 2. */
+  readonly toSelection: () => void;
+  /** Open Find on the canvas, as Ctrl F. */
+  readonly find: () => void;
+  readonly selectAll: () => void;
+  /** Whether the view can zoom in or out further, and whether it shows the whole scene. */
+  readonly zoom: () => { readonly canIn: boolean; readonly canOut: boolean; readonly whole: boolean };
 }
 
 interface Press {
@@ -169,7 +234,9 @@ interface Press {
    * and Text; `line`, `draw` and `erase` for the tools Line, Draw and Eraser; null for a press on
    * a node or the empty canvas.
    */
-  readonly handle: Handle | "rotate" | "port" | "create" | "line" | "draw" | "erase" | null;
+  readonly handle: Handle | "rotate" | "port" | "create" | "line" | "draw" | "erase" | "route" | "space" | null;
+  /** For a drag of a handle of a route: the session, and what it holds. */
+  readonly routing?: { readonly session: RouteSession; readonly grip: Grip };
   /** For Draw: the points of the stroke so far, in scene units. */
   trail?: [number, number][];
   /** For the Eraser: the keys it passed over. */
@@ -196,16 +263,43 @@ interface Press {
   dragged: boolean;
 }
 
+/**
+ * What a handle of the route of a connector holds, read from the marks the renderer gives it:
+ * an end, a bend, or the handle that adds a bend; null for any other element.
+ */
+function gripOf(element: Element): Grip | null {
+  const marked = element.closest?.("[data-end], [data-bend], [data-insert]");
+  if (!marked) return null;
+  const end = marked.getAttribute("data-end");
+  if (end === "from" || end === "to") return { kind: "end", end };
+  const bend = marked.getAttribute("data-bend");
+  if (bend !== null) return { kind: "bend", index: Number(bend) };
+  const insert = marked.getAttribute("data-insert");
+  return insert !== null ? { kind: "insert", index: Number(insert) } : null;
+}
+
+/**
+ * The frame of a scene as the canvas draws it: at the moment `timeMs`, or at the end of the
+ * scene, a later scene drawn after the scenes a viewer passes through to reach it.
+ */
+function framing(plan: Plan, story: string, scene: string, timeMs: number | null) {
+  const index = new PlanIndex(plan);
+  const shownStory = plan.stories.find((each) => each.id === story);
+  const durationMs = shownStory?.scenes.find((each) => each.id === scene)?.durationMs ?? 0;
+  const position = { story, path: (shownStory ? pathTo(shownStory, scene) : undefined) ?? [scene], timeMs: Math.min(timeMs ?? durationMs, durationMs) };
+  return { frame: frameAt(index, position, EDITING), index, position };
+}
+
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked = false, onLock }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked = false, onLock, onRouteStart, onBendRemove, history, control, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden = NO_KEYS, onDropEntry, onKeep, onReplaceStart }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock });
-  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock };
+  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden, onDropEntry, onKeep, onReplaceStart });
+  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden, onDropEntry, onKeep, onReplaceStart };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
-  // readout of the zoom. Space held turns a drag into a pan.
+  // corner and the minimap. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
   const [viewShown, setViewShown] = useState<View>(initialView);
   const spacing = useRef(false);
@@ -254,13 +348,28 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     if (!drawing.current) return;
     const { width, height } = size();
     drawing.current.renderer.setViewport(width, height);
-    drawing.current.renderer.render({ ...frame, camera: viewedCamera(frame.camera, viewing.current) });
+    // What the panel of the layers hides is left out while the author works (design 11, decision 5).
+    const away = latest.current.hidden;
+    const nodes = away.size > 0 ? frame.nodes.filter((node) => !away.has(node.key)) : frame.nodes;
+    drawing.current.renderer.render({ ...frame, nodes, camera: viewedCamera(frame.camera, viewing.current) });
+  };
+  // The keys of the view on screen a click, a drag over an area, Tab and the Eraser pass by:
+  // what is locked (design 11, decision 3) and what the panel of the layers hides.
+  const untouchable = (): Set<string> => {
+    const away = new Set(lockedKeys(latest.current.plan, shown.current?.frame.view ?? null));
+    for (const key of latest.current.hidden) away.add(key);
+    return away;
   };
   const look = (next: View) => {
     viewing.current = next;
     setViewShown(next);
     if (shown.current) paint(shown.current.frame);
   };
+
+  // What the panel of the layers hides or shows again is drawn at once.
+  useEffect(() => {
+    if (shown.current) paint(shown.current.frame);
+  }, [hidden]);
 
   // The renderer, kept while the plan changes, so an edit redraws without a new element.
   useEffect(() => {
@@ -285,18 +394,14 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
 
   useEffect(() => {
     if (!drawing.current) return;
-    const index = new PlanIndex(plan);
-    const shownStory = plan.stories.find((each) => each.id === story);
-    const durationMs = shownStory?.scenes.find((each) => each.id === scene)?.durationMs ?? 0;
-    // A later scene is drawn after the scenes a viewer passes through to reach it.
-    const position = { story, path: (shownStory ? pathTo(shownStory, scene) : undefined) ?? [scene], timeMs: Math.min(timeMs ?? durationMs, durationMs) };
-    const frame = frameAt(index, position, EDITING);
+    const { frame, index, position } = framing(plan, story, scene, timeMs);
     // Another view of the document opens at its whole scene.
     if (shown.current && shown.current.frame.view !== frame.view) {
       viewing.current = FIT;
       setViewShown(FIT);
     }
     shown.current = { frame, index, position };
+    setFramed(frame);
     drawing.current.renderer.setSelection(latest.current.selected);
     drawing.current.renderer.setHandles(latest.current.handles, latest.current.handleKinds);
     if (hovered.current && !latest.current.connectables.has(hovered.current)) hovered.current = null;
@@ -315,7 +420,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
   // Ctrl A and Select all of the menu: every object of the scene on screen.
   const selectAll = () => {
     if (!shown.current) return;
-    const everything = keysInside(shown.current.frame.nodes, { x: -1e9, y: -1e9, width: 2e9, height: 2e9 });
+    const away = untouchable();
+    const everything = keysInside(shown.current.frame.nodes, { x: -1e9, y: -1e9, width: 2e9, height: 2e9 }).filter((key) => !away.has(key));
     latest.current.onPickMany?.(everything, shown.current.frame.view, false);
   };
   // Shift 1 and Show the whole scene of the menu.
@@ -323,6 +429,68 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     look(FIT);
     latest.current.onSay?.("The whole scene.");
   };
+  // Plus and minus, the buttons of the lower left and the palette: a step of the zoom on the
+  // middle of what the canvas shows.
+  const zoomBy = (factor: number) => {
+    const now = shown.current;
+    if (!now) return;
+    const middle = cameraNow() ?? now.frame.camera;
+    const next = zoomAt(viewing.current, now.frame.camera, factor, [middle.x + middle.width / 2, middle.y + middle.height / 2]);
+    look(next);
+    latest.current.onSay?.(`Zoom ${zoomLabel(next)}.`);
+  };
+  // Shift 2 and the palette: what is selected, whole.
+  const toSelection = () => {
+    const now = shown.current;
+    if (!now) return;
+    const box = boundsOf(now.frame.nodes.filter((node) => latest.current.selected.includes(node.key) && node.points.length === 0));
+    if (!box) {
+      latest.current.onSay?.("Select a box to zoom to it.");
+      return;
+    }
+    const next = zoomTo(now.frame.camera, box);
+    look(next);
+    latest.current.onSay?.(`Zoom ${zoomLabel(next)}, on what is selected.`);
+  };
+
+  // Find on the canvas (the brief of 2026-12-13, wave 5): the frame on screen, kept in state so
+  // that the minimap and the things found follow an edit, the words typed, and the place of
+  // the thing gone to.
+  // The first is computed on the first render, so that a page rendered ahead, as the
+  // showroom's, shows the controls that follow the frame.
+  const [framed, setFramed] = useState<Frame | null>(() => framing(plan, story, scene, timeMs).frame);
+  const [finding, setFinding] = useState<{ readonly query: string; readonly at: number } | null>(null);
+  const found = useMemo(() => (finding && framed ? findThings(framed.nodes, finding.query) : []), [finding?.query, framed]);
+  const openFind = () => setFinding((now) => now ?? { query: "", at: -1 });
+  const closeFind = () => {
+    setFinding(null);
+    stage.current?.closest<HTMLElement>(".studio-canvas")?.focus();
+  };
+  const goToFound = (at: number) => {
+    const thing = found[at];
+    const now = shown.current;
+    if (!thing || !now || !finding) return;
+    setFinding({ query: finding.query, at });
+    const node = now.frame.nodes.find((each) => each.key === thing.key);
+    const box = node ? (node.points.length > 0 ? boundsOf(node.points.map(([x, y]) => ({ x, y, width: 0, height: 0 }))) : { x: node.x, y: node.y, width: node.width, height: node.height }) : null;
+    if (box) look(inSight(now.frame.camera, viewing.current, box));
+    latest.current.onPick?.(thing.key, now.frame.view, false);
+    latest.current.onSay?.(`${foundWords(found.length, at)}: ${thing.text}.`);
+  };
+  if (control) {
+    control.current = {
+      zoomIn: () => zoomBy(ZOOM_STEP),
+      zoomOut: () => zoomBy(1 / ZOOM_STEP),
+      whole: () => {
+        look(FIT);
+        latest.current.onSay?.("Zoom 100%, the whole scene.");
+      },
+      toSelection,
+      find: openFind,
+      selectAll,
+      zoom: () => ({ canIn: viewing.current.zoom < ZOOM_MAX, canOut: viewing.current.zoom > ZOOM_MIN, whole: viewing.current === FIT }),
+    };
+  }
 
   // The pad of the one box selected (the brief of 2026-12-13, wave 2): beside its right side,
   // past its ports, at the height of its top, as the context pad of the BPMN modelers. It gives
@@ -334,7 +502,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     const host = stage.current;
     const [only] = selected;
     const node = selected.length === 1 ? shown.current?.frame.nodes.find((each) => each.key === only) : undefined;
-    if (!host || !node || !shown.current || node.points.length > 0 || node.shape === "frame" || busy || textEdit || connectList || menuAt || tool !== "select") {
+    const container = node ? containerKeys(plan, shown.current?.frame.view ?? null).has(node.key) : false;
+    if (!host || !node || !shown.current || node.points.length > 0 || (node.shape === "frame" && !container) || busy || textEdit || connectList || menuAt || tool !== "select") {
       setPadBox(null);
       return;
     }
@@ -448,12 +617,20 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     // The topmost box that can be connected under a point of the scene, apart from `except`.
     const boxAt = (point: readonly [number, number], except: string | null, margin = 0): string | null => {
       const nodes = shown.current?.frame.nodes ?? [];
+      const away = untouchable();
       for (let at = nodes.length - 1; at >= 0; at -= 1) {
         const node = nodes[at];
-        if (!node || node.key === except || node.points.length > 0 || !latest.current.connectables.has(node.key)) continue;
+        if (!node || node.key === except || node.points.length > 0 || !latest.current.connectables.has(node.key) || away.has(node.key)) continue;
         if (point[0] >= node.x - margin && point[0] <= node.x + node.width + margin && point[1] >= node.y - margin && point[1] <= node.y + node.height + margin) return node.key;
       }
       return null;
+    };
+    // The box an end of a connector dragged to a point would join: the topmost box that can be
+    // connected, reached a little beyond its outline, where its ports stand.
+    const targetAt = (point: readonly [number, number]): RouteTarget | null => {
+      const key = boxAt(point, null, (SELECTION_GAP_PIXELS + PORT_OFFSET_PIXELS + PORT_TARGET_PIXELS / 2) * scaleOf());
+      const node = key ? shown.current?.frame.nodes.find((each) => each.key === key) : undefined;
+      return key && node ? { key, box: { x: node.x, y: node.y, width: node.width, height: node.height } } : null;
     };
     // Under the pointer, a box that can be connected shows its ports, and keeps them while the
     // pointer goes out to one of them.
@@ -483,9 +660,15 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (!latest.current.locked) latest.current.onTool?.("select");
     };
     // The key of the node under a point of the screen, for the Eraser.
+    // A locked thing is passed by: the key is the first under the point that is not locked.
     const keyAt = (event: PointerEvent): string | null => {
-      const under = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;
-      return ((under ?? (event.target as Element)).closest?.("[data-key]") ?? null)?.getAttribute("data-key") ?? null;
+      const away = untouchable();
+      const stack = typeof document.elementsFromPoint === "function" ? document.elementsFromPoint(event.clientX, event.clientY) : [];
+      for (const element of stack.length > 0 ? stack : [event.target as Element]) {
+        const key = element.closest?.("[data-key]")?.getAttribute("data-key") ?? null;
+        if (key && !away.has(key)) return key;
+      }
+      return null;
     };
     // The Eraser draws what it will delete faint, as Excalidraw does, until the release.
     const paintErased = (erased: ReadonlySet<string>) => {
@@ -522,7 +705,14 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         host.setPointerCapture?.(event.pointerId);
         return;
       }
-      if (tool === "box" || tool === "diamond" || tool === "ellipse" || tool === "text") {
+      if (tool === "space") {
+        // Space draws the band of room it makes from the press; the release makes it.
+        event.preventDefault();
+        press = { pointer: event.pointerId, handle: "space", resizing: null, rotating: null, center: null, key: null, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [], moving: null, snapping: null, dragged: false };
+        host.setPointerCapture?.(event.pointerId);
+        return;
+      }
+      if (tool === "box" || tool === "diamond" || tool === "ellipse" || tool === "text" || tool === "frame") {
         // The release makes it: a click its usual size there, a drag the rectangle drawn.
         event.preventDefault();
         press = { pointer: event.pointerId, handle: "create", resizing: null, rotating: null, center: null, key: null, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [], moving: null, snapping: null, dragged: false };
@@ -537,6 +727,19 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
           return;
         }
         press = { pointer: event.pointerId, handle: "port", port: null, target: null, resizing: null, rotating: null, center: null, key: from, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [from], moving: null, snapping: null, dragged: false };
+        host.setPointerCapture?.(event.pointerId);
+        return;
+      }
+      // A handle of the route of the connector selected: an end, a bend, or the handle that adds one.
+      const grip = gripOf(event.target as Element);
+      const routed = latest.current.handles;
+      if (grip && routed) {
+        const node = shown.current?.frame.nodes.find((each) => each.key === routed);
+        const ends = node && node.points.length >= 2 ? ([node.points[0], node.points.at(-1)] as [readonly [number, number], readonly [number, number]]) : null;
+        const session = ends ? (latest.current.onRouteStart?.(routed, grip, view(), ends) ?? null) : null;
+        if (!session) return;
+        event.preventDefault();
+        press = { pointer: event.pointerId, handle: "route", routing: { session, grip }, resizing: null, rotating: null, center: null, key: routed, shift: event.shiftKey, x: event.clientX, y: event.clientY, scale: scaleOf(), keys: [routed], moving: null, snapping: null, dragged: false };
         host.setPointerCapture?.(event.pointerId);
         return;
       }
@@ -574,7 +777,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         host.setPointerCapture?.(event.pointerId);
         return;
       }
-      const key = (event.target as Element).closest("[data-key]")?.getAttribute("data-key") ?? null;
+      const key = keyAt(event);
       const { selected: now, onPick: pick } = latest.current;
       let keys = now;
       if (key !== null && !now.includes(key)) {
@@ -629,6 +832,19 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         frameRequest = requestAnimationFrame(() => paintDrawn(points));
         return;
       }
+      if (press.handle === "space") {
+        if (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS) return;
+        press.dragged = true;
+        dragging.current = true;
+        setBusy(true);
+        const band = spaceBand(toScene(press.x, press.y), toScene(event.clientX, event.clientY));
+        cancelAnimationFrame(frameRequest);
+        frameRequest = requestAnimationFrame(() => {
+          drawing.current?.renderer.setMarquee(band.area);
+          if (shown.current) paint(shown.current.frame);
+        });
+        return;
+      }
       if (press.handle === "create") {
         // A drag of a tool of boxes or Text draws the rectangle of what it makes, as in
         // Excalidraw; Shift keeps its sides equal.
@@ -657,6 +873,30 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         frameRequest = requestAnimationFrame(() => {
           drawing.current?.renderer.setMarquee(area);
           if (shown.current) paint(shown.current.frame);
+        });
+        return;
+      }
+      if (press.handle === "route") {
+        // The route follows the pointer; an end over a box joins it, showing the points of its
+        // sides where the end can be fixed, as draw.io shows the fixed points of a shape.
+        if (!press.routing || (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS)) return;
+        press.dragged = true;
+        dragging.current = true;
+        setBusy(true);
+        const at = toScene(event.clientX, event.clientY);
+        const { session, grip } = press.routing;
+        const over = grip.kind === "end" ? targetAt(at) : null;
+        const key = press.key;
+        const scale = press.scale;
+        const position = shown.current?.position;
+        cancelAnimationFrame(frameRequest);
+        frameRequest = requestAnimationFrame(() => {
+          if (!position) return;
+          const previewed = frameAt(new PlanIndex(session.preview(at, over, scale)), position, EDITING);
+          connecting(over ? { from: over.key, target: over.key } : null);
+          // An end over no box is drawn at the pointer, as a rubber band.
+          const loose = grip.kind === "end" && !over;
+          paint(loose ? { ...previewed, nodes: previewed.nodes.map((node) => (node.key === key && node.points.length >= 2 ? { ...node, points: grip.end === "to" ? [...node.points.slice(0, -1), at] : [at, ...node.points.slice(1)] } : node)) } : previewed);
         });
         return;
       }
@@ -730,6 +970,14 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       dragging.current = false;
       setBusy(false);
       cancelAnimationFrame(frameRequest);
+      if (done.handle === "route") {
+        connecting(null);
+        // The route drawn stays until the edit lands, as a resize stays; nothing asked, it goes back.
+        const at = toScene(event.clientX, event.clientY);
+        const asked = done.dragged && done.routing ? done.routing.session.commit(at, done.routing.grip.kind === "end" ? targetAt(at) : null, done.scale) : false;
+        if (!asked && shown.current) paint(shown.current.frame);
+        return;
+      }
       if (done.handle === "erase") {
         // The Eraser stays the tool, as in Excalidraw: Escape or another tool ends it.
         const erased = [...(done.erased ?? [])];
@@ -749,6 +997,30 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         if (done.handle === "line" && start && end) latest.current.onAddLine?.(view(), start, end);
         // A stroke keeps its turns, within half a pixel of the screen.
         if (done.handle === "draw") latest.current.onAddSketch?.(view(), simplified(trail, done.scale / 2));
+        used();
+        return;
+      }
+      if (done.handle === "space") {
+        drawing.current?.renderer.setMarquee(null);
+        if (shown.current) paint(shown.current.frame);
+        if (!done.dragged) {
+          latest.current.onSay?.("Space: drag across or down from where room is needed; a drag back takes room away.");
+          return;
+        }
+        const band = spaceBand(toScene(done.x, done.y), toScene(event.clientX, event.clientY));
+        if (Math.round(band.delta) !== 0) latest.current.onSpace?.(view(), band.axis, Math.round(band.line), Math.round(band.delta));
+        used();
+        return;
+      }
+      if (done.handle === "create" && latest.current.tool === "frame") {
+        drawing.current?.renderer.setMarquee(null);
+        if (shown.current) paint(shown.current.frame);
+        if (!done.dragged) {
+          latest.current.onSay?.("Frame: drag around the boxes it holds.");
+          return;
+        }
+        const area = areaBetween(toScene(done.x, done.y), toScene(event.clientX, event.clientY), event.shiftKey);
+        latest.current.onAddFrame?.(view(), { x: Math.round(area.x), y: Math.round(area.y), width: Math.max(SMALLEST_MADE, Math.round(area.width)), height: Math.max(SMALLEST_MADE, Math.round(area.height)) });
         used();
         return;
       }
@@ -780,7 +1052,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (done.dragged && done.key === null) {
         drawing.current?.renderer.setMarquee(null);
         const area = areaBetween(toScene(done.x, done.y), toScene(event.clientX, event.clientY));
-        const inside = shown.current ? keysInside(shown.current.frame.nodes, area) : [];
+        const away = untouchable();
+        const inside = shown.current ? keysInside(shown.current.frame.nodes, area).filter((key) => !away.has(key)) : [];
         latest.current.onPickMany?.(inside, view(), done.shift);
         if (shown.current) paint(shown.current.frame);
         return;
@@ -854,8 +1127,14 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       look(panBy(viewing.current, dx * unit * scale, dy * unit * scale));
     };
     host.addEventListener("wheel", wheel, { passive: false });
-    // A double click on a box edits its words in place.
+    // A double click on a box edits its words in place; on a bend of a connector, removes it.
     const twice = (event: MouseEvent) => {
+      const below = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;
+      const grip = gripOf(event.target as Element) ?? (below ? gripOf(below) : null);
+      if (grip?.kind === "bend" && latest.current.handles) {
+        latest.current.onBendRemove?.(latest.current.handles, grip.index, view());
+        return;
+      }
       // The press captured the pointer, so the browser may aim the double click at the stage:
       // the box is the one under the point.
       const under = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;
@@ -878,13 +1157,17 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       event.preventDefault();
       const under = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;
       const key = ((event.target as Element).closest("[data-key]") ?? under?.closest("[data-key]"))?.getAttribute("data-key") ?? null;
-      if (key && !latest.current.selected.includes(key)) latest.current.onPick?.(key, view(), false);
+      // A locked thing is not selected: its menu offers only Unlock.
+      const isLocked = key !== null && lockedKeys(latest.current.plan, view()).has(key);
+      if (key && !isLocked && !latest.current.selected.includes(key)) latest.current.onPick?.(key, view(), false);
       const origin = (host.offsetParent ?? host).getBoundingClientRect();
       setMenuAt({ at: [event.clientX - origin.left, event.clientY - origin.top], key, point: toScene(event.clientX, event.clientY) });
     };
     host.addEventListener("contextmenu", contextMenu);
-    // An asset dragged from the drawer: the canvas takes only the drawer's own drag, as a copy.
-    const carriesAsset = (event: DragEvent) => Boolean(latest.current.onDropAsset && event.dataTransfer?.types.includes(ASSET_DRAG_TYPE));
+    // An asset or an entry of the library dragged from the drawer: the canvas takes only the
+    // drawer's own drags, as a copy.
+    const carriesEntry = (event: DragEvent) => Boolean(latest.current.onDropEntry && event.dataTransfer?.types.includes(LIBRARY_DRAG_TYPE));
+    const carriesAsset = (event: DragEvent) => carriesEntry(event) || Boolean(latest.current.onDropAsset && event.dataTransfer?.types.includes(ASSET_DRAG_TYPE));
     const over = (event: DragEvent) => {
       if (!carriesAsset(event) || !event.dataTransfer) return;
       event.preventDefault();
@@ -893,7 +1176,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     const dropped = (event: DragEvent) => {
       if (!carriesAsset(event) || !event.dataTransfer) return;
       event.preventDefault();
-      latest.current.onDropAsset?.(event.dataTransfer.getData(ASSET_DRAG_TYPE), toScene(event.clientX, event.clientY), view());
+      if (carriesEntry(event)) latest.current.onDropEntry?.(event.dataTransfer.getData(LIBRARY_DRAG_TYPE), toScene(event.clientX, event.clientY), view());
+      else latest.current.onDropAsset?.(event.dataTransfer.getData(ASSET_DRAG_TYPE), toScene(event.clientX, event.clientY), view());
     };
     host.addEventListener("dragover", over);
     host.addEventListener("drop", dropped);
@@ -971,6 +1255,16 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         latest.current.onGroup?.(event.shiftKey, now, view());
         return;
       }
+      // Ctrl Shift L locks what is selected, as in Excalidraw, and lets go of it (design 11, decision 3).
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.shiftKey && event.key.toLowerCase() === "l" && !event.defaultPrevented && shown.current) {
+        if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
+        const now = latest.current.selected;
+        if (now.length === 0) return;
+        event.preventDefault();
+        const locked = lockedKeys(latest.current.plan, view());
+        latest.current.onLockKeys?.(now, view(), !now.every((key) => locked.has(key)));
+        return;
+      }
       // Ctrl A selects every object of the scene on screen.
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "a" && !event.defaultPrevented && shown.current) {
         if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
@@ -1015,6 +1309,12 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
       const { selected: now, onPick: pick, onMoveStart: start, onDelete: remove } = latest.current;
       const [only] = now;
+      // ? shows every key, as in Excalidraw.
+      if (event.key === "?" && latest.current.onKeys) {
+        event.preventDefault();
+        latest.current.onKeys();
+        return;
+      }
       // Enter, with Box or Text chosen, puts what the tool makes at the free place nearest the
       // middle: the tools without a pointer.
       const tool = latest.current.tool;
@@ -1070,7 +1370,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       }
       if (event.key === "Tab") {
         if (leaving) return;
-        const objects = objectsAt(shown.current.index, shown.current.position).map((object) => object.key);
+        const away = untouchable();
+        const objects = objectsAt(shown.current.index, shown.current.position).map((object) => object.key).filter((key) => !away.has(key));
         if (objects.length === 0) return;
         const last = now.at(-1);
         const at = last === undefined ? -1 : objects.indexOf(last);
@@ -1115,12 +1416,40 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     };
   }, []);
 
+  // Ctrl F or Cmd F opens Find on the canvas from anywhere but the code, whose text is its own
+  // to search; pressed again, it gives the field the focus.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "f" || event.defaultPrevented || !shown.current) return;
+      if ((event.target as Element | null)?.closest?.(".studio-code")) return;
+      event.preventDefault();
+      setFinding((now) => now ?? { query: "", at: -1 });
+      stage.current?.parentElement?.querySelector<HTMLInputElement>(".studio-find input")?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  // What the minimap draws: the boxes and lines of the frame on screen, apart from a part of a
+  // Mermaid view's backdrop and what is not shown.
+  const miniThings = useMemo<MiniThing[]>(
+    () => (framed ? framed.nodes.filter((node) => !node.backdrop && node.opacity > 0 && (node.points.length > 1 || (node.width > 0 && node.height > 0))).map((node) => ({ key: node.key, x: node.x, y: node.y, width: node.width, height: node.height, points: node.points })) : []),
+    [framed],
+  );
+
   // The commands of the menu of the right button, for the node it was opened on or the canvas.
   const viewNow = () => shown.current?.frame.view ?? null;
   const menuNode = menuAt?.key ? shown.current?.frame.nodes.find((each) => each.key === menuAt.key) : undefined;
   const menuKeys = menuAt?.key ? (selected.includes(menuAt.key) ? selected : [menuAt.key]) : [];
   const oneBox = menuKeys.length === 1 && menuNode !== undefined && menuNode.points.length === 0 && connectables.has(menuNode.key);
-  const menuItems = menuAt?.key ? nodeMenu({ count: menuKeys.length, connector: menuNode?.points.length !== 0, connectable: oneBox, group: menuNode?.shape === "frame" }) : CANVAS_MENU;
+  const lockedNow = menuAt ? lockedKeys(plan, viewNow()) : NO_KEYS;
+  const containersNow = menuAt?.key ? containerKeys(plan, viewNow()) : NO_KEYS;
+  const menuItems =
+    menuAt?.key && lockedNow.has(menuAt.key)
+      ? LOCKED_MENU
+      : menuAt?.key
+        ? nodeMenu({ count: menuKeys.length, connector: menuNode?.points.length !== 0, connectable: oneBox, group: menuNode?.shape === "frame", container: menuKeys.length === 1 && containersNow.has(menuAt.key), replaceable: menuKeys.length === 1 && canReplace(plan, viewNow(), menuAt.key) })
+        : canvasMenu(lockedNow.size > 0);
   const runMenu = (id: string) => {
     const point = menuAt?.point ?? null;
     const at: readonly [number, number] | null = point ? [Math.round(point[0]), Math.round(point[1])] : null;
@@ -1164,6 +1493,24 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       case "fit":
         showWhole();
         return;
+      case "add-lane":
+        if (first) onAddLane?.(first, viewNow());
+        return;
+      case "lock":
+        onLockKeys?.(menuKeys, viewNow(), true);
+        return;
+      case "unlock":
+        if (menuAt?.key) onLockKeys?.([menuAt.key], viewNow(), false);
+        return;
+      case "unlock-all":
+        onLockKeys?.([...lockedNow], viewNow(), false);
+        return;
+      case "keep":
+        onKeep?.(menuKeys, viewNow());
+        return;
+      case "replace":
+        if (first) onReplaceStart?.(first, viewNow());
+        return;
     }
   };
 
@@ -1174,19 +1521,39 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         <ContextPad
           title={padBox.title}
           canConnect={connectables.has(padBox.key)}
-          shape={padBox.shape}
+          shape={padShape(padBox.shape)}
           place={{ left: padBox.left, top: padBox.top }}
           onAddConnected={() => onAddConnected?.(padBox.key, "e", viewNow())}
           onConnect={() => onConnectList?.(padBox.key, viewNow())}
           onShape={(shape) => onShape?.(padBox.key, shape, viewNow())}
           onDelete={() => onDelete?.([padBox.key], viewNow())}
+          onAddLane={padBox.shape === "frame" ? () => onAddLane?.(padBox.key, viewNow()) : undefined}
+          onReplace={onReplaceStart && canReplace(plan, viewNow(), padBox.key) ? () => onReplaceStart(padBox.key, viewNow()) : undefined}
         />
       ) : null}
       {menuAt ? <ContextMenu label={menuAt.key ? `Menu of ${menuNode?.labels[0]?.text ?? menuAt.key}` : "Menu of the canvas"} at={menuAt.at} items={menuItems} onAction={runMenu} onClose={() => setMenuAt(null)} /> : null}
-      {viewShown !== FIT ? (
-        <p className="studio-zoom">
-          {zoomLabel(viewShown)} <span className="studio-zoom-hint">Shift 1 shows the whole scene</span>
-        </p>
+      {framed ? (
+        <Corner
+          zoom={zoomLabel(viewShown)}
+          canZoomIn={viewShown.zoom < ZOOM_MAX}
+          canZoomOut={viewShown.zoom > ZOOM_MIN}
+          onZoomIn={() => zoomBy(ZOOM_STEP)}
+          onZoomOut={() => zoomBy(1 / ZOOM_STEP)}
+          onWhole={showWhole}
+          history={history}
+        />
+      ) : null}
+      {framed && viewShown !== FIT ? <Minimap camera={framed.camera} shown={viewedCamera(framed.camera, viewShown)} things={miniThings} onCenter={(at) => look(centeredOn(framed.camera, viewing.current, at))} /> : null}
+      {finding ? (
+        <FindPanel
+          query={finding.query}
+          onQueryChange={(query) => setFinding({ query, at: -1 })}
+          found={found}
+          current={finding.at}
+          onNext={(back) => goToFound(nextFound(found.length, finding.at, back))}
+          onGo={goToFound}
+          onClose={closeFind}
+        />
       ) : null}
       {connectList ? (
         // The list of A (design 10, decision 17): the boxes to connect to, Enter connects, Escape closes.
@@ -1266,6 +1633,29 @@ function drawnNode(points: readonly (readonly [number, number])[]): NodeFrame {
 
 const NONE: readonly string[] = [];
 const NO_KEYS: ReadonlySet<string> = new Set();
+
+/**
+ * The band of room a drag of the tool Space makes, from the press `start` to `end`, in scene
+ * units (design 11, decision 6): the axis the drag goes most along, the line where it starts on
+ * that axis, how far it goes, and the band between the two lines, as long as the scene, for the
+ * canvas to draw.
+ *
+ * @example
+ * spaceBand([900, 300], [1020, 320]); // { axis: "x", line: 900, delta: 120, area: { x: 900, y: -100000, width: 120, height: 200000 } }
+ */
+export function spaceBand(start: readonly [number, number], end: readonly [number, number]): { readonly axis: Axis; readonly line: number; readonly delta: number; readonly area: Area } {
+  const dx = end[0] - start[0];
+  const dy = end[1] - start[1];
+  const axis: Axis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+  const line = axis === "x" ? start[0] : start[1];
+  const delta = axis === "x" ? dx : dy;
+  const from = Math.min(line, line + delta);
+  const area = axis === "x" ? { x: from, y: -SPACE_REACH, width: Math.abs(delta), height: 2 * SPACE_REACH } : { x: -SPACE_REACH, y: from, width: 2 * SPACE_REACH, height: Math.abs(delta) };
+  return { axis, line, delta, area };
+}
+
+/** How far the band of the tool Space reaches each way across the scene, in its units. */
+const SPACE_REACH = 100_000;
 const BOTH: HandleKinds = { resize: true, rotate: true };
 
 /**

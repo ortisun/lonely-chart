@@ -4,7 +4,7 @@
 // width, stroke style, arrow type and arrowheads, font size, text align and position; then the
 // layers, the alignment of two things or more, and the actions. Every choice is one edit of
 // the document, written in `style.ts`; this module only shows and asks.
-import { ChoiceGroup, type ChoiceOption, ColorChoice, IconButton, QuickChoice } from "@lonely-chart/design-system";
+import { ChoiceGroup, type ChoiceOption, ColorChoice, IconButton, QuickChoice, ValueSlider } from "@lonely-chart/design-system";
 import { TIPS } from "@lonely-chart/renderer-svg";
 import {
   AlignCenter,
@@ -33,7 +33,8 @@ import {
 } from "lucide-react";
 
 import type { Arrangement } from "./align.ts";
-import { DEFAULT_COLOR, type Layering, type StyleKey, type Styled, keysOf, sharedHex, sharedWord } from "./style.ts";
+import { FILL_COLORS, QUICK_FILLS, QUICK_STROKES, STROKE_COLORS } from "./colors.ts";
+import { type Layering, type StyleKey, type Styled, keysOf, sharedHex, sharedWord } from "./style.ts";
 
 /** A picture of the panel, drawn in the color of the text at the size of an icon. */
 type Picture = (props: { readonly className?: string; readonly "aria-hidden"?: "true" }) => React.ReactElement;
@@ -81,33 +82,18 @@ function headPicture(head: string, start: boolean): Picture {
   );
 }
 
-/** The colors of a stroke the panel offers: the theme's own, then the words of the theme. */
-const STROKES: readonly ChoiceOption[] = [
-  { value: DEFAULT_COLOR, label: "Default stroke", swatch: "var(--lc-color-node-stroke)" },
-  { value: "foreground", label: "Foreground", swatch: "var(--lc-color-text-default)" },
-  { value: "vermilion", label: "Vermilion", swatch: "var(--lc-color-category-vermilion)" },
-  { value: "teal", label: "Bluish green", swatch: "var(--lc-color-category-teal)" },
-  { value: "blue", label: "Blue", swatch: "var(--lc-color-category-blue)" },
-  { value: "orange", label: "Orange", swatch: "var(--lc-color-category-orange)" },
-  { value: "purple", label: "Reddish purple", swatch: "var(--lc-color-category-purple)" },
-  { value: "sky", label: "Sky blue", swatch: "var(--lc-color-category-sky)" },
-  { value: "yellow", label: "Yellow", swatch: "var(--lc-color-category-yellow)" },
-  { value: "gray", label: "Gray", swatch: "var(--lc-color-category-gray)" },
-  { value: "muted", label: "Muted", swatch: "var(--lc-color-text-muted)" },
-  { value: "accent", label: "Accent", swatch: "var(--lc-color-accent)" },
-];
+/** A picture of a corner: square for sharp edges, rounded for round ones, in a box of 20. */
+function cornerPicture(d: string): Picture {
+  return ({ className }) => (
+    <svg viewBox="0 0 20 20" className={className} aria-hidden="true" focusable="false">
+      <path d={d} stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" fill="none" strokeDasharray="0" />
+    </svg>
+  );
+}
 
-/** The fills the panel offers: the theme's own, the canvas, and the pale fills of the theme. */
-const FILLS: readonly ChoiceOption[] = [
-  { value: DEFAULT_COLOR, label: "Default background", swatch: "var(--lc-color-node-fill)" },
-  { value: "pale-vermilion", label: "Pale vermilion", swatch: "var(--lc-color-pale-vermilion)" },
-  { value: "pale-teal", label: "Pale bluish green", swatch: "var(--lc-color-pale-teal)" },
-  { value: "pale-blue", label: "Pale blue", swatch: "var(--lc-color-pale-blue)" },
-  { value: "pale-yellow", label: "Pale yellow", swatch: "var(--lc-color-pale-yellow)" },
-  { value: "pale-orange", label: "Pale orange", swatch: "var(--lc-color-pale-orange)" },
-  { value: "pale-purple", label: "Pale reddish purple", swatch: "var(--lc-color-pale-purple)" },
-  { value: "pale-gray", label: "Pale gray", swatch: "var(--lc-color-pale-gray)" },
-  { value: "background", label: "The canvas", swatch: "var(--lc-color-canvas)" },
+const EDGES: readonly ChoiceOption[] = [
+  { value: "sharp", label: "Sharp", icon: cornerPicture("M 4 16 L 4 4 L 16 4") },
+  { value: "round", label: "Round", icon: cornerPicture("M 4 16 L 4 10 Q 4 4 10 4 L 16 4") },
 ];
 
 const WEIGHTS: readonly ChoiceOption[] = [
@@ -174,6 +160,8 @@ const POSITIONS: readonly ChoiceOption[] = [
 export interface StylePanelProps {
   /** The appearances selected on the canvas. */
   readonly targets: readonly Styled[];
+  /** The hexadecimal colors the document already uses, for a stroke and for a background, most used first. */
+  readonly used?: { readonly stroke: readonly string[]; readonly fill: readonly string[] };
   /** Give every thing selected that takes `key` the word `word`; `said` is what the status line says. */
   readonly onStyle: (key: StyleKey, word: string, said: string) => void;
   readonly onLayer: (how: Layering) => void;
@@ -187,6 +175,9 @@ export interface StylePanelProps {
   readonly isGroup?: boolean;
 }
 
+/** Every option of the colors of a picker: each swatch of the grid and each shade. */
+const every = (families: readonly { readonly option: ChoiceOption; readonly shades?: readonly ChoiceOption[] }[]): ChoiceOption[] => families.flatMap((family) => [family.option, ...(family.shades ?? [])]);
+
 /** The label of the option `value` of `options`, for the status line. */
 const said = (options: readonly ChoiceOption[], value: string): string => options.find((option) => option.value === value)?.label ?? value;
 
@@ -196,22 +187,24 @@ const said = (options: readonly ChoiceOption[], value: string): string => option
  * @example
  * <StylePanel targets={styledOf(plan, selection)} onStyle={write} onLayer={layer} onDuplicate={duplicate} onDelete={remove} />
  */
-export function StylePanel({ targets, onStyle, onLayer, onArrange, onDuplicate, onDelete, onGroup, isGroup = false }: StylePanelProps) {
+export function StylePanel({ targets, used = { stroke: [], fill: [] }, onStyle, onLayer, onArrange, onDuplicate, onDelete, onGroup, isGroup = false }: StylePanelProps) {
   const keys = new Set(keysOf(targets));
-  const choose = (key: StyleKey, options: readonly ChoiceOption[], label: string) => (value: string) => onStyle(key, value, `${label}: ${value.startsWith("#") ? value : said(options, value)}`);
+  const choose = (key: StyleKey, options: readonly ChoiceOption[], label: string) => (value: string) => onStyle(key, value, `${label}: ${value.startsWith("#") ? value : said(options, value).split(",")[0]}`);
+  const opacity = sharedWord(targets, "opacity");
   const strokeHex = sharedHex(targets, "stroke");
   const fillHex = sharedHex(targets, "fill");
   const many = targets.length > 1;
   return (
     <aside className="studio-style" aria-label="Style">
       {keys.has("stroke") ? (
-        <ColorChoice label="Stroke" value={sharedWord(targets, "stroke")} options={STROKES.slice(0, 5)} more={STROKES} custom={strokeHex} onChange={choose("stroke", STROKES, "Stroke")} />
+        <ColorChoice label="Stroke" value={sharedWord(targets, "stroke")} options={QUICK_STROKES} more={STROKE_COLORS} custom={strokeHex} used={used.stroke} onChange={choose("stroke", every(STROKE_COLORS), "Stroke")} />
       ) : null}
       {keys.has("fill") ? (
-        <ColorChoice label="Background" value={sharedWord(targets, "fill")} options={FILLS.slice(0, 5)} more={FILLS} custom={fillHex} onChange={choose("fill", FILLS, "Background")} />
+        <ColorChoice label="Background" value={sharedWord(targets, "fill")} options={QUICK_FILLS} more={FILL_COLORS} custom={fillHex} used={used.fill} onChange={choose("fill", every(FILL_COLORS), "Background")} />
       ) : null}
       {keys.has("stroke-width") ? <ChoiceGroup label="Stroke width" value={sharedWord(targets, "stroke-width")} options={WEIGHTS} onChange={choose("stroke-width", WEIGHTS, "Stroke width")} /> : null}
       {keys.has("line") ? <ChoiceGroup label="Stroke style" value={sharedWord(targets, "line")} options={LINES} onChange={choose("line", LINES, "Stroke style")} /> : null}
+      {keys.has("edges") ? <ChoiceGroup label="Edges" value={sharedWord(targets, "edges")} options={EDGES} onChange={choose("edges", EDGES, "Edges")} /> : null}
       {keys.has("connector") ? <ChoiceGroup label="Arrow type" value={sharedWord(targets, "connector")} options={ROUTES} onChange={choose("connector", ROUTES, "Arrow type")} /> : null}
       {keys.has("tail") ? (
         <QuickChoice label="Start" value={sharedWord(targets, "tail")} options={heads(QUICK_HEADS, true)} more={heads(EVERY_HEAD, true)} moreLabel="More arrowheads for the start" moreIcon={Ellipsis} onChange={choose("tail", heads(EVERY_HEAD, true), "Start")} />
@@ -222,6 +215,9 @@ export function StylePanel({ targets, onStyle, onLayer, onArrange, onDuplicate, 
       {keys.has("font-size") ? <ChoiceGroup label="Font size" value={sharedWord(targets, "font-size")} options={SIZES} onChange={choose("font-size", SIZES, "Font size")} /> : null}
       {keys.has("text-align") ? <ChoiceGroup label="Text align" value={sharedWord(targets, "text-align")} options={ALIGNS} onChange={choose("text-align", ALIGNS, "Text align")} /> : null}
       {keys.has("vertical-align") ? <ChoiceGroup label="Text position" value={sharedWord(targets, "vertical-align")} options={POSITIONS} onChange={choose("vertical-align", POSITIONS, "Text position")} /> : null}
+      {keys.has("opacity") ? (
+        <ValueSlider label="Opacity" value={opacity === null ? null : Number(opacity)} min={0} max={100} step={10} onChange={(value) => onStyle("opacity", String(value), `Opacity: ${value}`)} />
+      ) : null}
       <section className="studio-style-row" aria-label="Layers">
         <span className="studio-style-label">Layers</span>
         <div className="studio-style-buttons">

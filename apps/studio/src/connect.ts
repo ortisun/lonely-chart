@@ -82,15 +82,37 @@ export function connection(
   if (!shown) return { key: from, refused: "There is no view on screen to connect in." };
   const drawn = new Set(shown.appearances.flatMap((each) => (each.relation ? [each.relation] : [])));
   const existing = plan.model.relations.find((each) => each.from === one.entity && each.to === other.entity && !drawn.has(each.id));
+  const operations: Operation[] = [...promotions(plan, [one, other])];
+  let relation: string;
+  if (existing) {
+    relation = existing.id;
+  } else {
+    const taken = takenNames(plan);
+    const base = `${one.entity}-to-${other.entity}`;
+    relation = taken.has(base) ? freshName(taken, base) : base;
+    operations.push({ op: "add", path: "model/relations", value: { source: `{id: ${relation}, from: ${one.entity}, to: ${other.entity}}` } });
+  }
+  operations.push({ op: "add", path: `views/${shown.id}/appearances`, value: { source: `{relation: ${relation}, connector: elbow}` } });
+  if (scene) operations.push({ op: "add", path: `stories/${scene.story}/scenes/${scene.scene}/actions`, value: { source: `reveal: ${relation}` } });
+  return { operations, relation, made: !existing, path: `views/${shown.id}/appearances/${relation}`, titles: [one.title, other.title] };
+}
+
+/**
+ * The operations that make a thing of the model of each box that shows none, so that it can be
+ * connected: an entity of its name and title, which the box then shows in place of its own
+ * name. A document of drawings alone may have no model yet: one with no thing, relation, signal
+ * or component of its own is written whole.
+ *
+ * @example
+ * promotions(plan, [connectable(plan, "page", "page/square")]);
+ * // set model {entities: [{id: square, title: Square}]}; set the box's entity; remove its id
+ */
+export function promotions(plan: Plan, ends: readonly Connectable[]): Operation[] {
   const operations: Operation[] = [];
-  // A box with no thing of the model takes one: an entity of its name and title, which the box
-  // then shows in place of its own name.
   let entities = plan.model.entities.length;
-  // A document of drawings alone may have no model yet: one with no thing, relation, signal or
-  // component of its own is written whole.
   const model = plan.model;
   let modelWritten = entities > 0 || model.relations.length > 0 || model.signals.length > 0 || model.components.some((each) => !each.id.includes("."));
-  for (const end of [one, other]) {
+  for (const end of ends) {
     if (!end.promote) continue;
     const entity = `{id: ${end.entity}, title: ${quoted(end.title)}}`;
     operations.push(
@@ -106,18 +128,7 @@ export function connection(
     operations.push({ op: "remove", path: `${end.promote}/id` });
     if (end.unlabeled) operations.push({ op: "set", path: `${end.promote}/text`, value: { text: "" } });
   }
-  let relation: string;
-  if (existing) {
-    relation = existing.id;
-  } else {
-    const taken = takenNames(plan);
-    const base = `${one.entity}-to-${other.entity}`;
-    relation = taken.has(base) ? freshName(taken, base) : base;
-    operations.push({ op: "add", path: "model/relations", value: { source: `{id: ${relation}, from: ${one.entity}, to: ${other.entity}}` } });
-  }
-  operations.push({ op: "add", path: `views/${shown.id}/appearances`, value: { source: `{relation: ${relation}, connector: elbow}` } });
-  if (scene) operations.push({ op: "add", path: `stories/${scene.story}/scenes/${scene.scene}/actions`, value: { source: `reveal: ${relation}` } });
-  return { operations, relation, made: !existing, path: `views/${shown.id}/appearances/${relation}`, titles: [one.title, other.title] };
+  return operations;
 }
 
 /** A name said as words: `square-2` as "Square 2". */
