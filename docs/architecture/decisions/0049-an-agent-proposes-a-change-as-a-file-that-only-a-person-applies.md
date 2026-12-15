@@ -3,17 +3,17 @@ title: "0049: An agent proposes a change as a file that only a person applies"
 type: decision
 area: architecture
 number: 49
-status: proposed
+status: accepted
 date: 2026-12-13
 ---
 
 # 0049: An agent proposes a change as a file that only a person applies
 
-Status: proposed on 2026-12-13, by an agent building Build step 8 of
+Status: accepted on 2026-12-14 by the owner, who accepted it as written when asked in
+the conversation of an agent. It was proposed on 2026-12-13 by an agent building Build step 8 of
 [design 29](../designs/29-presentations-of-the-flows.md) under the owner's delegation of
 2026-12-11 ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)).
-It settles the form of a proposal and of the server that Decision 7 of design 29 names, and
-waits for the owner's acceptance.
+It settles the form of a proposal and of the server that Decision 7 of design 29 names.
 
 **Context.** Design 29 decided that the tools for agents are served by the command
 `lonely-chart mcp --root <folder>`, that every path stays inside the root, and that an
