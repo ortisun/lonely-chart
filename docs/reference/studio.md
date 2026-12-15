@@ -111,6 +111,7 @@ real compiler and a fake `serve`.
 | **Code** | With a document | A toggle, pressed while the code is shown; not pressed when a document opens |
 | **Inspector** | With a document | A toggle, pressed while the inspector is shown; not pressed when the studio is first opened, since [the style panel](#the-style-panel) styles the canvas |
 | **Storyboard** | With a document | A toggle, pressed while the storyboard is shown |
+| **Layers** | With a document | A toggle, pressed while [the panel of the layers](#the-layers) is shown; not pressed when a document opens |
 | **Play** | With a plan and no error | Opens `/<secret>/play/<path>`, which compiles the same file |
 
 ## The main menu
@@ -207,7 +208,9 @@ canvas the focus and says how it is used in the status line.
 | **Line** | L, 6 | A drag draws the line from the press to the pointer, with Shift at an angle of a step of `ANGLE_STEP` (15) degrees, its length kept; the release [adds a line](#add-a-box-a-text-and-a-scene). A click, or a line shorter than `SHORTEST_LINE` (4) units: "Drag from where the line starts to where it ends." | Nothing |
 | **Draw** | P, 7 | A drag draws a line through the pointer, a point each time it has gone a pixel; the release [adds a line drawn by hand](#add-a-box-a-text-and-a-scene) through the points the stroke turns at, within half a pixel. A click: "Drag to draw a line by hand." | Nothing |
 | **Text** | T, 8 | As Rectangle, [adds a text](#add-a-box-a-text-and-a-scene) of the size dragged, or of 320 by 80 at a click, and opens its field | Adds a text in the middle, and opens its field |
+| **Frame** | F | A drag draws a dashed rectangle and the release adds [a container](#the-containers) over it. A click: "Frame: drag around the boxes it holds." | Nothing |
 | **Eraser** | E, 0 | Takes the node under the press and every node the pointer passes over, drawn at 30% of their opacity while the drag goes on; the release [deletes them](#the-delete) in one transaction. The pointer is a cell | Nothing |
+| **Space** | S | A drag draws a band as long as the scene, from the line of the press to the pointer, across or down by the way the drag goes most; the release [makes the room](#make-room) of its length. A click says how it is used | Nothing |
 | **Assets** | | A toggle, pressed while [the asset drawer](#the-asset-drawer) is shown; it opens with the focus in the drawer's search, and the focus comes back to it when the drawer closes | |
 
 | What the tool says | When |
@@ -219,6 +222,8 @@ canvas the focus and says how it is used in the status line.
 | "Draw: drag to draw a line by hand." | **Draw** chosen |
 | "Text: click where the words go, or press Enter to put them in the middle." | **Text** chosen |
 | "Eraser: click a thing, or drag over things, to delete them. Escape stops." | **Eraser** chosen |
+| "Frame: drag around boxes to hold them in a container; boxes dropped in it later join it." | **Frame** chosen |
+| "Space: drag across or down from where room is needed; a drag back takes room away." | **Space** chosen |
 
 Escape with a tool chosen goes back to **Selection** and keeps the selection. While a tool
 other than **Selection** is chosen, the pointer over the canvas is a crosshair, a hand or a
@@ -450,6 +455,66 @@ its `to` is the corner of the members' bounds: "A move of a scene takes this gro
 block. Change that move in the code first." A connector is not grouped. Both edits use
 `keepValid`, and each is one entry of the history, origin `canvas`.
 
+## The containers
+
+A container is a group with `at`, `size` and `text` (`apps/studio/src/structure.ts`, tested by
+`apps/studio/test/structure.test.ts` and `apps/studio/test/shell.test.tsx`;
+[design 11](../architecture/designs/11-structure-on-the-canvas.md)). The canvas draws it where
+it is written, its title at its top left, and it is selected by its border or its title,
+since it fills nothing. It moves and resizes as a box does, and a move takes its members with
+it; Enter and a double click edit its title. Its pad holds **Add a lane** and **Delete**.
+
+| Gesture | What happens |
+|---|---|
+| The tool **Frame**, a drag over an area | One transaction adds `{id: frame, members: [...], shape: rectangle, at: [x, y], size: [w, h], text: Frame}`, named `frame` or the first free `frame-<n>`, holding what stands wholly inside the area and is not locked, except what a container inside it already holds; written before its first member, so drawn under them; grown upward until its top is `TITLE_ROOM` (60) units above the highest member; named in the `members` of the innermost container around the area, which no longer lists what it took; and revealed at the end of the scene on screen. "Added Frame around <titles>. Press Enter to write its title." |
+| A drag of boxes, released | Each box moved whose new place stands wholly inside a container other than itself joins the innermost one and leaves the one it was in; one dropped outside every container leaves its own. The same transaction as the move: "Moved <title> into <container>." or "Took <title> out of <container>." after the words of the move. A box a `move` of the scene places is not taken |
+| **Add a lane**, in the pad, the menu of the right button or the palette | [Room is made](#make-room) under the container by its height, then a container of its width and height, `{id: lane, members: [], ..., text: Lane}`, is added right after it, in the `members` of the container that holds it, and revealed. "Added a lane under <title>." Under what is not a container: "Add a lane under a container: select one, or draw one with the tool Frame." |
+
+### Make room
+
+A release of **Space**, or **Add a lane**, moves by its length what stands wholly at or beyond
+the line on its axis, and changes by it the size of every container the line crosses, never
+below `CONTAINER_MIN` (40) units; a bend of a connector at or beyond the line moves too. What
+has no `at` written stays. When the far edge of what moved or grew passes the size of the
+view, `views/<id>/size` grows to hold it with the margin the view had, as draw.io grows its
+page; room taken away never shrinks the view. One transaction, one entry of the history.
+
+| Said | When |
+|---|---|
+| "Made 120 units of room across: moved 1 thing and widened 3 containers." | Room made across; "down" for room made down. A container that grows is "widened" and one that shrinks "narrowed", on either axis |
+| "Took 500 units of room away down: moved 4 things and narrowed 1 container." | A drag back |
+| "... The view is now 2120 by 1380." | The view grew |
+| "Made 50 units of room across: nothing stood beyond the line." | Nothing moved |
+
+## The lock
+
+`locked="true"` on an appearance of a canvas view makes the canvas pass it by
+([design 11, decision 3](../architecture/designs/11-structure-on-the-canvas.md)). A click and
+the Eraser take the first thing under the pointer that is not locked; a drag over an area,
+Tab, Ctrl A and the targets of Arrow leave it out; the panel of the layers does not select
+it. The player ignores the key.
+
+| Gesture | What happens |
+|---|---|
+| Ctrl Shift L, Cmd Shift L, with a selection | One transaction writes `locked: true` on each thing selected, or removes it when all are locked; the selection is let go. "Locked <title>: a click passes it by. The right button on it unlocks it." or "Unlocked <title>." |
+| **Lock** in the menu of the right button or in the palette | The same, to lock |
+| The right button on a locked thing | A menu of one command, **Unlock**, which removes its `locked`; the thing is not selected |
+| **Unlock all** in the menu of the empty canvas or in the palette, while anything of the view is locked | Removes every `locked` of the view in one transaction |
+
+## The layers
+
+**Layers** in the top bar opens a panel over the right of the canvas
+(`apps/studio/src/layers-panel.tsx`), named "Layers", which lists the parts of the view on
+screen, the one drawn on top first, each container followed by what it holds, one step in, at
+most four steps. **Escape** or **Close the layers** closes it and gives the focus to the
+canvas.
+
+| Control of a row | What it does |
+|---|---|
+| The name, with the icon of its kind: container, group, connector, text, line or box | Selects the part, besides what is selected with Shift. A locked part: "<title> is locked. Unlock it to select it." |
+| **Hide <title>**, an eye | A toggle: hides the part on the canvas while the studio is open, written nowhere. "<title> is hidden on the canvas while you work. The story still shows it." A hidden part is not selected, erased or connected |
+| **Lock <title>**, a padlock | A toggle that writes or removes `locked`, as [the lock](#the-lock) does |
+
 ## The connection
 
 A box shows four ports while it is the one box selected or under the pointer, outside the
@@ -550,13 +615,14 @@ half of 16), and a gap of `PAD_GAP_PIXELS` (12) (`apps/studio/src/context-pad.ts
 It is a toolbar named "Make from <words of the box>", and it gives way while a drag moves,
 resizes, turns or selects by area, while the field of text is open, while the list of **A**
 or the menu of the right button is open, and while a tool other than Selection is chosen. A
-connector, a group and a part of a Mermaid view show no pad.
+connector, a group without a place of its own and a part of a Mermaid view show no pad.
 
 | Button | Shown for | What it does |
 |---|---|---|
 | **Add a connected box** | A box that can be connected | [The connected copy](#the-connected-copy), to the right |
 | **Connect to…** (A) | A box that can be connected | Opens the list "Connect <title> to", as **A** does |
 | **Change the shape** | A `rectangle`, a `diamond` or an `ellipse` | A popover with Rectangle, Diamond and Ellipse; a choice writes `shape` in one transaction. "Shape: <shape>." |
+| **Add a lane** | A container | [Adds a lane](#the-containers) under it |
 | **Delete** (Delete) | Every box | Deletes the box as [the delete](#the-delete) does |
 
 ## The menu of the right button
@@ -570,8 +636,9 @@ to the canvas. The browser's own menu does not open over the canvas.
 
 | On | Commands |
 |---|---|
-| A box or a connector | Cut, Copy, Duplicate (disabled on a connector), Delete; Edit the words (one thing), Connect to… and Add a connected box (one box that can be connected); Bring to front, Send to back; Group (two things or more), Ungroup (one group) |
-| The empty canvas | Paste; Select all; Add a box here and Add a text here, their middle at the pointer; Show the whole scene |
+| A box or a connector | Cut, Copy, Duplicate (disabled on a connector), Delete; Edit the words (one thing), Connect to… and Add a connected box (one box that can be connected), Add a lane (one container); Bring to front, Send to back; Group (two things or more), Ungroup (one group); Lock |
+| A locked thing | Unlock |
+| The empty canvas | Paste; Select all; Add a box here and Add a text here, their middle at the pointer; Show the whole scene; Unlock all, while anything of the view is locked |
 
 ### The style of a connector
 
@@ -1282,10 +1349,12 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl C, Ctrl X, Ctrl D, Cmd on a Mac | On the canvas, with a selection | Copy it, cut it, duplicate it |
 | Ctrl V, Cmd V | On the canvas | Paste the last copy |
 | Ctrl G, Ctrl Shift G, Cmd on a Mac | On the canvas, with a selection | Group it; take the group apart |
+| Ctrl Shift L, Cmd Shift L | On the canvas, with a selection | [Lock](#the-lock) it, or unlock it when all of it is locked |
 | A | On the canvas, one box selected | Open the list "Connect ... to" |
 | Ctrl A, Cmd A | On the canvas | Select every box and connector of the scene on screen |
 | The right button | On the canvas | Open [the menu](#the-menu-of-the-right-button) of what is under the pointer, or of the canvas |
-| H; V or 1, R or 2, D or 3, O or 4, A or 5, L or 6, P or 7, T or 8, E or 0 | On the canvas | Choose [the tool](#the-tools) Hand; Selection, Rectangle, Diamond, Ellipse, Arrow, Line, Draw, Text or Eraser |
+| H; V or 1, R or 2, D or 3, O or 4, A or 5, L or 6, P or 7, T or 8, F, E or 0, S | On the canvas | Choose [the tool](#the-tools) Hand; Selection, Rectangle, Diamond, Ellipse, Arrow, Line, Draw, Text, Frame, Eraser or Space |
+| Escape | In the panel of the layers | Closes it and gives the focus to the canvas |
 | Q | On the canvas | Turn the lock on or off: the tool in use stays after it is used |
 | Enter | On the canvas, with Rectangle, Diamond, Ellipse or Text chosen | Add a box or a text at the free place nearest the middle |
 | Shift held while a box, a text or a line is drawn | On the canvas | A square, a circle, an even diamond; a line at a step of 15 degrees |
@@ -1319,6 +1388,10 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 *   The canvas selects, moves with snapping, resizes, turns, deletes, copies, pastes,
     duplicates, groups, connects, aligns, distributes, edits text, pans and zooms: the tools
     of build step 7, with the tools of the toolbar.
+*   A container holds the members its document lists: a member a `move` of the scene takes
+    out of its frame stays a member, and a container is not resized to its members. The eye
+    of the panel of the layers hides a part for the session only. Space moves what has `at`
+    written, not what automatic layout placed.
 *   A line drawn by hand has one width; it does not follow the speed or the pressure of the
     pointer. A copy with Alt moves a box by its `at`; a straight line, written by `from` and
     `to`, is copied where it was.
@@ -1367,6 +1440,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "The containers", "The lock" and "The layers": the tools Frame and Space, the drop into a container, Add a lane, the room made, Ctrl Shift L and Unlock, and **Layers** in the top bar, with their keys and messages ([design 11](../architecture/designs/11-structure-on-the-canvas.md)). |
 | 2026-12-14 | "The zoom and the pan": the corner of the zoom and the history and the minimap, in place of the readout; "Find on the canvas", "The command palette" and "The dialog of the keys"; **Search** in the top bar, **Keys** in the main menu, and their keys. |
 | 2026-12-14 | "The route of a connector": the handles of its ends, bends and inserts, their gestures, edits and messages; the style of a connector gains **Bends**, **Start side** and **End side** under Advanced. |
 | 2026-12-14 | The proposals of an agent: one that holds text that looks like a secret is refused, its difference not shown ([the note](../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)). |

@@ -111,7 +111,7 @@ describe("the fields of a part", () => {
     expect(field(basic, "text-align")).toMatchObject({ label: "Text align", choices: ["left", "center", "right"] });
     expect(field(basic, "vertical-align")).toMatchObject({ label: "Text position", choices: ["top", "middle", "bottom"] });
     expect(field(basic, "shape").choices).toEqual(["rectangle", "ellipse", "diamond", "text", "line"]);
-    expect(advanced.map((each) => each.key)).toEqual(["entity", "relation", "id", "members", "asset", "from", "to", "points", "font-size", "stroke-width", "rotate", "connector", "line", "head", "tail"]);
+    expect(advanced.map((each) => each.key)).toEqual(["entity", "relation", "id", "members", "asset", "from", "to", "points", "font-size", "stroke-width", "rotate", "connector", "line", "head", "tail", "locked"]);
     expect(field(advanced, "members")).toMatchObject({ kind: "source", help: "The names of the boxes it frames, separated by spaces, such as web database." });
     expect(field(basic, "at").spelling).toBe("xml");
   });
@@ -136,7 +136,7 @@ describe("the fields of a part", () => {
     const routed = readFileSync(resolve(repository, "tests/fixtures/valid/123-connectors-bent-fixed-and-routed-around/document.lcl.xml"), "utf8");
     const { basic, advanced } = fields(routed, "views/network/appearances/watches");
     expect(basic.map((each) => each.key)).toEqual(["connector", "line", "head", "tail", "stroke"]);
-    expect(advanced.map((each) => [each.key, each.label])).toEqual([["relation", "Relation"], ["stroke-width", "Stroke width"], ["via", "Bends"], ["from-side", "Start side"], ["to-side", "End side"]]);
+    expect(advanced.map((each) => [each.key, each.label])).toEqual([["relation", "Relation"], ["stroke-width", "Stroke width"], ["via", "Bends"], ["from-side", "Start side"], ["to-side", "End side"], ["locked", "Locked"]]);
     expect(field(advanced, "via")).toMatchObject({ kind: "source", value: "1600,180", help: "The points it passes through, each x,y, separated by spaces, such as 600,200 600,420." });
     expect(field(advanced, "from-side").choices).toEqual(["top", "right", "bottom", "left"]);
     const reply = fields(routed, "views/network/appearances/reply");

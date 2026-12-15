@@ -55,6 +55,7 @@ export const SHORTCUTS: readonly ShortcutGroup[] = [
     shortcuts: [
       { keys: [["Mod", "G"]], does: "Group" },
       { keys: [["Mod", "Shift", "G"]], does: "Ungroup" },
+      { keys: [["Mod", "Shift", "L"]], does: "Lock or unlock what is selected" },
       { keys: [["Mod", "]"]], does: "Bring forward" },
       { keys: [["Mod", "["]], does: "Send backward" },
       { keys: [["Mod", "Shift", "]"]], does: "Bring to front" },

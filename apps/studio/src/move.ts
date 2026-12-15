@@ -8,6 +8,7 @@ import type { Appearance, Operation, Plan } from "@lonely-chart/contracts";
 import { appearanceAt, keyOf, pathTo, sceneTitle } from "@lonely-chart/visual-runtime";
 
 import { pathOfKey } from "./selection.ts";
+import { isContainer } from "./structure.ts";
 
 /** A node that can be moved: the path of its appearance and where it stands now. */
 export interface Movable {
@@ -53,8 +54,9 @@ export interface Found {
 
 /**
  * The appearance that draws the node `key` of the view on screen, when the canvas can change
- * it: an appearance of a view of kind `canvas` that is neither a connector nor a group. `verb`
- * names the change in the reason, such as `move` or `turn`.
+ * it: an appearance of a view of kind `canvas` that is neither a connector nor a group, or a
+ * container that is moved or resized (design 11, decision 2). `verb` names the change in the
+ * reason, such as `move` or `turn`.
  *
  * @example
  * appearanceOf(plan, "stack", "transport", "move"); // { path: "views/stack/appearances/transport", appearance }
@@ -68,6 +70,8 @@ export function appearanceOf(plan: Plan, view: string | null, key: string, verb:
   if (!shown || !appearance) return { key, refused: "This part is drawn by no appearance of the document, so it has no place to change." };
   if (shown.kind !== "canvas") return { key, refused: `A view of kind ${shown.kind} places its parts from its source. Change the source to ${verb} them.` };
   if (appearance.relation) return { key, refused: "A connector follows the boxes it joins. Move one of them." };
+  if (appearance.members && isContainer(appearance) && verb === "move") return { path, appearance };
+  if (appearance.members && isContainer(appearance)) return { key, refused: `A container holds its members. ${verb[0]?.toUpperCase()}${verb.slice(1)} the members.` };
   if (appearance.members) return { key, refused: `A group stands around its members. ${verb[0]?.toUpperCase()}${verb.slice(1)} the members.` };
   return { path, appearance };
 }
@@ -144,9 +148,9 @@ export function placedByMove(plan: Plan, story: string, scene: string, part: str
 }
 
 /**
- * Whether every node of `keys` can be moved, a group standing for its members (design 6), and
- * from where; the first refusal otherwise. A node named twice, itself and through its group,
- * moves once.
+ * Whether every node of `keys` can be moved, a group standing for its members (design 6), a
+ * container for itself and its members (design 11), and from where; the first refusal
+ * otherwise. A node named twice, itself and through its group, moves once.
  *
  * @example
  * movables(plan, "hosts", "main", "two-hosts", ["hosts/sender-stack"]).length; // 7, the layers of the sender
@@ -158,8 +162,18 @@ export function movables(plan: Plan, view: string | null, story: string, scene: 
     const path = pathOfKey(plan, view, key);
     const [, viewId, , name] = path?.split("/") ?? [];
     const shown = plan.views.find((each) => each.id === viewId);
-    const group = shown?.appearances.find((each) => each.name === name)?.members;
+    const appearance = shown?.appearances.find((each) => each.name === name);
+    const group = appearance?.members;
     if (shown && group && depth < 8) {
+      if (appearance && isContainer(appearance)) {
+        const one = movable(plan, view, story, scene, key, timeMs);
+        if ("refused" in one) return one;
+        const written = one.mover?.to ?? one.path;
+        if (!seen.has(written)) {
+          seen.add(written);
+          found.push(one);
+        }
+      }
       for (const member of group) {
         const appearance = shown.appearances.find((each) => each.name === member);
         if (!appearance) continue;

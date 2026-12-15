@@ -2,12 +2,15 @@
 // offer them, in Excalidraw's order: the Hand, which only pans; Selection, the default;
 // Rectangle, Diamond and Ellipse, which put a box where the canvas is clicked or drawn; Arrow,
 // which connects the box a drag starts on to the box it ends on; Line, a straight line from
-// the press to the release; Draw, a line drawn by hand; Text; and the Eraser, which deletes what
-// it passes over. A tool is used once and gives the canvas back to Selection, as in Excalidraw,
-// unless the lock keeps it. Each has a letter and a number, the keys Excalidraw gives them.
+// the press to the release; Draw, a line drawn by hand; Text; Frame, which draws a container
+// around what it covers (design 11, decision 2); the Eraser, which deletes what it passes over;
+// and Space, which makes room or takes it away (design 11, decision 6). A tool is used once and
+// gives the canvas back to Selection, as in Excalidraw, unless the lock keeps it. Each has a
+// letter, and the tools of Excalidraw's first row a number, the keys Excalidraw gives them;
+// Space takes S, the key of the space tool of the BPMN modelers.
 
 /** A tool of the canvas. */
-export type Tool = "hand" | "select" | "box" | "diamond" | "ellipse" | "arrow" | "line" | "draw" | "text" | "eraser";
+export type Tool = "hand" | "select" | "box" | "diamond" | "ellipse" | "arrow" | "line" | "draw" | "text" | "frame" | "eraser" | "space";
 
 /** A tool, the label its button and the status line say, and its keys: a letter, then a number when it has one. */
 export interface ToolOffer {
@@ -27,7 +30,9 @@ export const TOOLS: readonly ToolOffer[] = [
   { tool: "line", label: "Line", keys: ["L", "6"] },
   { tool: "draw", label: "Draw", keys: ["P", "7"] },
   { tool: "text", label: "Text", keys: ["T", "8"] },
+  { tool: "frame", label: "Frame", keys: ["F"] },
   { tool: "eraser", label: "Eraser", keys: ["E", "0"] },
+  { tool: "space", label: "Space", keys: ["S"] },
 ];
 
 /** The key of the lock, which keeps the tool in use after it is used, as Excalidraw's Q. */
@@ -76,7 +81,11 @@ export function toolHint(tool: Tool): string {
       return "Draw: drag to draw a line by hand.";
     case "text":
       return "Text: click where the words go, or press Enter to put them in the middle.";
+    case "frame":
+      return "Frame: drag around boxes to hold them in a container; boxes dropped in it later join it.";
     case "eraser":
       return "Eraser: click a thing, or drag over things, to delete them. Escape stops.";
+    case "space":
+      return "Space: drag across or down from where room is needed; a drag back takes room away.";
   }
 }

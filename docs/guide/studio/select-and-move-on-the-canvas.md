@@ -3,7 +3,7 @@ title: "Add, select, move, resize, turn, delete, copy, connect, route and type o
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Add, select, drag, resize, turn, delete, copy, group, connect, route and style what the canvas shows, type its words, zoom, find, run a command, see every key, and undo."
+summary: "Add, select, drag, resize, turn, delete, copy, group, contain, lock, connect, route and style what the canvas shows, type its words, zoom, find, run a command, and undo."
 ---
 
 # Add, select, move, resize, turn, delete, copy, connect, route and type on the canvas
@@ -19,7 +19,7 @@ open, with its code shown.
 
 ## Use the tools over the canvas
 
-The lock, ten tools and **Assets** float over the top of the canvas, in Excalidraw's order and
+The lock, twelve tools and **Assets** float over the top of the canvas, in Excalidraw's order and
 with its keys. A tool is used once, then the canvas is back to **Selection**; **Escape** goes
 back without using it. The lock, **Q**, keeps the tool in use after it is used, until **Q**
 again or **Escape**.
@@ -35,7 +35,9 @@ again or **Escape**.
 | **Line** | **L** or **6** | A drag draws a straight line from the press to the release, its angle kept to steps of 15 degrees with **Shift**. |
 | **Draw** | **P** or **7** | A drag draws a line by hand. |
 | **Text** | **T** or **8** | A drag draws the place of the text, a click puts it there; either opens its field, its words selected. **Enter** puts it in the middle. |
+| **Frame** | **F** | A drag draws a container around the boxes it covers, which then holds them ([Hold boxes in a container](#hold-boxes-in-a-container)). |
 | **Eraser** | **E** or **0** | A click deletes what is under the pointer, a drag everything it passes over. It stays the tool. |
+| **Space** | **S** | A drag across or down from a line moves what stands beyond it by the length of the drag, and widens the containers it crosses; a drag back takes room away. |
 
 A double click on the empty canvas puts a text there too. A tool chosen says in the status
 line how it is used, and the pointer is a crosshair until it is, a hand for **Hand**. While a
@@ -368,6 +370,64 @@ said **No problems**:
 Cmd Shift G took it apart, selecting the two layers, and two Cmd Z gave back the golden file
 byte for byte. A group that a `move` of a scene moves as one block is not taken apart: change
 the move in the code first.
+
+## Hold boxes in a container
+
+A container is a box that holds other boxes, as a swimlane of a BPMN modeler or a frame of
+Excalidraw does: a move of it takes what it holds, and a box dropped in it joins it. A lane is
+a container inside another one. The document writes it as a group with its own place, size
+and title ([the language](../language/build-a-plan.md#hold-boxes-in-a-container)).
+
+*   **Draw one.** Choose **Frame**, **F**, and drag around the boxes it should hold. The
+    container is written before them, so it is drawn under them, titled Frame, and joins the
+    container it was drawn in. Its title stands 60 units above the highest box it holds: a
+    drag close around the boxes grows upward to leave room for it. **Enter** writes its title,
+    as for the words of a box.
+*   **Put a box in or take it out.** Drag a box and drop it inside a container: it joins the
+    innermost container under it, and leaves the one it was in. Dropped outside every
+    container, it leaves its own.
+*   **Add a lane.** Select a container: its pad offers **Add a lane**, and so do its menu of
+    the right button and the command palette. The lane takes the width and the height of the
+    container, under it, in the container that holds it, which grows; what stood below
+    moves down by the same height.
+*   **Make room.** Choose **Space**, **S**, and drag from where room is needed: across, and
+    what stands wholly to the right of the line moves right; down, and what stands below
+    moves down. A container the line crosses grows, and a bend of a connector beyond the line
+    moves. A drag back takes room away, a container never below 40 units. When what moves
+    passes the edge of the view, the view grows to hold it, with the margin it had.
+*   **Lock.** **Ctrl Shift L**, or **Cmd Shift L** on a Mac, or **Lock** in the menu of the
+    right button, writes `locked="true"` on what is selected and lets go of it. A click, a
+    drag over an area, Tab and the Eraser pass it by, to what is under it. The right button
+    on it offers only **Unlock**; on the empty canvas, **Unlock all**. The player ignores the
+    lock.
+*   **See the layers.** **Layers** in the top bar lists the parts of the view, the one drawn
+    on top first, each container followed by what it holds, one step in. A row selects its
+    part; its eye hides the part on the canvas while you work, which the file does not keep;
+    its lock writes the lock.
+
+On 2026-12-15, in Google Chrome, on a copy of fixture 125, a drag of Take the payment from the
+shop into the warehouse said "Moved Take the payment into The warehouse." and wrote
+`members="pick ship pay"` on the warehouse and `members="order"` on the shop. **Frame** and a
+drag around Take the order wrote
+`<appearance id="frame" members="order" shape="rectangle" at="330, 220" size="340, 190" text="Frame"/>`
+before it, and the shop then held `frame`. **Add a lane** on the warehouse said "Added a lane
+under The warehouse. The view is now 1920 by 1380.": the lane stood at 160, 800, the company
+grew to 1020 units high and the legend moved down to 1200. **Space** and a drag of 200 units
+to the right drew the band of the room:
+
+![The studio in the light theme: Space in use in the tools; a pale blue band between two dashed lines crosses the company from top to bottom, between Pick the items and Ship the parcel](../../assets/studio/structure-space.jpg)
+
+The release said "Made 200 units of room across: moved 1 thing and widened 4 containers. The
+view is now 2120 by 1380." Ship the parcel, selected, and Cmd Shift L said "Locked Ship the
+parcel: a click passes it by. The right button on it unlocks it."; a click on it then selected
+nothing, and the right button on it offered only Unlock:
+
+![The studio in the light theme: the company with its three lanes; the menu of the right button over Ship the parcel holds one item, Unlock, with Cmd Shift L](../../assets/studio/structure-locked.jpg)
+
+**Layers** listed the view, the lanes one step in and their boxes two, the legend and Ship
+the parcel locked; the eye of the legend hid it on the canvas and left the file as it was:
+
+![The studio in the light theme with the panel Layers open over the right of the canvas: the three connectors, The company, then Lane, The warehouse with Ship the parcel, Pick the items and Take the payment, The shop with Frame and Take the order, and Each lane is one team.; the locks of Ship the parcel and of the legend are pressed](../../assets/studio/structure-layers.jpg)
 
 ## Connect two boxes
 
@@ -819,6 +879,13 @@ compiler's reason, and the code is unchanged.
     thing with the title of its box; rename it in the inspector or the code.
 *   **The pad changes a box into a rectangle, a diamond or an ellipse.** A text, a line and a
     drawing keep their shape; a drawing is replaced from the asset drawer.
+*   **A container holds what its document lists.** A member dragged out of its frame by a
+    move of the scene, or by a change in the code, stays a member; the drop of the studio is
+    what changes membership. A container is not resized to its members.
+*   **The eye of Layers is for this session.** What it hides is shown again when the studio
+    is opened again, and the player always shows it.
+*   **Space moves what has a place written.** What automatic layout placed stays where the
+    layout puts it.
 *   **A text grows, it does not wrap.** Its words stay on one line; a text never shrinks
     when words are taken away.
 
@@ -868,6 +935,11 @@ and the edit drew the route back where it was
 A fifth used the corner, the minimap, Find, the palette and the keys; the palette was drawn
 12.4 milliseconds after Ctrl K (median of 20) and Find 2.9 milliseconds after Ctrl F (median
 of 20) ([finding the way](../../verification/2026-12-14-finding-the-way.md)).
+On 2026-12-15, a sixth drew a frame, moved a box from one lane to another, added a lane, made
+room with Space, locked a box and hid the legend; the panel Layers was drawn 5.4 milliseconds
+after its button (median of 10), and a frame reached the canvas 18.5 milliseconds after the
+release of its drag (median of 5)
+([structure on the canvas](../../verification/2026-12-15-structure-on-the-canvas.md)).
 
 ## Related pages
 
@@ -882,6 +954,7 @@ of 20) ([finding the way](../../verification/2026-12-14-finding-the-way.md)).
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Hold boxes in a container": the tools Frame and Space, a box dropped in or out of a container, Add a lane, the lock and the panel Layers ([the note](../../verification/2026-12-15-structure-on-the-canvas.md)). |
 | 2026-12-14 | "Zoom and pan" gains the corner of the zoom and the history and the minimap, in place of the readout of the zoom; "Find on the canvas", "Run a command from the palette" and "See every key"; Keys in the main menu ([the note](../../verification/2026-12-14-finding-the-way.md)). |
 | 2026-12-14 | "Change the route of a connector": the handles of its ends and bends, a bend added, moved and removed, an end fixed to a side or moved to another box; an elbow goes around the boxes in its way ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |
 | 2026-12-14 | "Draw with the tools": Hand, Diamond, Ellipse, Line, Draw and the Eraser, the lock, Excalidraw's keys, Shift for a square and a level line, Alt to copy and Shift to keep one axis on a drag ([the note](../../verification/2026-12-14-the-tools-of-drawing.md)). |

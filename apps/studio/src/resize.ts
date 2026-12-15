@@ -36,6 +36,7 @@ export interface Box {
 export function resizable(plan: Plan, view: string | null, story: string, scene: string, key: string, timeMs: number | null = null): Resizable | Unmovable {
   const one = movable(plan, view, story, scene, key, timeMs);
   if ("refused" in one) return one.refused.startsWith("A group") ? { key, refused: "A group stands around its members. Resize the members." } : one;
+  // A container is resized as a box: its frame changes, and what it holds stays (design 11).
   if (one.mover) return { key, refused: "A move places it at this moment. Resize it at a moment before its move, or change its size in the code." };
   const [, viewId, , name] = one.path.split("/");
   const appearance = plan.views.find((each) => each.id === viewId)?.appearances.find((each) => each.name === name);

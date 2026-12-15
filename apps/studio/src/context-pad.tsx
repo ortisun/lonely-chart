@@ -6,7 +6,7 @@
 // attributes.
 import { ChoiceGroup, IconButton, type MenuEntry, PopoverButton } from "@lonely-chart/design-system";
 import { PORT_OFFSET_HANDLED_PIXELS, PORT_PIXELS, SELECTION_GAP_PIXELS } from "@lonely-chart/renderer-svg";
-import { Circle, Diamond, Shapes, Spline, Square, SquarePlus, Trash2 } from "lucide-react";
+import { BetweenHorizontalEnd, Circle, Diamond, Shapes, Spline, Square, SquarePlus, Trash2 } from "lucide-react";
 
 /** The space, in pixels, between the port on the right of a box and the pad. */
 export const PAD_GAP_PIXELS = 12;
@@ -38,6 +38,8 @@ export interface ContextPadProps {
   readonly onConnect: () => void;
   readonly onShape: (shape: string) => void;
   readonly onDelete: () => void;
+  /** For a container: adds a lane under it (design 11, decision 4); absent for another box. */
+  readonly onAddLane?: (() => void) | undefined;
 }
 
 /**
@@ -48,10 +50,11 @@ export interface ContextPadProps {
  * @example
  * <ContextPad title="Sender" canConnect shape="rectangle" place={{ left: 420, top: 160 }} onAddConnected={add} onConnect={list} onShape={reshape} onDelete={remove} />
  */
-export function ContextPad({ title, canConnect, shape, place, onAddConnected, onConnect, onShape, onDelete }: ContextPadProps) {
+export function ContextPad({ title, canConnect, shape, place, onAddConnected, onConnect, onShape, onDelete, onAddLane }: ContextPadProps) {
   const placed = "sceneAt" in place ? { "data-scene-at": place.sceneAt.join(","), "data-pixels-right": String(PAD_REACH_PIXELS) } : { style: { left: `${place.left}px`, top: `${place.top}px` } };
   return (
     <div className="studio-pad" role="toolbar" aria-label={`Make from ${title}`} aria-orientation="vertical" {...placed}>
+      {onAddLane ? <IconButton label="Add a lane" icon={BetweenHorizontalEnd} onPress={onAddLane} /> : null}
       {canConnect ? <IconButton label="Add a connected box" icon={SquarePlus} onPress={onAddConnected} /> : null}
       {canConnect ? <IconButton label="Connect to…" icon={Spline} keys={["A"]} onPress={onConnect} /> : null}
       {shape === "rectangle" || shape === "ellipse" ? (
@@ -84,6 +87,8 @@ export interface NodeMenuOf {
   readonly connectable: boolean;
   /** Whether it is a group, which Ungroup takes apart. */
   readonly group: boolean;
+  /** Whether it is a container, under which Add a lane adds one (design 11). */
+  readonly container?: boolean;
 }
 
 /**
@@ -95,7 +100,7 @@ export interface NodeMenuOf {
  * nodeMenu({ count: 1, connector: false, connectable: true, group: false }).map((each) => each.id);
  * // ["cut", "copy", "duplicate", "delete", "edit", "connect", "add-connected", "front", "back", "group", "ungroup"]
  */
-export function nodeMenu({ count, connector, connectable, group }: NodeMenuOf): MenuEntry[] {
+export function nodeMenu({ count, connector, connectable, group, container = false }: NodeMenuOf): MenuEntry[] {
   return [
     { id: "cut", label: "Cut", keys: ["Mod", "X"], isDisabled: connector },
     { id: "copy", label: "Copy", keys: ["Mod", "C"], isDisabled: connector },
@@ -104,11 +109,21 @@ export function nodeMenu({ count, connector, connectable, group }: NodeMenuOf): 
     { id: "edit", label: "Edit the words", keys: ["Enter"], isDisabled: count !== 1, divider: true },
     { id: "connect", label: "Connect to…", keys: ["A"], isDisabled: !connectable },
     { id: "add-connected", label: "Add a connected box", isDisabled: !connectable },
+    ...(container ? [{ id: "add-lane", label: "Add a lane" }] : []),
     { id: "front", label: "Bring to front", keys: ["Mod", "Shift", "]"], divider: true },
     { id: "back", label: "Send to back", keys: ["Mod", "Shift", "["] },
     { id: "group", label: "Group", keys: ["Mod", "G"], isDisabled: count < 2, divider: true },
     { id: "ungroup", label: "Ungroup", keys: ["Mod", "Shift", "G"], isDisabled: !(count === 1 && group) },
+    { id: "lock", label: "Lock", keys: ["Mod", "Shift", "L"], divider: true },
   ];
+}
+
+/** The menu the right button opens on a locked thing (design 11, decision 3): only Unlock. */
+export const LOCKED_MENU: readonly MenuEntry[] = [{ id: "unlock", label: "Unlock", keys: ["Mod", "Shift", "L"] }];
+
+/** The menu the right button opens on the empty canvas, with Unlock all while anything of the view is locked. */
+export function canvasMenu(anyLocked: boolean): readonly MenuEntry[] {
+  return anyLocked ? [...CANVAS_MENU, { id: "unlock-all", label: "Unlock all", divider: true }] : CANVAS_MENU;
 }
 
 /** The menu the right button opens on the empty canvas. */

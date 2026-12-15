@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-15 | [Structure on the canvas](2026-12-15-structure-on-the-canvas.md) | A session in Chrome drew a frame, moved a box between lanes, added a lane, made room with Space, locked a box and hid the legend, each checked in the file; the panel Layers is drawn 5.4 ms after its button (median of 10) |
 | 2026-12-14 | [Finding the way](2026-12-14-finding-the-way.md) | A session in Chrome used the corner of the zoom and the history, the minimap, Find on the canvas, the keys and the command palette; the palette is drawn 12.4 ms after Ctrl K and Find 2.9 ms after Ctrl F (medians of 20) |
 | 2026-12-14 | [The route of a connector](2026-12-14-the-route-of-a-connector.md) | A route around 40 boxes is found in 1.16 ms (median); a session in Chrome added, moved and removed a bend, fixed and moved an end, and undid it; the code shows a bend moved 13.4 ms after the release (median of 10) |
 | 2026-12-14 | [The tools of drawing](2026-12-14-the-tools-of-drawing.md) | Sessions in Chrome used Hand, Diamond, Ellipse, Line, Draw, the Eraser, the lock, Alt and Shift, each change in the file; a line drawn by hand reaches the canvas in 21.6 ms (median of 10) |
