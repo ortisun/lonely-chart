@@ -175,7 +175,9 @@ the sample. Four of them tell the story of a payment:
 
 The planted instruction of the sample, a comment of `src/issuer.ts`, and its canary secret
 are not in the file: comments are never read, and a literal of the code enters a fact only
-when it has the form of a name, a code or a path. [The facts](../../reference/facts.md) gives
+when it has the form of a name, a code or a path. A test of the command line,
+`apps/cli/tests/planted.rs`, discovers the sample with the instruction and without it and
+finds every file written the same, byte for byte. [The facts](../../reference/facts.md) gives
 every key, and what each analyzer reads.
 
 ## Follow the flows
@@ -363,6 +365,7 @@ document over a file; the inventory, the facts and the flows replace the ones an
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The facts are the same with and without the planted instruction, by a test. |
 | 2026-12-13 | The facts follow a call through a value a function returns and through the fields of a class or an interface. |
 | 2026-12-13 | `--flows` writes the flows the tracer follows from each entry point, with their steps, answers and gaps. |
 | 2026-12-13 | The analyzers read the manifests and the documents too, and `--facts` writes the call sites, entry points, dispatches, guards, transitions and tests they read. |
