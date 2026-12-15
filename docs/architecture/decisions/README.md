@@ -8,10 +8,11 @@ summary: "The choices that are expensive to reverse, in the order they were take
 
 # Decision records
 
-A record with the status "proposed" waits for the owner. On 2026-12-11 the owner delegated
-the pending decisions: nine records were accepted with changes, record 9 was amended, and
-record 6 stays proposed until milestone 4 decides it
+A record with the status "proposed" waits for the owner, and no record waits now. On
+2026-12-11 the owner delegated the pending decisions: nine records were accepted with
+changes and record 9 was amended
 ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)).
+Record 6 was later superseded by record 34, and the owner accepted record 49 on 2026-12-14.
 Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 
 | Number | Decision | Status |
@@ -55,7 +56,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 46 | [The icons of the clouds and the logos in color keep their owners' colors](0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md) | Accepted |
 | 47 | [Drawings are read by readers in the compiler, and their tags open hooks](0047-drawings-are-read-by-readers-in-the-compiler-and-open-hooks.md) | Accepted |
 | 48 | [Explore captures the running application with a headless Chromium in the sandbox](0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md) | Accepted |
-| 49 | [An agent proposes a change as a file that only a person applies](0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md) | Proposed |
+| 49 | [An agent proposes a change as a file that only a person applies](0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md) | Accepted |
 
 The numbers 17 to 25 are kept for the decisions of the studio and 26 and above for
 milestones 3 and 4, which are built at the same time; two branches agree on a number before
