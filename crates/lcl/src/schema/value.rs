@@ -265,6 +265,7 @@ pub(crate) fn example(ty: &Type, syntax: Syntax) -> Option<&'static str> {
         Type::Duration => Some("400ms"),
         Type::Angle => Some("15deg"),
         Type::Number | Type::Length => Some("120"),
+        Type::Percent => Some("60"),
         Type::NumberOrExpression => Some("0.5"),
         Type::Expression => Some("=width / 2"),
         Type::Boolean => Some("true"),

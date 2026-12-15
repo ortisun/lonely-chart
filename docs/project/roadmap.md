@@ -272,7 +272,11 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     ([the brief](briefs/2026-12-13-the-owner-asks-for-the-best-of-the-drawing-tools.md)): the
     tools over the canvas, built on 2026-12-13; (1) the style panel, built on 2026-12-14 with
     the main menu, curved arrows, fourteen arrowheads, the pale fills and the layers
-    ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)); (2) a pad beside a box,
+    ([the note](../verification/2026-12-14-the-style-panel-and-the-main-menu.md)), then, at the owner's request
+    ([the brief](briefs/2026-12-14-the-owner-asks-for-the-style-menu-of-excalidraw.md)), the color picker of
+    Excalidraw with five shades of each hue, the edges and the opacity, built on 2026-12-15
+    ([the note](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)), and next the fill of hatching, the
+    sloppiness of a line and the family of the font; (2) a pad beside a box,
     arrows on the ports that add a connected copy, and a menu on the right button, built on
     2026-12-14 with Ctrl A ([the note](../verification/2026-12-14-making-from-what-is-selected.md)); (3) the hand, a lock,
     the eraser, straight lines and lines drawn by hand, the diamond and the ellipse, a copy
@@ -576,6 +580,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | The color picker of Excalidraw, five shades of each hue, the edges and the opacity, at the owner's request ([the brief](briefs/2026-12-14-the-owner-asks-for-the-style-menu-of-excalidraw.md)). |
 | 2026-12-14 | The fifth wave, finding the way, is built: the corner of the zoom and the history, the minimap, Find on the canvas, the keys and the command palette. |
 | 2026-12-14 | The fourth wave, the route of a connector, is built: bends, fixed sides, an end moved to another box, and an elbow that goes around. |
 | 2026-12-14 | The planted instruction and the canary of the sample are tested end to end, and a proposal that holds a secret is refused ([the note](../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)). |

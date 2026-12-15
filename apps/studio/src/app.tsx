@@ -22,6 +22,7 @@ import { studioCommands } from "./commands.ts";
 import { movables, moveOperations, movedPlan, placedByMove } from "./move.ts";
 import { appearanceAt, appearanceSize, keyOf, sceneTitle } from "@lonely-chart/visual-runtime";
 import { type Clip, PASTE_OFFSET, copyables, itemText, pasteOperations, spokenClip } from "./clipboard.ts";
+import { usedColors } from "./colors.ts";
 import { connectedCopy, type Side, spokenCopy } from "./pad.ts";
 import { type Arrangement, arrange, type Placed, spokenArrangement } from "./align.ts";
 import { connectable, connection, targetsOf } from "./connect.ts";
@@ -1236,6 +1237,8 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
     }
     return boxes;
   }, [plan, styled, viewShown]);
+  // The colors of its own the document writes, offered first in the picker, as Excalidraw offers the colors of its canvas.
+  const used = useMemo(() => ({ stroke: usedColors(plan, "stroke"), fill: usedColors(plan, "fill") }), [plan]);
   const onStyle = useCallback(
     (key: StyleKey, word: string, said: string) => {
       const now = editor?.getState();
@@ -1567,6 +1570,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
           editor && styled.length > 0 && styled.length === selected.length ? (
             <StylePanel
               targets={styled}
+              used={used}
               onStyle={onStyle}
               onLayer={onLayer}
               onArrange={arrangeable ? (how) => onArrange(how, arrangeable, viewShown) : undefined}

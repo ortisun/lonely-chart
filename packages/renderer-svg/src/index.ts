@@ -359,6 +359,34 @@ export function portArrow(port: Port, x: number, y: number, size: number): strin
   return `M ${r(backX - dy * size)} ${r(backY - dx * size)} L ${r(x + dx * size)} ${r(y + dy * size)} L ${r(backX + dy * size)} ${r(backY + dx * size)} Z`;
 }
 
+/**
+ * The outline of a diamond of `width` by `height` with round corners, as Excalidraw draws
+ * one: each corner cut at `radius` along both of its sides, or at a quarter of a side when
+ * that is shorter, and joined by a quadratic curve through the corner.
+ *
+ * @example
+ * roundDiamond(400, 280, 12); // "M 190.169 6.882 Q 200 0 209.831 6.882 L 390.169 133.118 Q 400 140 ..."
+ */
+export function roundDiamond(width: number, height: number, radius: number): string {
+  const corners: readonly (readonly [number, number])[] = [
+    [width / 2, 0],
+    [width, height / 2],
+    [width / 2, height],
+    [0, height / 2],
+  ];
+  const side = Math.hypot(width / 2, height / 2);
+  const cut = side > 0 ? Math.min(radius, side / 4) / side : 0;
+  const toward = (from: readonly [number, number], to: readonly [number, number]): string =>
+    `${round(from[0] + (to[0] - from[0]) * cut)} ${round(from[1] + (to[1] - from[1]) * cut)}`;
+  let path = "";
+  corners.forEach((corner, at) => {
+    const before = corners[(at + 3) % 4] as readonly [number, number];
+    const after = corners[(at + 1) % 4] as readonly [number, number];
+    path += `${at === 0 ? "M" : "L"} ${toward(corner, before)} Q ${round(corner[0])} ${round(corner[1])} ${toward(corner, after)} `;
+  });
+  return `${path}Z`;
+}
+
 /** A circle of radius 4.5 in the box of a tip, in four cubic curves, which every exporter reads. */
 const CIRCLE = "M 9.5 5 C 9.5 7.485 7.485 9.5 5 9.5 C 2.515 9.5 0.5 7.485 0.5 5 C 0.5 2.515 2.515 0.5 5 0.5 C 7.485 0.5 9.5 2.515 9.5 5 z";
 
@@ -1055,7 +1083,9 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       ? ""
       : `translate(${node.x} ${node.y})${node.rotate ? ` rotate(${node.rotate} ${node.width / 2} ${node.height / 2})` : ""}`;
     setAttribute(group, "transform", transform);
-    setAttribute(group, "opacity", String(round(node.opacity)));
+    // The opacity a canvas writes multiplies how far the node is revealed, so a thing drawn at
+    // 0 is still in the scene, where an editor can select it.
+    setAttribute(group, "opacity", String(round(node.opacity * (node.alpha ?? 1))));
     // A ghost is a node the moment does not show, drawn faint for an editor to select.
     setAttribute(group, "data-ghost", node.ghost ? "true" : "");
 
@@ -1104,13 +1134,13 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         setAttribute(shape, "height", String(node.height));
         // A rounded box of a Mermaid file is a pill; a note has square corners and the canvas
         // behind it, so it reads as a remark and not as a part.
-        const radius = kind === "rounded" ? Math.min(node.width, node.height) / 2 : kind === "note" ? 0 : theme.radius;
+        const radius = kind === "rounded" ? Math.min(node.width, node.height) / 2 : kind === "note" || node.edges === "sharp" ? 0 : theme.radius;
         setAttribute(shape, "rx", radius > 0 ? String(round(radius)) : "");
         setAttribute(shape, "fill", fill ?? (kind === "note" ? theme.canvas : theme.nodeFill));
       } else if (kind === "diamond") {
         const w = round(node.width);
         const h = round(node.height);
-        setAttribute(shape, "d", `M ${round(w / 2)} 0 L ${w} ${round(h / 2)} L ${round(w / 2)} ${h} L 0 ${round(h / 2)} Z`);
+        setAttribute(shape, "d", node.edges === "round" ? roundDiamond(w, h, theme.radius) : `M ${round(w / 2)} 0 L ${w} ${round(h / 2)} L ${round(w / 2)} ${h} L 0 ${round(h / 2)} Z`);
         setAttribute(shape, "fill", fill ?? theme.nodeFill);
       } else if (kind === "frame") {
         setAttribute(shape, "width", String(node.width));

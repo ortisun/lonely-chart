@@ -314,7 +314,7 @@ describe("the selection", () => {
     await press("receiver", { shift: true });
     await settle();
     // Two boxes: the rows of a box, with its defaults pressed, and the alignment of two things.
-    expect([...(panel()?.querySelectorAll("[data-choice], section") ?? [])].map((each) => each.getAttribute("data-choice") ?? each.getAttribute("aria-label"))).toEqual(["Stroke", "Background", "Stroke width", "Stroke style", "Font size", "Text align", "Text position", "Layers", "Align", "Actions"]);
+    expect([...(panel()?.querySelectorAll("[data-choice], section") ?? [])].map((each) => each.getAttribute("data-choice") ?? each.getAttribute("aria-label"))).toEqual(["Stroke", "Background", "Stroke width", "Stroke style", "Edges", "Font size", "Text align", "Text position", "Opacity", "Layers", "Align", "Actions"]);
     expect(option("Stroke style", "Solid")?.getAttribute("aria-checked")).toBe("true");
     await choose("Stroke style", "Dashed");
     await choose("Background", "Pale blue");
@@ -325,6 +325,46 @@ describe("the selection", () => {
     // The default removes the key, so the document keeps only what differs from the theme.
     await choose("Stroke style", "Solid");
     expect(text()).toContain("text: Sender, fill: pale-blue}");
+    // Sharp edges, as Excalidraw's Edges; the default, Round, is pressed until then.
+    expect(option("Edges", "Round")?.getAttribute("aria-checked")).toBe("true");
+    await choose("Edges", "Sharp");
+    expect(text()).toContain("text: Sender, fill: pale-blue, edges: sharp}");
+    // The color picker: the color chosen opens the grid, a letter takes a color, a digit a shade of its hue.
+    await act(async () => {
+      panel()?.querySelector<HTMLElement>("[data-choice-color='Stroke'] .ds-option-more")?.click();
+    });
+    await settle();
+    const picker = document.querySelector<HTMLElement>("[role='dialog'][aria-label='Stroke color']");
+    expect([...(picker?.querySelectorAll(".ds-choices-label") ?? [])].map((each) => each.textContent)).toEqual(["Colors", "Shades"]);
+    expect(picker?.querySelector("input")?.labels?.[0]?.textContent).toBe("Hex code");
+    const key = async (letter: string) => {
+      await act(async () => {
+        // The dialog holds the focus when it opens, as in a browser, so the keys come from it.
+        (picker as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: letter, bubbles: true, cancelable: true }));
+      });
+      await settle();
+    };
+    await key("z");
+    expect(said()).toBe("Stroke: Blue, on 2 things.");
+    expect([...(picker?.querySelectorAll(".ds-choices:nth-of-type(2) [aria-label]") ?? [])].map((each) => each.getAttribute("aria-label")?.split(",")[0])).toEqual(["Faint blue", "Pale blue", "Soft blue", "Blue", "Deep blue"]);
+    await key("5");
+    expect(text()).toContain("text: Sender, fill: pale-blue, edges: sharp, stroke: deep-blue}");
+    await act(async () => {
+      picker?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(document.querySelector("[role='dialog'][aria-label='Stroke color']")).toBeNull();
+    // The opacity, from 0 to 100 by tens: an arrow on the thumb is one change.
+    const thumb = panel()?.querySelector<HTMLInputElement>("[data-choice='Opacity'] input[type='range']");
+    expect(thumb?.value).toBe("100");
+    await act(async () => {
+      thumb?.focus();
+      thumb?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(text()).toContain("edges: sharp, stroke: deep-blue, opacity: 90}");
+    expect(said()).toBe("Opacity: 90, on 2 things.");
+    thumb?.blur();
     // A connector alone: its own rows, and the arrowheads of Excalidraw.
     await press(null);
     await settle();

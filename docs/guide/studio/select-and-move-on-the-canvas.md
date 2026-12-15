@@ -555,14 +555,16 @@ the style of a selection. It offers the rows the things selected take, in this o
 
 | Row | Takes | Values |
 |---|---|---|
-| **Stroke** | Boxes, texts, connectors, lines, drawings, groups | The theme's own, then foreground, vermilion, bluish green, blue and orange; the button after them opens every color of the theme and a hexadecimal color. The stroke of a text colors its words. |
-| **Background** | Boxes, groups | The theme's own, then four pale fills; the button after them opens every pale fill, the canvas, and a hexadecimal color. |
+| **Stroke** | Boxes, texts, connectors, lines, drawings, groups | Five quick swatches, the theme's own, foreground, vermilion, bluish green and blue, then the color chosen, which opens the picker (see below). The stroke of a text colors its words. |
+| **Background** | Boxes, groups | The theme's own and four pale fills, then the color chosen, which opens the picker with every hue at its pale shade and the canvas. |
 | **Stroke width** | Boxes, connectors, lines, groups | Thin, the theme's own; bold; extra bold. |
 | **Stroke style** | Boxes, connectors, lines | Solid, dashed, dotted. |
+| **Edges** | Rectangles and diamonds | Sharp, round, the default: the corners of the shape. |
 | **Arrow type** | Connectors | Straight, curved, elbow. |
 | **Start**, **End** | Connectors, lines | None, arrow, triangle and circle in the row; the button after them opens all fourteen arrowheads, and shows the one chosen when the row does not have it. |
 | **Font size** | Boxes, texts | S 24, M 32, L 48 and XL 64 scene units. |
 | **Text align**, **Text position** | Boxes, texts | Left, center, right; top, middle, bottom. |
+| **Opacity** | Anything but a group | A slider from 0 to 100 by tens; the release of the thumb, or each arrow key, is one change. |
 | **Layers** | Anything | Send to back, send backward, bring forward, bring to front. |
 | **Align** | Two things or more | The six alignments, and with three or more the two distributions. |
 | **Actions** | Anything | Duplicate, delete, and group two things or more or ungroup a group. |
@@ -580,6 +582,43 @@ With Queue and Worker selected, the panel shows the rows of a box and the alignm
 things; the stroke differs, so no stroke is pressed:
 
 ![The studio in the light theme: the style panel over the left of the canvas, with Stroke, Background, Stroke width, Stroke style, Font size, Text align, Text position and Layers, for Queue and Worker, both outlined](../../assets/studio/style-panel-light.jpg)
+
+### Choose a color in the picker
+
+The swatch after the quick ones shows the color chosen, and opens the picker of Excalidraw:
+
+1.  **The colors the document uses**, when it writes colors of its own such as `#1f6feb`,
+    the most used first.
+2.  **Colors**, a grid of five a row: for a stroke the theme's own, foreground, muted and
+    accent, then gray, vermilion, orange, yellow, bluish green, sky blue, blue and reddish
+    purple. A letter takes a color of the grid, row by row: Q W E R T, A S D F G, Z X.
+3.  **Shades**, the five of the hue chosen, from the lightest to the strongest: `faint-`,
+    `pale-`, `soft-`, the hue, `deep-`. The keys 1 to 5 take them. A color that is not a hue,
+    such as the theme's own, says "This color has no shades."
+4.  **Hex code**, a color of its own, six digits and Enter; it does not change with the theme.
+
+The picker stays open while you try colors; Escape or a press outside closes it. Every color
+but the hex code is a word of the theme, so it changes with the light and the dark theme and
+keeps its contrast. A shade that is light for a line says so in its tooltip, "under 3:1 on the
+canvas", and one that is dark for words on a background, "under 4.5:1 with the text".
+
+On 2026-12-15, in a document of four shapes, the diamond Review? selected, the swatch of the
+stroke, then **S** and **5**, wrote `stroke="deep-orange"` on its line, and the picker showed
+the five shades of orange with the strongest pressed
+([the note](../../verification/2026-12-15-the-color-picker-of-the-style-panel.md)):
+
+![The studio in the light theme: the diamond Review? selected, the style panel at the left with the rows Edges and Opacity, and the picker open beside it with the grid of colors, orange pressed, the five shades of orange with the strongest pressed, and the field Hex code](../../assets/studio/color-picker-light.jpg)
+
+The same, in the dark theme, where each word is drawn from the dark tokens:
+
+![The studio in the dark theme: the same picker over a dark canvas, the shades of orange from dark to light, the strongest pressed](../../assets/studio/color-picker-dark.jpg)
+
+**Sharp** in **Edges** then wrote `edges="sharp"` on the diamond. The draft, at an opacity of
+40, is drawn faint and can still be selected; its slider says 40:
+
+![The studio in the light theme: Draft selected, drawn faint at 40, the slider of Opacity at 40, the diamond Review? with sharp corners and Plan with sharp corners](../../assets/studio/edges-and-opacity-light.jpg)
+
+### Style a connector
 
 The connector selected then, **Elbow** and **Many** from the arrowheads of the end wrote
 `<appearance relation="queue-to-worker" stroke="blue" connector="elbow" line="dashed" head="crowfoot-many" tail="circle"/>`.
@@ -882,6 +921,7 @@ of 20) ([finding the way](../../verification/2026-12-14-finding-the-way.md)).
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Choose a color in the picker", and the rows Edges and Opacity of the style panel ([the note](../../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |
 | 2026-12-14 | "Zoom and pan" gains the corner of the zoom and the history and the minimap, in place of the readout of the zoom; "Find on the canvas", "Run a command from the palette" and "See every key"; Keys in the main menu ([the note](../../verification/2026-12-14-finding-the-way.md)). |
 | 2026-12-14 | "Change the route of a connector": the handles of its ends and bends, a bend added, moved and removed, an end fixed to a side or moved to another box; an elbow goes around the boxes in its way ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |
 | 2026-12-14 | "Draw with the tools": Hand, Diamond, Ellipse, Line, Draw and the Eraser, the lock, Excalidraw's keys, Shift for a square and a level line, Alt to copy and Shift to keep one axis on a drag ([the note](../../verification/2026-12-14-the-tools-of-drawing.md)). |

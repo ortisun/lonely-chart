@@ -414,6 +414,16 @@ impl<'a> Checker<'a> {
         self.node(&entry.value, ty, field);
     }
 
+    /// Checks a scalar written as a version, a number, a length or a percent.
+    fn figure(&mut self, node: &Node, ty: &Type, field: Field<'_>) {
+        let (expected, check): (&str, fn(&str) -> bool) = match ty {
+            Type::Version => ("a version such as `1.0.0`", is_version),
+            Type::Percent => ("a number from 0 to 100", is_percent),
+            _ => ("a number", is_number),
+        };
+        self.scalar_matching(node, field, expected, check);
+    }
+
     fn node(&mut self, node: &Node, ty: &Type, field: Field<'_>) {
         if self.split_expression(node) {
             return;
@@ -427,10 +437,9 @@ impl<'a> Checker<'a> {
             Type::Identifier | Type::Name => self.identifier(node, field),
             Type::Reference => self.reference(node, field),
             Type::Qualified => self.qualified(node, field),
-            Type::Version => {
-                self.scalar_matching(node, field, "a version such as `1.0.0`", is_version);
+            Type::Version | Type::Number | Type::Length | Type::Percent => {
+                self.figure(node, ty, field);
             }
-            Type::Number | Type::Length => self.scalar_matching(node, field, "a number", is_number),
             Type::Duration => self.with_unit(node, field, "a duration", &["ms", "s"]),
             Type::Angle => self.with_unit(node, field, "an angle", &["deg"]),
             Type::Color => self.color(node, field),
@@ -877,12 +886,17 @@ impl<'a> Checker<'a> {
         // the browser draws nothing for it.
         let name = field.name;
         let word = &scalar.value;
-        let words = THEME_COLORS.join("`, `");
+        let words = THEME_COLORS
+            .iter()
+            .filter(|color| !SHADES.iter().any(|shade| color.starts_with(shade)))
+            .copied()
+            .collect::<Vec<_>>()
+            .join("`, `");
         self.error(
             "LCL-S014",
             node.span,
             format!(
-                "`{name}` takes a color, and `{word}` is not a color of the theme. Write {} such as `{}`, or one of `{words}`.",
+                "`{name}` takes a color, and `{word}` is not a color of the theme. Write {} such as `{}`, one of `{words}`, or a shade of a color of the palette, `faint-`, `pale-`, `soft-` or `deep-` before it, such as `pale-blue`.",
                 self.spelled("a quoted hexadecimal color", "a hexadecimal color"),
                 self.spelled("\"#6B7280\"", "#6B7280")
             ),
@@ -1168,9 +1182,38 @@ pub const THEME_COLORS: &[&str] = &[
     "pale-teal",
     "pale-vermilion",
     "pale-purple",
+    "pale-sky",
     "pale-yellow",
     "pale-gray",
+    "faint-blue",
+    "faint-orange",
+    "faint-teal",
+    "faint-vermilion",
+    "faint-purple",
+    "faint-sky",
+    "faint-yellow",
+    "faint-gray",
+    "soft-blue",
+    "soft-orange",
+    "soft-teal",
+    "soft-vermilion",
+    "soft-purple",
+    "soft-sky",
+    "soft-yellow",
+    "soft-gray",
+    "deep-blue",
+    "deep-orange",
+    "deep-teal",
+    "deep-vermilion",
+    "deep-purple",
+    "deep-sky",
+    "deep-yellow",
+    "deep-gray",
 ];
+
+/// The prefixes of the shades of a color of the palette among [`THEME_COLORS`], from the
+/// lightest fill to the strongest line, as the color picker of the studio offers them.
+const SHADES: &[&str] = &["faint-", "pale-", "soft-", "deep-"];
 
 /// Keys that were renamed while the language is at a version 0 of its form: a key written
 /// under its former name gets `LCL-S004` with the new name as its fix, and no `LCL-S005` for
@@ -1190,6 +1233,14 @@ fn parenthesis_depth(text: &str) -> i64 {
         ')' => depth - 1,
         _ => depth,
     })
+}
+
+/// A number from 0 to 100, as an opacity in percent.
+fn is_percent(text: &str) -> bool {
+    is_number(text)
+        && text
+            .parse::<f64>()
+            .is_ok_and(|value| (0.0..=100.0).contains(&value))
 }
 
 fn is_hex_color(text: &str) -> bool {

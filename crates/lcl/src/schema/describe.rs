@@ -449,7 +449,7 @@ const fn kind_of(ty: Type) -> &'static str {
         Type::Reference => "reference",
         Type::Qualified => "qualified",
         Type::Version => "version",
-        Type::Number => "number",
+        Type::Number | Type::Percent => "number",
         Type::Length => "length",
         Type::Duration => "duration",
         Type::Angle => "angle",
