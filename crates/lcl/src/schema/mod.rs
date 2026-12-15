@@ -414,6 +414,16 @@ impl<'a> Checker<'a> {
         self.node(&entry.value, ty, field);
     }
 
+    /// Checks a scalar written as a version, a number, a length or a percent.
+    fn figure(&mut self, node: &Node, ty: &Type, field: Field<'_>) {
+        let (expected, check): (&str, fn(&str) -> bool) = match ty {
+            Type::Version => ("a version such as `1.0.0`", is_version),
+            Type::Percent => ("a number from 0 to 100", is_percent),
+            _ => ("a number", is_number),
+        };
+        self.scalar_matching(node, field, expected, check);
+    }
+
     fn node(&mut self, node: &Node, ty: &Type, field: Field<'_>) {
         if self.split_expression(node) {
             return;
@@ -427,12 +437,8 @@ impl<'a> Checker<'a> {
             Type::Identifier | Type::Name => self.identifier(node, field),
             Type::Reference => self.reference(node, field),
             Type::Qualified => self.qualified(node, field),
-            Type::Version => {
-                self.scalar_matching(node, field, "a version such as `1.0.0`", is_version);
-            }
-            Type::Number | Type::Length => self.scalar_matching(node, field, "a number", is_number),
-            Type::Percent => {
-                self.scalar_matching(node, field, "a number from 0 to 100", is_percent);
+            Type::Version | Type::Number | Type::Length | Type::Percent => {
+                self.figure(node, ty, field);
             }
             Type::Duration => self.with_unit(node, field, "a duration", &["ms", "s"]),
             Type::Angle => self.with_unit(node, field, "an angle", &["deg"]),
