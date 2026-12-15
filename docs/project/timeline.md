@@ -218,6 +218,7 @@ enters it when the tool is run.
 
 *   **Measured.** [Accept in the studio, from a proposal of an agent to the document](../verification/2026-12-14-accept-in-the-studio.md)
 *   **Measured.** [Explore asks before it runs a repository's code](../verification/2026-12-14-explore-asks-first.md)
+*   **Measured.** [Finding the way: the corner, the minimap, Find, the palette and the keys](../verification/2026-12-14-finding-the-way.md)
 *   **Measured.** [Making from what is selected: the connected copy, the pad and the menu of the right button](../verification/2026-12-14-making-from-what-is-selected.md)
 *   **Measured.** [The asset drawer without its megabytes](../verification/2026-12-14-the-asset-drawer-without-its-megabytes.md)
 *   **Measured.** [The route of a connector: bends, fixed sides, an end moved, and a route around](../verification/2026-12-14-the-route-of-a-connector.md)

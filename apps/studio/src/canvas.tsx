@@ -9,8 +9,11 @@
 // proportions from a corner, and its round handle turns it, Shift snapping the angle. Alt with
 // a letter aligns what is selected, and Alt Shift with H or V spaces it evenly. The wheel pans
 // and, with Ctrl or a pinch, zooms under the pointer; Space held or the middle button drags the
-// view; plus and minus zoom, Shift 1 shows the whole scene and Shift 2 what is selected. How the
-// canvas looks at the scene is its own, never the document's.
+// view; plus and minus zoom, Shift 1 shows the whole scene and Shift 2 what is selected. The
+// corner at its lower left holds the zoom and the history, a minimap at its lower right shows
+// where the view is while it is zoomed or moved, and Ctrl F finds things of the scene by their
+// words (the brief of 2026-12-13, wave 5). How the canvas looks at the scene is its own, never
+// the document's.
 import type { Plan } from "@lonely-chart/contracts";
 import { ContextMenu, MenuList } from "@lonely-chart/design-system";
 import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_HANDLED_PIXELS, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens, wordsAt } from "@lonely-chart/renderer-svg";
@@ -21,12 +24,15 @@ import type { Layering } from "./style.ts";
 import { ASSET_DRAG_TYPE } from "./drawer.ts";
 import { CANVAS_MENU, ContextPad, nodeMenu, PAD_REACH_PIXELS } from "./context-pad.tsx";
 import { areaBetween, keysInside } from "./marquee.ts";
-import { FIT, panBy, type View, viewedCamera, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
+import { centeredOn, FIT, inSight, panBy, type View, viewedCamera, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
+import { Corner, type HistoryControls, type MiniThing, Minimap } from "./corner.tsx";
+import { FindPanel } from "./find-panel.tsx";
+import { findThings, foundWords, nextFound } from "./find.ts";
 import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
 import { LOCK_KEY, shapeOfTool, type Tool, toolOfKey } from "./tools.ts";
 import { simplified, snapAngle } from "./drawn.ts";
 import type { Grip, RouteTarget } from "./route.ts";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type MutableRefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /** How far, in pixels on screen, a press must travel before it is a drag and not a click. */
 export const DRAG_THRESHOLD_PIXELS = 3;
@@ -179,6 +185,27 @@ export interface CanvasProps {
   readonly onBendRemove?: (key: string, index: number, view: string | null) => void;
   /** Given an asset dragged from the drawer and let go on the canvas: the text the drag carries and the point, in scene units. */
   readonly onDropAsset?: (text: string, at: readonly [number, number], view: string | null) => void;
+  /** Undo and redo, as the buttons at the lower left offer them; absent, the buttons are not shown. */
+  readonly history?: HistoryControls | undefined;
+  /** Filled with what the canvas does for the command palette: the zoom, find and select all. */
+  readonly control?: MutableRefObject<CanvasControl | null> | undefined;
+  /** Asked to show the keys, by `?` while the canvas has the focus. */
+  readonly onKeys?: (() => void) | undefined;
+}
+
+/** What the canvas does when the command palette asks, as its keys and buttons do. */
+export interface CanvasControl {
+  readonly zoomIn: () => void;
+  readonly zoomOut: () => void;
+  /** The whole scene, as Shift 1. */
+  readonly whole: () => void;
+  /** What is selected, whole, as Shift 2. */
+  readonly toSelection: () => void;
+  /** Open Find on the canvas, as Ctrl F. */
+  readonly find: () => void;
+  readonly selectAll: () => void;
+  /** Whether the view can zoom in or out further, and whether it shows the whole scene. */
+  readonly zoom: () => { readonly canIn: boolean; readonly canOut: boolean; readonly whole: boolean };
 }
 
 interface Press {
@@ -232,16 +259,28 @@ function gripOf(element: Element): Grip | null {
   return insert !== null ? { kind: "insert", index: Number(insert) } : null;
 }
 
+/**
+ * The frame of a scene as the canvas draws it: at the moment `timeMs`, or at the end of the
+ * scene, a later scene drawn after the scenes a viewer passes through to reach it.
+ */
+function framing(plan: Plan, story: string, scene: string, timeMs: number | null) {
+  const index = new PlanIndex(plan);
+  const shownStory = plan.stories.find((each) => each.id === story);
+  const durationMs = shownStory?.scenes.find((each) => each.id === scene)?.durationMs ?? 0;
+  const position = { story, path: (shownStory ? pathTo(shownStory, scene) : undefined) ?? [scene], timeMs: Math.min(timeMs ?? durationMs, durationMs) };
+  return { frame: frameAt(index, position, EDITING), index, position };
+}
+
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked = false, onLock, onRouteStart, onBendRemove }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked = false, onLock, onRouteStart, onBendRemove, history, control, onKeys }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove });
-  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove };
+  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys });
+  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
-  // readout of the zoom. Space held turns a drag into a pan.
+  // corner and the minimap. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
   const [viewShown, setViewShown] = useState<View>(initialView);
   const spacing = useRef(false);
@@ -321,18 +360,14 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
 
   useEffect(() => {
     if (!drawing.current) return;
-    const index = new PlanIndex(plan);
-    const shownStory = plan.stories.find((each) => each.id === story);
-    const durationMs = shownStory?.scenes.find((each) => each.id === scene)?.durationMs ?? 0;
-    // A later scene is drawn after the scenes a viewer passes through to reach it.
-    const position = { story, path: (shownStory ? pathTo(shownStory, scene) : undefined) ?? [scene], timeMs: Math.min(timeMs ?? durationMs, durationMs) };
-    const frame = frameAt(index, position, EDITING);
+    const { frame, index, position } = framing(plan, story, scene, timeMs);
     // Another view of the document opens at its whole scene.
     if (shown.current && shown.current.frame.view !== frame.view) {
       viewing.current = FIT;
       setViewShown(FIT);
     }
     shown.current = { frame, index, position };
+    setFramed(frame);
     drawing.current.renderer.setSelection(latest.current.selected);
     drawing.current.renderer.setHandles(latest.current.handles, latest.current.handleKinds);
     if (hovered.current && !latest.current.connectables.has(hovered.current)) hovered.current = null;
@@ -359,6 +394,68 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     look(FIT);
     latest.current.onSay?.("The whole scene.");
   };
+  // Plus and minus, the buttons of the lower left and the palette: a step of the zoom on the
+  // middle of what the canvas shows.
+  const zoomBy = (factor: number) => {
+    const now = shown.current;
+    if (!now) return;
+    const middle = cameraNow() ?? now.frame.camera;
+    const next = zoomAt(viewing.current, now.frame.camera, factor, [middle.x + middle.width / 2, middle.y + middle.height / 2]);
+    look(next);
+    latest.current.onSay?.(`Zoom ${zoomLabel(next)}.`);
+  };
+  // Shift 2 and the palette: what is selected, whole.
+  const toSelection = () => {
+    const now = shown.current;
+    if (!now) return;
+    const box = boundsOf(now.frame.nodes.filter((node) => latest.current.selected.includes(node.key) && node.points.length === 0));
+    if (!box) {
+      latest.current.onSay?.("Select a box to zoom to it.");
+      return;
+    }
+    const next = zoomTo(now.frame.camera, box);
+    look(next);
+    latest.current.onSay?.(`Zoom ${zoomLabel(next)}, on what is selected.`);
+  };
+
+  // Find on the canvas (the brief of 2026-12-13, wave 5): the frame on screen, kept in state so
+  // that the minimap and the things found follow an edit, the words typed, and the place of
+  // the thing gone to.
+  // The first is computed on the first render, so that a page rendered ahead, as the
+  // showroom's, shows the controls that follow the frame.
+  const [framed, setFramed] = useState<Frame | null>(() => framing(plan, story, scene, timeMs).frame);
+  const [finding, setFinding] = useState<{ readonly query: string; readonly at: number } | null>(null);
+  const found = useMemo(() => (finding && framed ? findThings(framed.nodes, finding.query) : []), [finding?.query, framed]);
+  const openFind = () => setFinding((now) => now ?? { query: "", at: -1 });
+  const closeFind = () => {
+    setFinding(null);
+    stage.current?.closest<HTMLElement>(".studio-canvas")?.focus();
+  };
+  const goToFound = (at: number) => {
+    const thing = found[at];
+    const now = shown.current;
+    if (!thing || !now || !finding) return;
+    setFinding({ query: finding.query, at });
+    const node = now.frame.nodes.find((each) => each.key === thing.key);
+    const box = node ? (node.points.length > 0 ? boundsOf(node.points.map(([x, y]) => ({ x, y, width: 0, height: 0 }))) : { x: node.x, y: node.y, width: node.width, height: node.height }) : null;
+    if (box) look(inSight(now.frame.camera, viewing.current, box));
+    latest.current.onPick?.(thing.key, now.frame.view, false);
+    latest.current.onSay?.(`${foundWords(found.length, at)}: ${thing.text}.`);
+  };
+  if (control) {
+    control.current = {
+      zoomIn: () => zoomBy(ZOOM_STEP),
+      zoomOut: () => zoomBy(1 / ZOOM_STEP),
+      whole: () => {
+        look(FIT);
+        latest.current.onSay?.("Zoom 100%, the whole scene.");
+      },
+      toSelection,
+      find: openFind,
+      selectAll,
+      zoom: () => ({ canIn: viewing.current.zoom < ZOOM_MAX, canOut: viewing.current.zoom > ZOOM_MIN, whole: viewing.current === FIT }),
+    };
+  }
 
   // The pad of the one box selected (the brief of 2026-12-13, wave 2): beside its right side,
   // past its ports, at the height of its top, as the context pad of the BPMN modelers. It gives
@@ -1109,6 +1206,12 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
       const { selected: now, onPick: pick, onMoveStart: start, onDelete: remove } = latest.current;
       const [only] = now;
+      // ? shows every key, as in Excalidraw.
+      if (event.key === "?" && latest.current.onKeys) {
+        event.preventDefault();
+        latest.current.onKeys();
+        return;
+      }
       // Enter, with Box or Text chosen, puts what the tool makes at the free place nearest the
       // middle: the tools without a pointer.
       const tool = latest.current.tool;
@@ -1209,6 +1312,27 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     };
   }, []);
 
+  // Ctrl F or Cmd F opens Find on the canvas from anywhere but the code, whose text is its own
+  // to search; pressed again, it gives the field the focus.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "f" || event.defaultPrevented || !shown.current) return;
+      if ((event.target as Element | null)?.closest?.(".studio-code")) return;
+      event.preventDefault();
+      setFinding((now) => now ?? { query: "", at: -1 });
+      stage.current?.parentElement?.querySelector<HTMLInputElement>(".studio-find input")?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  // What the minimap draws: the boxes and lines of the frame on screen, apart from a part of a
+  // Mermaid view's backdrop and what is not shown.
+  const miniThings = useMemo<MiniThing[]>(
+    () => (framed ? framed.nodes.filter((node) => !node.backdrop && node.opacity > 0 && (node.points.length > 1 || (node.width > 0 && node.height > 0))).map((node) => ({ key: node.key, x: node.x, y: node.y, width: node.width, height: node.height, points: node.points })) : []),
+    [framed],
+  );
+
   // The commands of the menu of the right button, for the node it was opened on or the canvas.
   const viewNow = () => shown.current?.frame.view ?? null;
   const menuNode = menuAt?.key ? shown.current?.frame.nodes.find((each) => each.key === menuAt.key) : undefined;
@@ -1277,10 +1401,28 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         />
       ) : null}
       {menuAt ? <ContextMenu label={menuAt.key ? `Menu of ${menuNode?.labels[0]?.text ?? menuAt.key}` : "Menu of the canvas"} at={menuAt.at} items={menuItems} onAction={runMenu} onClose={() => setMenuAt(null)} /> : null}
-      {viewShown !== FIT ? (
-        <p className="studio-zoom">
-          {zoomLabel(viewShown)} <span className="studio-zoom-hint">Shift 1 shows the whole scene</span>
-        </p>
+      {framed ? (
+        <Corner
+          zoom={zoomLabel(viewShown)}
+          canZoomIn={viewShown.zoom < ZOOM_MAX}
+          canZoomOut={viewShown.zoom > ZOOM_MIN}
+          onZoomIn={() => zoomBy(ZOOM_STEP)}
+          onZoomOut={() => zoomBy(1 / ZOOM_STEP)}
+          onWhole={showWhole}
+          history={history}
+        />
+      ) : null}
+      {framed && viewShown !== FIT ? <Minimap camera={framed.camera} shown={viewedCamera(framed.camera, viewShown)} things={miniThings} onCenter={(at) => look(centeredOn(framed.camera, viewing.current, at))} /> : null}
+      {finding ? (
+        <FindPanel
+          query={finding.query}
+          onQueryChange={(query) => setFinding({ query, at: -1 })}
+          found={found}
+          current={finding.at}
+          onNext={(back) => goToFound(nextFound(found.length, finding.at, back))}
+          onGo={goToFound}
+          onClose={closeFind}
+        />
       ) : null}
       {connectList ? (
         // The list of A (design 10, decision 17): the boxes to connect to, Enter connects, Escape closes.

@@ -3,7 +3,7 @@ title: "Add, select, move, resize, turn, delete, copy, connect, route and type o
 type: guide
 area: studio
 date: 2026-12-12
-summary: "Add boxes with the tools or from a box, select, drag, resize, turn, delete, copy, group, connect and style them, bend and reconnect connectors, use the menus, type and place their words, and undo."
+summary: "Add, select, drag, resize, turn, delete, copy, group, connect, route and style what the canvas shows, type its words, zoom, find, run a command, see every key, and undo."
 ---
 
 # Add, select, move, resize, turn, delete, copy, connect, route and type on the canvas
@@ -110,6 +110,7 @@ what concerns the whole document and the studio, and nothing that does not work 
 |---|---|
 | **All documents** | Goes to the home page, with every document of the folder. |
 | **Play** | Plays the document, as **Play** in the top bar; absent while the document has an error. |
+| **Keys** | Shows every key of the studio, as **?** does. |
 | **Theme** | **As the system**, **Light** or **Dark**: the theme of the studio and of its canvas, kept for the next visit. |
 | **Canvas background** | The background of the view on screen, written into the document as `background`; **Default background** removes it. More colors offers every pale color of the theme and a hexadecimal color. |
 
@@ -623,15 +624,79 @@ trackpad, or turn the wheel with **Ctrl** held, to zoom under the pointer. Scrol
 selected, and **Shift 1** shows the whole scene again. The document does not change, and
 undo does not see it.
 
-In this run, ten small steps of a pinch over 4 Transport zoomed to 272%, and Transport
-stayed under the pointer, within a pixel. The corner of the canvas said the zoom:
+The corner at the lower left of the canvas holds the same actions as buttons, as in
+Excalidraw: **Zoom out**, the zoom itself, which a click turns back to the whole scene,
+**Zoom in**, then **Undo** and **Redo**. A button that cannot act is greyed: Zoom in at
+1600%, Zoom out at 25%, Undo before the first change and Redo when no undo came before it.
 
-![The canvas zoomed in on 5 Session, 4 Transport and 3 Network, with large letters; in the lower right corner a readout says 272% Shift 1 shows the whole scene](../../assets/studio/zoom-light.jpg)
+While the view is zoomed or moved, a minimap stands at the lower right of the canvas, as in
+draw.io and the BPMN modelers. It draws the whole scene small, its boxes and connectors in
+light lines, and frames the part in sight. A press on the minimap brings the view to that
+place, and a drag moves the view with the pointer. At the whole scene the minimap goes
+away, since the canvas shows everything already.
 
-Then Space and a drag of 200 by 100 pixels moved the view 178 units across, with Network
-selected Shift 2 said "Zoom 400%, on what is selected.", minus said "Zoom 200%." and Shift 1
-said "Zoom 100%, the whole scene." and took the readout away. The file was the golden one
-throughout.
+In this run, at 1440 by 900 pixels, in the OSI Model, two clicks on **Zoom in** said "Zoom
+400%." and showed 480 by 270 units around Transport. The corner said 400%, Undo and Redo
+were greyed, and the minimap framed Transport in the stack of layers:
+
+![The canvas zoomed in on 4 Transport, with 5 Session above and 3 Network below; at the lower left the corner holds minus, 400% and plus, then Undo and Redo; at the lower right the minimap draws the seven layers small, with a blue frame around Transport](../../assets/studio/zoom-light.jpg)
+
+A press near the lower right of the minimap moved the view to 1302, 736, the same 480 by 270
+units, and **Shift 1** said "Zoom 100%, the whole scene." and took the minimap away. The file
+was the golden one throughout.
+
+## Find on the canvas
+
+Press **Ctrl F**, or **Cmd F** on a Mac, with the focus anywhere but the code: **Find on the
+canvas** opens over the top right of the canvas, as in draw.io. Type words. It finds the
+boxes and connectors of the scene on screen whose words or identifier hold them, with no
+regard to capitals or accents, in reading order: the row above first, then left to right. It
+says which thing of how many is shown, lists the first eight with the words found marked,
+and leaves out what the moment does not show yet. **Enter** goes to the next thing and
+**Shift Enter** to the one before, a click on a thing of the list goes to it, and going to a
+thing selects it and brings it into sight. **Escape** closes Find and gives the focus back to
+the canvas. Ctrl F inside the code stays the search of the code.
+
+In this run, zoomed in on the lower right of the OSI Model, Ctrl F and "trans" said "1 found"
+and listed 4 Transport, with Trans marked. Enter selected Transport, said "1 of 1: 4
+Transport." and brought the view back to it:
+
+![Find on the canvas over the top right of the canvas: the words trans typed, 1 of 1 under them, and 4 Transport listed with Trans underlined; on the canvas 4 Transport is selected with its handles, at 400%](../../assets/studio/find-light.jpg)
+
+When nothing holds the words, Find says "Nothing on this scene holds these words." and
+Enter does nothing.
+
+## Run a command from the palette
+
+Press **Ctrl K**, or **Cmd K** on a Mac, or click **Search** in the top bar: the command
+palette opens over the canvas, as in VS Code, Figma and Excalidraw. Type words: it finds the
+commands of the studio by the start of their words or by other words they go by, the best
+first, then the ones used lately. Each command shows its group and its keys, so the palette
+also teaches the keys. **Enter** or a click runs the command and closes the palette; Escape
+closes it with nothing run.
+
+The palette holds every command of the studio: undo and redo, save, copy, cut, paste,
+duplicate, delete, select all, group and ungroup, the four layers, each tool, the zoom, Find,
+the panels, the theme, each scene of the story, Play, all documents and the keys. A command
+that cannot apply now is hidden, and when its whole name is typed it shows greyed, with why.
+
+In this run, with Transport selected at 400%, Ctrl K and "zoom" listed four commands, each in
+the group View with its key:
+
+![The command palette over the canvas, the words zoom typed, 4 commands, and Zoom in with plus, Zoom out with minus, Zoom to the whole scene with Shift 1 and Zoom to what is selected with Shift 2, each in the group View](../../assets/studio/palette-light.jpg)
+
+"zoom to the whole" and Enter closed the palette and said "Zoom 100%, the whole scene.".
+Ctrl K, "find" and Enter opened Find with the focus in its field. With nothing selected,
+"group" showed Group greyed, saying "Select two things or more to group them.".
+
+## See every key
+
+Press **?** with the focus on the canvas, or choose **Keys** in the main menu or in the
+palette: a dialog lists every key of the studio in four groups, Tools, Edit, Arrange and
+View, each with what it does. The keys show as the computer writes them: Ctrl on Windows and
+Linux, the command sign on a Mac.
+
+![The dialog Keys over the studio in three columns: Tools from Hand H to Back to Selection Escape, Edit from Undo to Move along one axis, Arrange from Group to Space evenly down, and View from Zoom in to Go to the next region](../../assets/studio/keys-light.jpg)
 
 ## Type the words of a box
 
@@ -685,8 +750,9 @@ word at 20, 40 of the box, anchored at its start.
 
 ## Undo a move
 
-A drag is one step of undo, whatever its length: **Ctrl Z**, or **Cmd Z** on a Mac, puts
-every box it moved back, in the code and in the file. In this run, Ctrl Z after the drag of
+A drag is one step of undo, whatever its length: **Ctrl Z**, or **Cmd Z** on a Mac, or
+**Undo** in the corner at the lower left of the canvas, puts every box it moved back, in the
+code and in the file. In this run, Ctrl Z after the drag of
 Transport gave back `at: [760, 490]`, and the file held it when read 1.4 seconds later.
 
 ## When a move is refused
@@ -799,6 +865,9 @@ added, moved and removed a bend, fixed and moved an end, and undid it; the code 
 moved 13.4 milliseconds after the release (median of 10), and no frame between the release
 and the edit drew the route back where it was
 ([the route of a connector](../../verification/2026-12-14-the-route-of-a-connector.md)).
+A fifth used the corner, the minimap, Find, the palette and the keys; the palette was drawn
+12.4 milliseconds after Ctrl K (median of 20) and Find 2.9 milliseconds after Ctrl F (median
+of 20) ([finding the way](../../verification/2026-12-14-finding-the-way.md)).
 
 ## Related pages
 
@@ -813,6 +882,7 @@ and the edit drew the route back where it was
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "Zoom and pan" gains the corner of the zoom and the history and the minimap, in place of the readout of the zoom; "Find on the canvas", "Run a command from the palette" and "See every key"; Keys in the main menu ([the note](../../verification/2026-12-14-finding-the-way.md)). |
 | 2026-12-14 | "Change the route of a connector": the handles of its ends and bends, a bend added, moved and removed, an end fixed to a side or moved to another box; an elbow goes around the boxes in its way ([the note](../../verification/2026-12-14-the-route-of-a-connector.md)). |
 | 2026-12-14 | "Draw with the tools": Hand, Diamond, Ellipse, Line, Draw and the Eraser, the lock, Excalidraw's keys, Shift for a square and a level line, Alt to copy and Shift to keep one axis on a drag ([the note](../../verification/2026-12-14-the-tools-of-drawing.md)). |
 | 2026-12-14 | "Make from what is selected": a click on a port adds a connected copy, the pad of the box selected, the menu of the right button, and Ctrl A ([the note](../../verification/2026-12-14-making-from-what-is-selected.md)). |

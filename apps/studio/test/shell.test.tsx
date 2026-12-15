@@ -603,12 +603,16 @@ describe("the move", () => {
     await settle();
     const svg = () => host.querySelector(".studio-stage svg");
     expect(svg()?.getAttribute("viewBox")).toBe("0 0 1920 1080");
-    expect(host.querySelector(".studio-zoom")).toBeNull();
+    expect(host.querySelector(".studio-corner-zoom")?.textContent).toBe("100%");
+    expect(host.querySelector(".studio-minimap")).toBeNull();
     await nudge("+");
     await settle();
     expect(svg()?.getAttribute("viewBox")).toBe("480 270 960 540");
     expect(said()).toBe("Zoom 200%.");
-    expect(host.querySelector(".studio-zoom")?.textContent).toBe("200% Shift 1 shows the whole scene");
+    expect(host.querySelector(".studio-corner-zoom")?.textContent).toBe("200%");
+    // The minimap shows the part of the scene on screen.
+    const view = host.querySelector(".studio-minimap [data-minimap-view]");
+    expect([view?.getAttribute("x"), view?.getAttribute("y"), view?.getAttribute("width"), view?.getAttribute("height")]).toEqual(["480", "270", "960", "540"]);
     // The wheel pans: 50 pixels down is 50 units at 200% on a canvas of 960 pixels.
     await act(async () => {
       host.querySelector(".studio-stage")?.dispatchEvent(new WheelEvent("wheel", { deltaY: 50, bubbles: true, cancelable: true }));
@@ -632,7 +636,8 @@ describe("the move", () => {
     await settle();
     expect(svg()?.getAttribute("viewBox")).toBe("0 0 1920 1080");
     expect(said()).toBe("Zoom 100%, the whole scene.");
-    expect(host.querySelector(".studio-zoom")).toBeNull();
+    expect(host.querySelector(".studio-corner-zoom")?.textContent).toBe("100%");
+    expect(host.querySelector(".studio-minimap")).toBeNull();
   });
 
   test("a press that moves less than the threshold is a click, and moves nothing", async () => {
@@ -2755,5 +2760,100 @@ describe("the keys between regions", () => {
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain("Problems");
     expect(dialog?.textContent).toMatch(/error LCL-[A-Z]\d{3}, line \d+, column \d+/);
+  });
+});
+
+describe("finding the way", () => {
+  const said = () => host.querySelector(".studio-announce")?.textContent;
+  const svg = () => host.querySelector(".studio-stage svg");
+  const corner = (label: string) => host.querySelector<HTMLButtonElement>(`.studio-corner button[aria-label^="${label}"]`);
+  const key = async (target: Element | null, init: KeyboardEventInit) =>
+    act(async () => {
+      target?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+    });
+  const type = async (input: HTMLInputElement | null, value: string) =>
+    act(async () => {
+      if (!input) return;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+  test("the buttons of the lower left zoom, show the whole scene, undo and redo", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    expect(corner("Undo")?.disabled).toBe(true);
+    expect(corner("Redo")?.disabled).toBe(true);
+    await act(async () => corner("Zoom in")?.click());
+    await settle();
+    expect(svg()?.getAttribute("viewBox")).toBe("480 270 960 540");
+    expect(said()).toBe("Zoom 200%.");
+    await act(async () => corner("Zoom 200%")?.click());
+    await settle();
+    expect(svg()?.getAttribute("viewBox")).toBe("0 0 1920 1080");
+    // An edit: Undo can apply, and undoes it; Redo can apply then.
+    await key(host.querySelector("main"), { key: "Tab" });
+    await key(host.querySelector("main"), { key: "ArrowRight" });
+    await settle();
+    expect(codeView().state.doc.toString()).not.toBe(FIXTURE);
+    expect(corner("Undo")?.disabled).toBe(false);
+    await act(async () => corner("Undo")?.click());
+    await settle();
+    expect(codeView().state.doc.toString()).toBe(FIXTURE);
+    expect(corner("Redo")?.disabled).toBe(false);
+  });
+
+  test("Ctrl F finds a box by its words, selects it and says which one of how many, and Escape closes", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await key(host.querySelector("main"), { key: "f", ctrlKey: true });
+    const panel = () => host.querySelector(".studio-find");
+    expect(panel()).not.toBeNull();
+    // The connector is found by its label, in the row of the boxes it joins, between them.
+    await type(panel()?.querySelector("input") ?? null, "e");
+    expect(panel()?.querySelector(".studio-find-count")?.textContent).toBe("3 found");
+    expect([...(panel()?.querySelectorAll(".studio-find-item") ?? [])].map((item) => item.textContent)).toEqual(["Sender", "sends a message", "Receiver"]);
+    await key(panel()?.querySelector("input") ?? null, { key: "Enter" });
+    await settle();
+    expect(said()).toBe("1 of 3: Sender.");
+    expect(host.querySelector("[data-selection] rect")).not.toBeNull();
+    // Shift Enter goes back, round to the last.
+    await key(panel()?.querySelector("input") ?? null, { key: "Enter", shiftKey: true });
+    await settle();
+    expect(said()).toBe("3 of 3: Receiver.");
+    await type(panel()?.querySelector("input") ?? null, "router");
+    expect(panel()?.querySelector(".studio-find-count")?.textContent).toBe("Nothing on this scene holds these words.");
+    await key(panel()?.querySelector("input") ?? null, { key: "Escape" });
+    expect(panel()).toBeNull();
+  });
+
+  test("? shows every key, in groups", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await key(host.querySelector("main"), { key: "?", shiftKey: true });
+    const keys = document.querySelector(".studio-shortcuts");
+    expect([...(keys?.querySelectorAll(".studio-shortcuts-name") ?? [])].map((name) => name.textContent)).toEqual(["Tools", "Edit", "Arrange", "View"]);
+    expect(keys?.textContent).toContain("Search or run a command");
+  });
+
+  test("Ctrl K finds a command by its words and runs it; a command that cannot apply says why", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await key(document.body, { key: "k", ctrlKey: true });
+    const input = () => document.querySelector<HTMLInputElement>(".ds-palette input");
+    expect(input()).not.toBeNull();
+    await type(input(), "group");
+    const items = () => [...document.querySelectorAll(".ds-palette-item")];
+    expect(items().map((item) => item.textContent)).toEqual(["GroupSelect two things or more to group them.ArrangeCtrl+G"]);
+    expect(items()[0]?.getAttribute("aria-disabled")).toBe("true");
+    await type(input(), "zoom in");
+    expect(items()[0]?.textContent).toContain("Zoom in");
+    await act(async () => (items()[0] as HTMLElement).click());
+    await settle();
+    expect(document.querySelector(".ds-palette")).toBeNull();
+    expect(svg()?.getAttribute("viewBox")).toBe("480 270 960 540");
   });
 });
