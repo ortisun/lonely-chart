@@ -1,0 +1,4 @@
+{
+  "summary": "An appearance of a canvas takes `fill-style`, solid, hachure or cross-hatch, solid when absent; `sloppiness`, how far its lines stray from straight, architect, artist or cartoonist, architect when absent, which is clean; and `font-family`, normal, hand-drawn or code, normal when absent. A connector takes the sloppiness of its line and the family of its label.",
+  "diagnostics": []
+}

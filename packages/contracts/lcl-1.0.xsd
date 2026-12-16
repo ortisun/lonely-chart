@@ -606,11 +606,14 @@
     <xs:attribute name="text" type="xs:string" use="optional"/>
     <xs:attribute name="text-align" type="lcl:TextAlignChoice" use="optional"/>
     <xs:attribute name="vertical-align" type="lcl:VerticalAlignChoice" use="optional"/>
+    <xs:attribute name="font-family" type="lcl:FontFamilyChoice" use="optional"/>
     <xs:attribute name="font-size" type="lcl:Length" use="optional"/>
     <xs:attribute name="fill" type="lcl:Color" use="optional"/>
+    <xs:attribute name="fill-style" type="lcl:FillStyleChoice" use="optional"/>
     <xs:attribute name="stroke" type="lcl:Color" use="optional"/>
     <xs:attribute name="stroke-width" type="lcl:Length" use="optional"/>
     <xs:attribute name="rotate" type="lcl:Angle" use="optional"/>
+    <xs:attribute name="sloppiness" type="lcl:SloppinessChoice" use="optional"/>
     <xs:attribute name="edges" type="lcl:EdgesChoice" use="optional"/>
     <xs:attribute name="opacity" type="lcl:Percent" use="optional"/>
     <xs:attribute name="connector" type="lcl:ConnectorChoice" use="optional"/>
@@ -1410,6 +1413,39 @@
       <xs:enumeration value="top"/>
       <xs:enumeration value="middle"/>
       <xs:enumeration value="bottom"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="FontFamilyChoice">
+    <xs:annotation>
+      <xs:documentation>One of `hand-drawn`, `normal`, `code`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="hand-drawn"/>
+      <xs:enumeration value="normal"/>
+      <xs:enumeration value="code"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="FillStyleChoice">
+    <xs:annotation>
+      <xs:documentation>One of `hachure`, `cross-hatch`, `solid`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="hachure"/>
+      <xs:enumeration value="cross-hatch"/>
+      <xs:enumeration value="solid"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SloppinessChoice">
+    <xs:annotation>
+      <xs:documentation>One of `architect`, `artist`, `cartoonist`.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="architect"/>
+      <xs:enumeration value="artist"/>
+      <xs:enumeration value="cartoonist"/>
     </xs:restriction>
   </xs:simpleType>
 

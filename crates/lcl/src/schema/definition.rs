@@ -178,6 +178,16 @@ pub const VERTICAL_ALIGNS: &[&str] = &["top", "middle", "bottom"];
 /// The corners of a rectangle or a diamond of a canvas: round when absent, as Excalidraw draws
 /// them, or sharp.
 pub const EDGES: &[&str] = &["sharp", "round"];
+/// How the fill of a box of a canvas is drawn: a plain color when absent, or lines of it, one
+/// way or both ways, as the fills of Excalidraw.
+pub const FILL_STYLES: &[&str] = &["hachure", "cross-hatch", "solid"];
+/// How far the lines of a box or a connector of a canvas stray from straight, in the words of
+/// Excalidraw: an architect's, clean, when absent; an artist's, drawn twice by hand; or a
+/// cartoonist's, looser.
+pub const SLOPPINESS: &[&str] = &["architect", "artist", "cartoonist"];
+/// The family of the words of an appearance: the theme's text when absent, handwriting, or
+/// letters of one width, as code is written.
+pub const FONT_FAMILIES: &[&str] = &["hand-drawn", "normal", "code"];
 pub const EFFECTS: &[&str] = &["morph", "crossfade", "zoom", "cut"];
 pub const VIEW_KINDS: &[&str] = &["canvas", "mermaid", "drawio", "excalidraw", "bpmn", "image"];
 /// The kinds of evidence (decision record 32).
@@ -471,11 +481,14 @@ pub static CANVAS_APPEARANCE: ObjectSchema = ObjectSchema {
         optional("text", Type::Text).basic(),
         optional("text-align", Type::Choice(TEXT_ALIGNS)).basic(),
         optional("vertical-align", Type::Choice(VERTICAL_ALIGNS)).basic(),
+        optional("font-family", Type::Choice(FONT_FAMILIES)),
         optional("font-size", Type::Length),
         optional("fill", Type::Color).basic(),
+        optional("fill-style", Type::Choice(FILL_STYLES)),
         optional("stroke", Type::Color).basic(),
         optional("stroke-width", Type::Length),
         optional("rotate", Type::Angle),
+        optional("sloppiness", Type::Choice(SLOPPINESS)),
         optional("edges", Type::Choice(EDGES)),
         optional("opacity", Type::Percent),
         optional("connector", Type::Choice(CONNECTORS)),
