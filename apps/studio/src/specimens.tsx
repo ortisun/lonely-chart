@@ -402,12 +402,12 @@ export function styledDocument(document: ShellDocument): ShellDocument {
 /** What the state "Drawing with the tools" drew in the scene Two hosts: a diamond, and a line drawn by hand around it. */
 export const DRAWN = {
   scene: "two-hosts",
-  diamond: '<appearance id="same-layer" shape="diamond" at="760, 400" size="400, 240" text="Same layer?" fill="pale-yellow"/>',
+  diamond: '<appearance id="same-layer" shape="diamond" at="760, 400" size="400, 240" text="Same layer?" font-family="hand-drawn" fill="soft-yellow" fill-style="hachure" sloppiness="artist"/>',
   sketch:
     '<appearance id="sketch" shape="line" at="711, 347" points="163,18 261,0 354,26 426,68 491,117 509,183 466,243 409,293 333,336 232,341 143,314 61,280 0,227 1,160 37,102 84,45 170,9 270,13" stroke="vermilion" stroke-width="4"/>',
 } as const;
 
-/** The diamond of {@link DRAWN}, which the state "The style of a diamond" selects: drawn round, with the rows Edges and Opacity in the style panel. */
+/** The diamond of {@link DRAWN}, which the state "The style of a diamond" selects: drawn by hand, its fill hatched and its words handwritten, with the rows Fill, Sloppiness, Edges, Font family and Opacity in the style panel. */
 export const DRAWN_PATH = "views/hosts/appearances/same-layer";
 
 /**
@@ -1136,7 +1136,7 @@ export function renderShellStates(options: {
             save: saved,
             selection: { keys: keysOf(options.drawn.plan, DRAWN_PATH), handles: "hosts/same-layer", ...styledItem(options.drawn.source, '<appearance id="same-layer"') },
             inspected: [DRAWN_PATH],
-            spoken: "Edges: Round.",
+            spoken: "Sloppiness: Artist.",
           },
         ]
       : []),

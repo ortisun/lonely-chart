@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="hand-drawn" title="An idea becomes a service" language="en"/>
+  <model>
+    <entities>
+      <entity id="idea" title="An idea"/>
+      <entity id="choice" title="Worth it?"/>
+      <entity id="service" title="POST /orders"/>
+    </entities>
+    <relations>
+      <relation id="asks" from="idea" to="choice"/>
+      <relation id="builds" from="choice" to="service" label="yes"/>
+    </relations>
+  </model>
+  <views>
+    <canvas id="page" size="1920, 1080">
+      <appearances>
+        <!-- What is still a sketch looks like one: its lines drawn by hand, its fill hatched, its
+             words handwritten. What is decided is drawn clean, and its words are code. -->
+        <appearance entity="idea" shape="ellipse" at="120, 430" size="420, 220" font-family="hand-drawn" fill="soft-yellow" fill-style="cross-hatch" sloppiness="cartoonist"/>
+        <appearance entity="choice" shape="diamond" at="740, 390" size="420, 300" font-family="hand-drawn" fill="soft-blue" fill-style="hachure" sloppiness="artist"/>
+        <appearance entity="service" shape="rectangle" at="1380, 440" size="420, 200" font-family="code" fill="pale-teal" fill-style="solid" sloppiness="architect"/>
+        <appearance relation="asks" sloppiness="cartoonist" connector="curved"/>
+        <appearance relation="builds" font-family="hand-drawn" sloppiness="artist"/>
+      </appearances>
+    </canvas>
+  </views>
+  <stories>
+    <story id="main" title="An idea becomes a service" audience="Anyone who draws a plan.">
+      <objectives>
+        <objective id="tell">
+          <statement>Tell what is still an idea from what is decided by how each is drawn.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-page" title="From an idea to a service" view="page" covers="tell">
+          <actions>
+            <reveal target="idea choice service asks builds"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

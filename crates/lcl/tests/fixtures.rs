@@ -36,8 +36,8 @@ fn fixtures() -> Vec<(String, PathBuf)> {
     found.sort();
     assert_eq!(
         found.len(),
-        128,
-        "design 3 lists 30 fixtures, the imports added four, groups and pan six, the corrections of the language three, the scene's title one, automatic layout three, the didactic pass two, Mermaid views ten, libraries of the author's own four, evidence four, the corrections of milestone 4 one, generated layers five, assets four, product marks two, the states a component declares two, technology icons one, name badges two, the files of XML three, product logos two, expressions six, the icons of the clouds one, Draw.io views six, Excalidraw views four, BPMN views four, hooks three, image hooks two, drill-downs one, the line and ends of a connector one, the capture of a page one, where the words of a box stand one, the style of a box one, the diamond and a line drawn by hand two, the bends of a connector two, the opacity and the edges of an appearance two, and containers two"
+        129,
+        "design 3 lists 30 fixtures, the imports added four, groups and pan six, the corrections of the language three, the scene's title one, automatic layout three, the didactic pass two, Mermaid views ten, libraries of the author's own four, evidence four, the corrections of milestone 4 one, generated layers five, assets four, product marks two, the states a component declares two, technology icons one, name badges two, the files of XML three, product logos two, expressions six, the icons of the clouds one, Draw.io views six, Excalidraw views four, BPMN views four, hooks three, image hooks two, drill-downs one, the line and ends of a connector one, the capture of a page one, where the words of a box stand one, the style of a box one, the diamond and a line drawn by hand two, the bends of a connector two, the opacity and the edges of an appearance two, containers two, and the drawn look of an appearance one"
     );
     found
 }

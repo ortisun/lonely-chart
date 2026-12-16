@@ -167,6 +167,9 @@ synonyms for them. The entries are in alphabetical order.
 | Pale fill | A word of the theme such as `pale-blue`: a hue of the categorical palette mixed into the fill of a box, light in the light theme and dark in the dark one, so the theme's text keeps 4.5:1 on it ([Build a plan](../guide/language/build-a-plan.md#color-an-appearance)). |
 | Shade of a color | One of the five words of the theme for a color of the palette, from the lightest fill to the strongest line, as the color picker of Excalidraw offers five: `faint-blue`, `pale-blue`, `soft-blue`, `blue` and `deep-blue`; the text keeps 4.5:1 on the first three ([Build a plan](../guide/language/build-a-plan.md#color-an-appearance)). |
 | Opacity of an appearance | The key `opacity` of an appearance of a canvas, from 0 to 100 percent, 100 when absent, which the player multiplies with how far the thing is revealed, so a thing drawn at 0 is still there to select ([Build a plan](../guide/language/build-a-plan.md#fade-a-thing-and-square-its-corners)). |
+| Fill style | The key `fill-style` of a shape of a canvas with a fill: `hachure`, lines one way, `cross-hatch`, lines both ways, or `solid`, when absent ([Build a plan](../guide/language/build-a-plan.md#draw-a-box-by-hand)). |
+| Sloppiness | The key `sloppiness` of a shape, a line or a connector of a canvas, how far its line strays as if drawn by hand: `architect`, clean, when absent, `artist` or `cartoonist` ([Build a plan](../guide/language/build-a-plan.md#draw-a-box-by-hand)). |
+| Font family | The key `font-family` of an appearance of a canvas, the letters of its words: `hand-drawn`, a handwriting of the reader's computer, `normal`, when absent, or `code` ([Build a plan](../guide/language/build-a-plan.md#draw-a-box-by-hand)). |
 | Edges of a box | The key `edges` of a rectangle or a diamond of a canvas, `sharp` or `round`, round when absent, as Excalidraw draws them ([Build a plan](../guide/language/build-a-plan.md#fade-a-thing-and-square-its-corners)). |
 | Pad | The column of buttons beside the one box selected on the studio's canvas: Add a connected box, Connect to…, Change the shape and Delete, as the context pad of the BPMN modelers ([the studio](studio.md#the-pad)). |
 | Pan | The action that moves the camera at the scale it has, so its targets come to its middle where they are when the pan ends. With the duration and easing of a move, the camera follows what moves ([the plan](plan.md#the-actions)). |
@@ -249,6 +252,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | Fill style, Sloppiness and Font family. |
 | 2026-12-15 | Magnet of a connector; a connected copy by a drop or by Ctrl with an arrow. |
 | 2026-12-15 | Export image, View only and Without panels. |
 | 2026-12-15 | Recipe: built, with the views `discover` writes. |

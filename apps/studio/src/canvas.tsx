@@ -16,7 +16,7 @@
 // the document's.
 import type { Plan } from "@lonely-chart/contracts";
 import { ContextMenu, MenuList } from "@lonely-chart/design-system";
-import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_HANDLED_PIXELS, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens, wordsAt } from "@lonely-chart/renderer-svg";
+import { type Connecting, type Handle, labelSize, letterWidth, type HandleKinds, HANDLES, PORT_OFFSET_HANDLED_PIXELS, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens, wordsAt } from "@lonely-chart/renderer-svg";
 import { type Frame, type NodeFrame, PlanIndex, type Side as RuntimeSide, frameAt, objectsAt, pathTo } from "@lonely-chart/visual-runtime";
 
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
@@ -570,7 +570,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       const [first, last] = [node.points[0] ?? [0, 0], node.points.at(-1) ?? [0, 0]];
       const [mx, my] = [(first[0] + last[0]) / 2, (first[1] + last[1]) / 2];
       const fieldWidth = Math.max(160, fontSize * 12);
-      setFieldBox({ left: (mx - camera.x) / scale + offsetX - fieldWidth / 2, top: (my - camera.y) / scale + offsetY - fontSize, width: fieldWidth, height: fontSize * 2, fontSize, rotate: 0 });
+      setFieldBox({ left: (mx - camera.x) / scale + offsetX - fieldWidth / 2, top: (my - camera.y) / scale + offsetY - fontSize, width: fieldWidth, height: fontSize * 2, fontSize, rotate: 0, ...(node.font ? { font: node.font } : {}) });
       return;
     }
     // The field stands where the words stand: across the box, on their line when they are at
@@ -587,6 +587,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       rotate: node.rotate ?? 0,
       align: words.anchor === "start" ? "left" : words.anchor === "end" ? "right" : "center",
       grows: node.shape === "text",
+      ...(node.font ? { font: node.font } : {}),
     });
   }, [textEdit, viewShown, stageSize]);
 
@@ -1751,7 +1752,7 @@ const BOTH: HandleKinds = { resize: true, rotate: true };
  */
 function fieldWidth(box: FieldBox, words: string): number {
   if (!box.grows) return box.width;
-  return Math.max(box.width, Math.ceil((words.length * 0.56 * box.fontSize) / 0.9) + box.fontSize);
+  return Math.max(box.width, Math.ceil((words.length * letterWidth(box.font) * box.fontSize) / 0.9) + box.fontSize);
 }
 
 /** Where the field of text stands on screen, in pixels, and how its words align. */
@@ -1762,6 +1763,8 @@ interface FieldBox {
   readonly height: number;
   readonly fontSize: number;
   readonly rotate: number;
+  /** The family of the words, so typing looks as drawn; absent for the theme's text. */
+  readonly font?: "hand" | "code";
   readonly align?: "left" | "center" | "right";
   /** True for a box of shape `text`, whose field widens with the words typed, as the text does when they are kept. */
   readonly grows?: boolean;
@@ -1807,6 +1810,7 @@ function TextField({
           width: `${width}px`,
           height: `${box.height}px`,
           fontSize: `${box.fontSize}px`,
+          ...(box.font ? { fontFamily: `var(--lc-font-family-${box.font === "hand" ? "hand" : "mono"})` } : {}),
           ...(box.align && box.align !== "center" ? { textAlign: box.align } : {}),
           ...(box.rotate ? { transform: `rotate(${box.rotate}deg)` } : {}),
         }}

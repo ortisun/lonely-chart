@@ -165,6 +165,12 @@ export interface NodeFrame {
    * a box of a Mermaid file, which keeps its own corners, a diamond's sharp.
    */
   readonly edges?: "sharp" | "round";
+  /** The fill of a box of a canvas drawn as lines, one way or both ways; absent for a plain color. */
+  readonly hatch?: "hachure" | "cross-hatch";
+  /** How far the lines of a box or a connector of a canvas stray, as a hand draws them; absent when they are clean. */
+  readonly hand?: "artist" | "cartoonist";
+  /** The family of the words, handwriting or letters of one width; absent for the theme's text. */
+  readonly font?: "hand" | "code";
   /**
    * From 0 to 1: how far a spotlight that does not name it dims it. The renderer takes
    * `SPOTLIGHT_DIM` of the shape's opacity at 1, and draws the label in the muted color of
@@ -714,6 +720,8 @@ function viewNodes(index: PlanIndex, state: WorldState, viewId: string | null): 
       strokeWidth: number(appearance.properties["stroke-width"]) ?? null,
       ...ends(appearance),
       ...alphaOf(appearance),
+      ...handOf(appearance),
+      ...fontOf(appearance),
     });
   }
   return nodes;
@@ -856,6 +864,29 @@ function edgesOf(shape: string | null | undefined, edges: string | null | undefi
   return {};
 }
 
+/** The `sloppiness` a canvas writes, when its lines are drawn by hand; nothing for an architect's, which are clean. */
+function handOf(appearance: Appearance): Pick<NodeFrame, "hand"> {
+  const word = text(appearance.properties["sloppiness"]);
+  return word === "artist" || word === "cartoonist" ? { hand: word } : {};
+}
+
+/** The `fill-style` a canvas writes, when the fill is lines; nothing for a plain one, or without a `fill` to draw. */
+function hatchOf(appearance: Appearance): Pick<NodeFrame, "hatch"> {
+  const word = text(appearance.properties["fill-style"]);
+  return (word === "hachure" || word === "cross-hatch") && text(appearance.properties["fill"]) ? { hatch: word } : {};
+}
+
+/**
+ * The `font-family` a canvas writes, other than the theme's text.
+ *
+ * @example
+ * fontOf({ properties: { "font-family": "hand-drawn" } } as Appearance); // { font: "hand" }
+ */
+function fontOf(appearance: Appearance): Pick<NodeFrame, "font"> {
+  const word = text(appearance.properties["font-family"]);
+  return word === "hand-drawn" ? { font: "hand" } : word === "code" ? { font: "code" } : {};
+}
+
 /** The `line` and `font-size` a canvas writes on a box, each only when written and usable. */
 function boxStyle(appearance: Appearance): Pick<NodeFrame, "line" | "fontSize"> {
   const line = text(appearance.properties["line"]);
@@ -996,6 +1027,9 @@ function shapeNode(index: PlanIndex, state: WorldState, view: string, key: strin
     ...(shape === "line" ? ends(appearance) : { ...aligned(appearance), ...boxStyle(appearance) }),
     ...alphaOf(appearance),
     ...edgesOf(asset ? "asset" : shape, text(properties["edges"])),
+    ...(asset || shape === "text" ? {} : handOf(appearance)),
+    ...(asset || shape === "text" || shape === "line" ? {} : hatchOf(appearance)),
+    ...(shape === "line" ? {} : fontOf(appearance)),
     ...(asset ? { asset: asset.id, drawing: asset.drawing, ...(asset.mark ? { productMark: asset.mark } : {}), ...(asset.badge ? { badge: asset.badge } : {}) } : {}),
   };
 }

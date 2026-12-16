@@ -764,6 +764,30 @@ The same, in the dark theme, where each word is drawn from the dark tokens:
 
 ![The studio in the light theme: Draft selected, drawn faint at 40, the slider of Opacity at 40, the diamond Review? with sharp corners and Plan with sharp corners](../../assets/studio/edges-and-opacity-light.jpg)
 
+### Give it a drawn look
+
+Three rows make a box look drawn by hand, for an idea that is not settled:
+
+*   **Fill**, once a background is chosen: hachure, cross-hatch or solid.
+*   **Sloppiness**, for a shape, a line or a connector: architect is clean, artist strays a
+    little, cartoonist strays more.
+*   **Font family**, for anything with words: hand-drawn, normal or code.
+
+On 2026-12-15, in the OSI model, 4 Transport and 5 Session selected, **Pale blue**,
+**Cross-hatch**, **Cartoonist** and **Hand-drawn** wrote on the line of Transport:
+
+```xml
+<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport" font-family="hand-drawn" fill="pale-blue" fill-style="cross-hatch" sloppiness="cartoonist"/>
+```
+
+Ctrl Z took each choice back. In [fixture 149](../language/build-a-plan.md#draw-a-box-by-hand),
+the diamond selected shows its three choices pressed:
+
+![The studio in the dark theme: the diamond Worth it? selected, filled with blue lines, its words handwritten, and the style panel with Hachure, Artist and Hand-drawn pressed](../../assets/studio/drawn-by-hand-dark.jpg)
+
+The lines stay the same when the box moves, and in [an exported picture](#export-a-picture).
+The handwriting is a font of your computer, so another computer may draw another one.
+
 ### Style a connector
 
 The connector selected then, **Elbow** and **Many** from the arrowheads of the end wrote
@@ -1156,6 +1180,7 @@ with the panels hidden and tried to edit while only viewing; the dialog Export i
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Give it a drawn look": the rows Fill, Sloppiness and Font family ([the note](../../verification/2026-12-15-the-drawn-look.md)). |
 | 2026-12-15 | "Look without editing": the ports of a box go too. |
 | 2026-12-15 | "Connect two boxes" tells the magnet, the points of the sides and the line drawn as the connector will be; "Make from what is selected" gains a connector dropped on the empty canvas and Ctrl with an arrow ([the note](../../verification/2026-12-15-the-magnet-of-a-connector.md)). |
 | 2026-12-15 | "Export a picture", "Hide the panels" and "Look without editing": the dialog Export image, the mode without panels and the mode to only view ([the note](../../verification/2026-12-15-out-of-the-studio.md)). |

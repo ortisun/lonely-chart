@@ -121,7 +121,7 @@ describe("the shell of the studio in the showroom", () => {
       ...Array(2).fill('<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport"/>'),
       ...Array(2).fill('<move target="message" to="720, 270" duration="500ms"/>'),
       ...Array(12).fill('<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport"/>'),
-      ...Array(2).fill('<appearance id="same-layer" shape="diamond" at="760, 400" size="400, 240" text="Same layer?" fill="pale-yellow"/>'),
+      ...Array(2).fill('<appearance id="same-layer" shape="diamond" at="760, 400" size="400, 240" text="Same layer?" font-family="hand-drawn" fill="soft-yellow" fill-style="hachure" sloppiness="artist"/>'),
       ...Array(2).fill('<appearance relation="carried-by" connector="elbow"/>'),
       ...Array(2).fill('<appearance id="shop" members="order pay" shape="rectangle" at="160, 180" size="1600, 300" text="The shop"/>'),
       ...Array(4).fill('<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport"/>'),
@@ -186,10 +186,12 @@ describe("the shell of the studio in the showroom", () => {
     expect(tools(10)).toEqual(["Keep the tool in use", "Hand", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw", "Text in use", "Frame", "Eraser", "Space", "Assets"]);
     // "Drawing with the tools" has the lock on and Draw in use, over a diamond and a line drawn by hand around it.
     expect(tools(35)).toEqual(["Keep the tool in use in use", "Hand", "Selection", "Rectangle", "Diamond", "Ellipse", "Arrow", "Line", "Draw in use", "Text", "Frame", "Eraser", "Space", "Assets"]);
-    // "The style of a diamond" selects the diamond drawn, with the rows Edges, Round pressed, and Opacity.
+    // "The style of a diamond" selects the diamond drawn by hand: Fill on Hachure, Sloppiness on Artist, Edges on Round and Font family on Hand-drawn.
     const diamond = tile.querySelector("tbody tr:nth-child(36) td.lc-light");
     expect([...(diamond?.querySelectorAll(".studio-style [data-choice]") ?? [])].map((each) => each.getAttribute("data-choice"))).toEqual(expect.arrayContaining(["Stroke", "Background", "Edges", "Opacity"]));
-    expect(diamond?.querySelector(".studio-style [data-choice='Edges'] [aria-label='Round']")?.getAttribute("aria-checked")).toBe("true");
+    for (const [row, choice] of [["Fill", "Hachure"], ["Sloppiness", "Artist"], ["Edges", "Round"], ["Font family", "Hand-drawn"]]) {
+      expect(diamond?.querySelector(`.studio-style [data-choice='${row}'] [aria-label='${choice}']`)?.getAttribute("aria-checked"), row).toBe("true");
+    }
     // "Containers, lanes and layers": the panel of the layers lists the view front first, each
     // container's parts one step in, the legend locked; the button Layers of the top bar is on.
     const layerRows = [...(tile.querySelector("tbody tr:nth-child(38) td.lc-light .studio-layers")?.querySelectorAll(".studio-layers-row") ?? [])].map((row) => `${row.getAttribute("data-depth")} ${row.querySelector(".studio-layers-name")?.textContent}${row.querySelector("[aria-label^='Lock '][aria-pressed='true']") ? " locked" : ""}`);

@@ -736,6 +736,50 @@ fixture 146 shows:
 error[LCL-S006]: `opacity` takes a number from 0 to 100, and `140` is not one.
 ```
 
+## Draw a box by hand
+
+Three more keys give an appearance of a canvas the look of a sketch, which says that an idea is
+not settled yet:
+
+| Key | Values | When absent |
+|---|---|---|
+| `fill-style` | `hachure`, `cross-hatch` or `solid`: how the `fill` of a rectangle, a diamond or an ellipse is drawn | `solid` |
+| `sloppiness` | `architect`, `artist` or `cartoonist`: how far the line of a shape or a connector strays, as by hand | `architect`, a clean line |
+| `font-family` | `hand-drawn`, `normal` or `code`: the letters of the words | `normal` |
+
+This document, fixture 149, draws an idea and a question by hand, and the service that comes
+out of them clean, with its address in the letters of code:
+
+```xml
+<appearance entity="idea" shape="ellipse" at="120, 430" size="420, 220" font-family="hand-drawn" fill="soft-yellow" fill-style="cross-hatch" sloppiness="cartoonist"/>
+<appearance entity="choice" shape="diamond" at="740, 390" size="420, 300" font-family="hand-drawn" fill="soft-blue" fill-style="hachure" sloppiness="artist"/>
+<appearance entity="service" shape="rectangle" at="1380, 440" size="420, 200" font-family="code" fill="pale-teal" fill-style="solid" sloppiness="architect"/>
+<appearance relation="asks" sloppiness="cartoonist" connector="curved"/>
+<appearance relation="builds" font-family="hand-drawn" sloppiness="artist"/>
+```
+
+```bash
+lonely-chart build document.lcl.xml
+```
+
+```text
+Wrote `document.plan.json`.
+Checked 1 file: no problems. Built 1 plan.
+```
+
+![Fixture 149 in the studio, the diamond Worth it? selected: an ellipse crossed by yellow lines and a diamond by blue ones, both with a line drawn by hand, then a clean box with POST /orders in the letters of code](../../assets/studio/drawn-by-hand-light.jpg)
+
+The lines come from the name of the thing, so they are the same at each play and in an exported
+picture. A pale shade makes a light hatching and a `soft-` one a stronger one that keeps the
+words readable in both themes. The handwriting is a font the computer already has, so it
+differs from one computer to another, and a PDF writes it in Helvetica.
+
+A fill style without a `fill` draws nothing. Another word is refused:
+
+```text
+error[LCL-S006]: `sloppiness` takes one of `architect`, `artist`, `cartoonist`, and `messy` is not one of them.
+```
+
 ## When no plan is written
 
 A document with an error gets no plan. Here the spotlight names `validator`, which the
@@ -852,6 +896,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Draw a box by hand": `fill-style`, `sloppiness` and `font-family`, with fixture 149 ([the note](../../verification/2026-12-15-the-drawn-look.md)). |
 | 2026-12-15 | An elbow fixed to the sides it takes by itself turns halfway between its boxes, not close to the one it enters. |
 | 2026-12-15 | "Hold boxes in a container": a group with `at`, `size` and `text` is a container, `locked` on an appearance, and `LCL-S013` for `at` without `size`, with fixtures 147 and 148 ([design 11](../../architecture/designs/11-structure-on-the-canvas.md)). |
 | 2026-12-14 | "Fade a thing and square its corners": `opacity` and `edges`, with fixtures 145 and 146. |

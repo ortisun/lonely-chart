@@ -314,7 +314,7 @@ describe("the selection", () => {
     await press("receiver", { shift: true });
     await settle();
     // Two boxes: the rows of a box, with its defaults pressed, and the alignment of two things.
-    expect([...(panel()?.querySelectorAll("[data-choice], section") ?? [])].map((each) => each.getAttribute("data-choice") ?? each.getAttribute("aria-label"))).toEqual(["Stroke", "Background", "Stroke width", "Stroke style", "Edges", "Font size", "Text align", "Text position", "Opacity", "Layers", "Align", "Actions"]);
+    expect([...(panel()?.querySelectorAll("[data-choice], section") ?? [])].map((each) => each.getAttribute("data-choice") ?? each.getAttribute("aria-label"))).toEqual(["Stroke", "Background", "Stroke width", "Stroke style", "Sloppiness", "Edges", "Font family", "Font size", "Text align", "Text position", "Opacity", "Layers", "Align", "Actions"]);
     expect(option("Stroke style", "Solid")?.getAttribute("aria-checked")).toBe("true");
     await choose("Stroke style", "Dashed");
     await choose("Background", "Pale blue");
@@ -328,6 +328,17 @@ describe("the selection", () => {
     // Sharp edges, as Excalidraw's Edges; the default, Round, is pressed until then.
     expect(option("Edges", "Round")?.getAttribute("aria-checked")).toBe("true");
     await choose("Edges", "Sharp");
+    expect(text()).toContain("text: Sender, fill: pale-blue, edges: sharp}");
+    // The fill takes a style once there is one, with Solid pressed; the drawn look and the font.
+    expect(option("Fill", "Solid")?.getAttribute("aria-checked")).toBe("true");
+    await choose("Fill", "Cross-hatch");
+    await choose("Sloppiness", "Artist");
+    await choose("Font family", "Hand-drawn");
+    expect(text()).toContain("text: Sender, fill: pale-blue, edges: sharp, fill-style: cross-hatch, sloppiness: artist, font-family: hand-drawn}");
+    expect(said()).toBe("Font family: Hand-drawn, on 2 things.");
+    await choose("Fill", "Solid");
+    await choose("Sloppiness", "Architect");
+    await choose("Font family", "Normal");
     expect(text()).toContain("text: Sender, fill: pale-blue, edges: sharp}");
     // The color picker: the color chosen opens the grid, a letter takes a color, a digit a shade of its hue.
     await act(async () => {

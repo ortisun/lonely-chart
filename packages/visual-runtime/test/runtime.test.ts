@@ -290,6 +290,24 @@ describe("where the words of a box stand", () => {
     const plain = frame.nodes.find((each) => each.key === second.entity);
     expect([plain?.line, plain?.fontSize]).toEqual([undefined, undefined]);
   });
+  test("a box takes the drawn look its canvas writes, and nothing for the clean one", () => {
+    const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
+    const view = plan.views.find((each) => each.id === "stack") as Plan["views"][number];
+    const [first, second, third] = view.appearances.filter((each) => each.entity);
+    if (!first || !second || !third) throw new Error("The stack has no three boxes.");
+    Object.assign(first.properties, { fill: "soft-blue", "fill-style": "cross-hatch", sloppiness: "cartoonist", "font-family": "hand-drawn" });
+    // A fill of lines without a fill draws nothing, and the words of an architect and of the theme say nothing.
+    Object.assign(second.properties, { "fill-style": "hachure", sloppiness: "artist", "font-family": "code" });
+    Object.assign(third.properties, { fill: "soft-blue", "fill-style": "solid", sloppiness: "architect", "font-family": "normal" });
+    const frame = frameAt(new PlanIndex(plan), { story: "main", path: ["seven-layers"], timeMs: 1e9 });
+    const look = (key: string | null | undefined) => {
+      const node = frame.nodes.find((each) => each.key === key);
+      return [node?.hatch, node?.hand, node?.font];
+    };
+    expect(look(first.entity)).toEqual(["cross-hatch", "cartoonist", "hand"]);
+    expect(look(second.entity)).toEqual([undefined, "artist", "code"]);
+    expect(look(third.entity)).toEqual([undefined, undefined, undefined]);
+  });
   test("an appearance takes its opacity as a fraction apart from how far it is shown, and a box its sharp edges", () => {
     const plan = JSON.parse(inject("plans")["osi-model"] as string) as Plan;
     const position = { story: "main", path: ["seven-layers"], timeMs: 1e9 };

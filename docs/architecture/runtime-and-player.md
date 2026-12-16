@@ -245,6 +245,12 @@ middles, so its tip shows where it arrives, as draw.io and Excalidraw draw an ar
 *   **The gap.** The end stops `CONNECTOR_END_GAP` (6) units before the outline it reaches,
     so the tip of the arrow is not drawn into the box's stroke.
 
+The look of the line comes after its route. A node with a `hand` keeps the points above, and
+the renderer draws its path through `roughPath`, seeded by the key of the node, with its ends
+pinned and its arrowhead on the clean line. A box is drawn the same way over its own shape,
+which keeps its ground and takes the pointer
+([design 14](designs/14-the-drawn-look.md#3-the-lines)).
+
 ```mermaid
 flowchart LR
     boxes["two NodeFrames<br/>shape, place, size"] --> facing{"elbow?"}
@@ -893,6 +899,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "The line between two boxes": how a line and a box are drawn by hand ([design 14](designs/14-the-drawn-look.md)). |
 | 2026-12-14 | Hooks opened by hand: the exploration's callout and dives, the motion on the player's own clock, the marks and the breadcrumb as a layer of the player, and the sheet of a small stage (design 30, build step 5). |
 | 2026-12-13 | "The line between two boxes": the outline of each shape, the elbow from the facing sides, the gap before the end, `line`, `head` and `tail` of a canvas, and the ghosts of a frame for the editor ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |
 | 2026-12-13 | The offline file carries the pictures of captures in a sixth marker, `lc-pictures` ([decision record 48](decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
