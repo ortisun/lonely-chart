@@ -3,15 +3,16 @@ title: "Design 30: Drawings with hooks"
 type: design
 area: architecture
 number: 30
-status: drafted
+status: partly-built
 date: 2026-12-13
 summary: "Excalidraw, Draw.io and BPMN files as views of a story, with tags written in each tool that open hooks: an image, a diagram, or a sub-diagram entered by a dive, as Prezi does."
 ---
 
 # Design 30: Drawings with hooks
 
-*   **Status:** Drafted on 2026-12-13, after three independent reviews (section 8). Nothing
-    is built yet.
+*   **Status:** Drafted on 2026-12-13, after three independent reviews (section 8). Built
+    in part the same day: Build step 1, Draw.io views, and Build step 2, Excalidraw views
+    (section 9). Build steps 3 to 6 are not built.
 *   **Owner's request:** [the brief of 2026-12-13](../../project/briefs/2026-12-13-the-owner-asks-for-drawings-with-hooks.md):
     tags in Excalidraw, Draw.io and BPMN drawings that, as the story moves over the
     drawing, pull hooks showing images, diagrams and sub-diagrams, as Prezi does; and the
@@ -579,3 +580,229 @@ and architecture. What each changed:
 | Security | A cycle of dives reached by hand, and a region of `on` that a move makes stale | The checks across all hooks, and `on` only for an appearance that stands still (decisions 11 and 14) |
 | Security | The editable offline file carries what the readers drop | Said by `build --html`, and `--play-only` carries none (decision 21) |
 | Security | Limits applied after the whole tree is built; platform sines; hash order | Elements counted while reading; portable arithmetic; the order of the file (decisions 1, 4 and 7) |
+
+## 9. What the build changed
+
+*   **Build step 1** is built on 2026-12-13: `lcl::drawing` with its common parts, the
+    Draw.io reader, the binding by `part` and `tag`, the lowering, the codes `LCL-R080` to
+    `LCL-R085` and `LCL-R087` to `LCL-R089`, fixtures 120 to 125, the renderer's and the PDF
+    export's new shapes, lines, tips and labels, and the gallery's reference `drawio`
+    ([the guide](../../guide/language/draw-a-view-from-a-drawio-file.md),
+    [the note](../../verification/2026-12-13-drawio-views.md)). Seeing the drawings played
+    changed four things:
+    *   **A drawing is placed at twice its size.** Decision 3 left a drawing at the size of
+        its file. Draw.io writes labels of 12 pixels on boxes about 120 wide, and the
+        player's labels are 24 units, so a drawing at its own size filled a fifth of the view
+        and its labels were shrunk to fit. Every place, size, point and label box is
+        multiplied by 2 (`drawio::SCALE`), integers before and after, so decision 4's
+        arithmetic is unchanged.
+    *   **A rounded box of Draw.io has corners of 15%.** The renderer drew `rounded` as a
+        pill, as Mermaid does; Draw.io's `rounded=1` has an arc size of 15% of the shorter
+        side by default. A part of a Draw.io view carries `rounding`, 0.15.
+    *   **A label keeps its breaks and wraps.** Draw.io labels are written for a box and
+        wrapped by the tool (`whiteSpace=wrap`). The reader keeps `<br>`, `<div>` and `<p>`
+        as line breaks, and the renderer wraps each line between words, at the largest size
+        from 28 down to 12 that fits the box.
+    *   **A line's label stands on a halo.** A label the drawing puts on its line is drawn
+        over the line, so the renderer gives it a stroke of the canvas color behind its
+        letters.
+*   **A group of Draw.io is not a part.** Decision 5 drew `group` as a frame with a title.
+        Draw.io draws a group as nothing: it is the invisible box that holds shapes selected
+        together, with no label. The reader places the group's children from its corner and
+        draws no part for it, so a drawing reads as it does in the tool.
+*   **`LCL-R086` is spare.** The reader's warnings are one code, `LCL-R085`, with the kind
+    in its words, so the number planned for a second kind of warning is not used.
+*   **Build step 2** is built on 2026-12-13: the Excalidraw reader, its fixtures 126 to 129,
+    the rounding of its boxes in the runtime, and the gallery's reference `excalidraw`
+    ([the guide](../../guide/language/draw-a-view-from-an-excalidraw-file.md),
+    [the note](../../verification/2026-12-13-excalidraw-views.md)). It changed five things:
+    *   **The hand-drawn look is not reported.** Decision 5 dropped `roughness`, `fillStyle`
+        and the colors with a warning. Every file Excalidraw writes has a roughness and a
+        fill style, so the warning would come with every sketch and teach authors to ignore
+        warnings, and no reference of the gallery could pass with no diagnostic. The
+        sketchiness, the fill patterns and the font are the tool's style, as the theme is the
+        player's, and are drawn clean without a word. Colors other than Excalidraw's black
+        and transparent, and an opacity below 100, are still reported.
+    *   **A curved arrow is reported only when it bends.** Excalidraw gives most arrows a
+        `roundness`; an arrow of two points is straight whatever its roundness, so only an
+        arrow of three points or more is reported as drawn with straight segments.
+    *   **A frame's title stands in a band above it.** Excalidraw writes a frame's name above
+        the frame. The player draws a frame's title inside its top, where it covered the
+        shapes at the top of the frame, so the reader grows a frame upward by 40
+        (`excalidraw::FRAME_TITLE`) and the title stands there.
+    *   **A text names its container by an `id` two shapes may share.** After a paste between
+        files, two shapes can share an `id`; the text is the label of the shape that holds its
+        middle, not of the first.
+    *   **A sketch is drawn at its own size.** Excalidraw writes text at 20 pixels, near the
+        player's 24, so `excalidraw::SCALE` is 1, where Draw.io's is 2.
+*   **Build step 3** is built on 2026-12-13: the BPMN reader, which matches names by their
+    namespace, its fixtures 130 to 133, the shapes `circle`, `page` and `bracket`, the keys
+    `border`, `markers` and `title` of a part, the renderer's notation in paths every export
+    reads, and the gallery's reference `bpmn`
+    ([the guide](../../guide/language/draw-a-view-from-a-bpmn-file.md),
+    [the note](../../verification/2026-12-13-bpmn-views.md)). It changed six things:
+    *   **What a process engine reads is skipped without a warning.** Decision 5 dropped
+        `extensionElements` with a warning. Camunda Modeler, Zeebe's modeler and Signavio
+        write extensions into nearly every file, so the warning would come with every
+        process, as the hand-drawn look of Excalidraw would have, and teach authors to
+        ignore warnings. Extensions, like conditions and scripts, are not part of the
+        drawing; colors still are, and are reported.
+    *   **A closed pool is a box with square corners.** A participant with no process, or
+        drawn with `isExpanded="false"`, holds nothing, so it is a `rectangle`, not a frame;
+        a rectangle of a BPMN view, and a pool or a lane, have square corners, as modelers
+        draw them, and a rounded box has corners of an eighth of its shorter side.
+    *   **Titles and outside labels are drawn small.** A pool's or a lane's title is at most
+        24, in its band of 60, the modeler's 30 at twice its size, turned to read from
+        bottom to top; a label under an event, a gateway or a data element is 20, broken at
+        16 letters as a modeler wraps a name into a box of 90. A label's box keeps the size
+        of the file around its middle, which is placed at twice its size, since the player
+        draws the label at a fixed size from its middle.
+    *   **No line separates a pool's band.** Modelers draw a line between a pool's title band
+        and its lanes; the lanes' own outlines draw it, and a pool without lanes is drawn
+        without it.
+    *   **An annotation's text is centered in its bracket,** as every label of a box is,
+        where modelers write it from the left.
+    *   **An element drawn twice is named by its second shape's address.** A data store
+        shown in two lanes has two shapes of one element. The second is addressed by the
+        element's `id` and `~2`, as decision 6 addresses a shared id, with a warning at the
+        line of the second shape.
+*   **Build step 4 is split in three,** so each part merges when its checks pass: 4a, the
+    hooks that open a view or dive, with `open` and `close`; 4b, the hooks that open an
+    image, with the image checker, `Package::bytes`, `Plan.images` and the codes `LCL-R094`
+    and `LCL-R095`; 4c, decision 12's drill-downs of a collapsed subprocess.
+*   **Build step 4a** is built on 2026-12-13: the hooks of every kind of view with `tag`,
+    `part` or `on` and `view` or `dive`, the actions `open` and `close`, the steps
+    `open-hook` and `close-hook`, the effects `dive` and `rise` with their `anchor`, the
+    callout's place in decision 15's order, the codes `LCL-R090` to `LCL-R093` and
+    `LCL-V023` to `LCL-V026`, fixtures 134 to 136, the runtime's callout, dive and rise, the
+    renderer's and the PDF's placed nodes, and the showroom's section Hooks
+    ([the guide](../../guide/language/open-a-hook-of-a-drawing.md),
+    [the note](../../verification/2026-12-13-hooks.md)). It changed six things:
+    *   **The checks along paths are in the semantic pass.** Decision 14 put them in the
+        didactic pass's walk. A wrong `open` is an error, which the semantic pass gives, so
+        `semantic::hooks` walks every path with the same walk of the story, and the
+        didactic pass is left its warnings.
+    *   **The caption stands under the callout,** and the camera frames it with the callout
+        and the region, so the words are read after the picture, at the size of 28.
+    *   **The parts over the region give way first in a dive.** Decision 13 has the sub-view
+        fade in inside the region. Where the region holds a label of the drawing, the label
+        showed through the sub-view, so the parts of the view left that stand over the region
+        fade over the first third of the dive and the rest over its second half.
+    *   **The view entered is drawn calm.** A spotlight belongs to the view it was set in: a
+        rise draws the view above without the spotlight the sub-view had, and a dive draws
+        the sub-view without the one of the view left.
+    *   **A scene that names its view leaves every dive.** It starts in its view, cut, as any
+        scene that names its view does, so a later `close` has no dive to rise from and
+        `LCL-V024` reports it.
+    *   **`LCL-R093` refuses a binding too.** An appearance whose `at`, `size`, `from` or
+        `to` is an expression of signals moves while a story plays, as one that `move` names
+        does.
+*   **Build step 4b** is built on 2026-12-13: hooks with `image`, `lcl::image` and its
+    checks of decision 17, `Package::bytes`, `Plan.images`, the codes `LCL-R094` to
+    `LCL-R096`, fixtures 137 and 138, the picture in the runtime's callout, the pictures in
+    the offline file and in `serve`'s page, and fixture 137 in the showroom's section Hooks
+    ([the guide](../../guide/language/open-a-hook-of-a-drawing.md#show-a-picture-beside-the-drawing),
+    [the note](../../verification/2026-12-13-image-hooks.md)). It changed five things:
+    *   **A picture travels as a `data:` address.** Decision 18 had the player make a
+        `blob:` address when a hook opens and revoke it when it closes. The renderer already
+        takes a `data:image/` address, an **Export frame** of the SVG keeps a `data:` picture
+        where a `blob:` address would point at nothing once the page is closed, and a `data:`
+        address has no lifetime to manage. The player still reads the first bytes of each
+        picture again, takes the type only from them, and writes the address itself; an
+        address the page carries is never passed on as it is.
+    *   **The browser's compiler keeps three arguments.** Contract 5 added a fourth,
+        `images`. A picture rides instead among the `texts` as its `data:` address, which the
+        module decodes, so `compile` and `open` keep their form and an editable offline
+        file, whose source already carries `texts`, recompiles with its pictures. The answer
+        carries no bytes: the page already has them.
+    *   **An editable offline file carries its pictures once.** Its `lc-images` is `{}`, and
+        the pictures are in its source's `texts`, which its editor compiles with and saves;
+        a file that only plays, and `serve`'s page, carry them in `lc-images`.
+    *   **`serve` reads the pictures for its page, not by an address of its own.** Decision
+        18's `GET /<secret>/api/images/<path>` is not built: the page of `serve` carries the
+        pictures as the offline file does, and the studio carries none yet.
+    *   **A picture not given has its own warning.** Decision 20 gave it a warning;
+        `LCL-R096` is that warning, as `LCL-R042` is for a Mermaid file, and the callout
+        takes 16 by 9.
+*   **Build step 4c** is built on 2026-12-14: decision 12's drill-downs, read by the BPMN
+    reader (`Reading::drill_downs`), kept by the resolution pass (`Sources::drills`), counted
+    as hooks that dive by the semantic pass and written by the lowering, fixture 139, and its
+    tile in the showroom's section Hooks
+    ([the guide](../../guide/language/draw-a-view-from-a-bpmn-file.md#dive-into-a-subprocess),
+    [the note](../../verification/2026-12-14-bpmn-drill-downs.md)). It changed five things:
+    *   **Drill-downs are read three levels down, in one reading of the file.** Decision 12
+        set no depth. The reader parses the file once and follows each drill-down's own
+        drill-downs to `bpmn::MAX_DRILL_DEPTH`, the depth decision 14 allows a chain of dives;
+        one deeper is drawn collapsed with a warning `LCL-R085`, and a diagram followed
+        already is not followed again, so a file written by hand whose diagrams draw each
+        other ends.
+    *   **A drill-down's view is reached only by its hook.** Its name, `<view>.<subprocess
+        id>`, holds a dot and the subprocess's own identifier, which no reference of a
+        document takes, so it never meets a view of the document; a story reaches it with
+        `open` and the subprocess's `id`. Its `title` is the subprocess's name, which the
+        outline says: "Dives into Check the return."
+    *   **"The same part" is said in full.** A hook of the document takes the place of a
+        drill-down when its `part` is the subprocess, its `tag` marks the subprocess alone,
+        it is `on` the appearance that draws it, or its name is the subprocess's `id`.
+    *   **An `open` in a BPMN view not read is not refused.** Where a compiler is given the
+        file's path and not its text, the view's drill-downs are not known, so `LCL-V023` is
+        not given for an `open` in it, as nothing is said of the view's parts.
+    *   **`LCL-V023` is given in a document with no hook.** The check along a story stopped
+        when no view had a hook, so an `open` in such a document was not reported; it is now,
+        with a test.
+*   **Build step 5** is built on 2026-12-14: decision 16's hook marks, the cursor, Escape,
+    the breadcrumb, focus, the outline's **In this view**, the slide show, the small screen's
+    sheet and what is said, in the runtime (`hooksIn`, `storyHooks`, `openHook`,
+    `closeInnermost`, `riseTo`, `trail`, the motions of `exploreState`, `FrameOptions.sheet`)
+    and the player, with a tile in the showroom's section Hooks
+    ([the guide](../../guide/player/play-a-story.md#open-the-hooks-of-a-drawing),
+    [the note](../../verification/2026-12-14-hooks-by-hand.md)). It changed six things:
+    *   **A mark is a button over the canvas, not a part of the frame.** It is HTML in the
+        player's layer, so a pointer, a finger and a screen reader reach it as a button, it
+        is not a stop of Tab since the cursor and the outline reach it, and an exported frame
+        does not hold it.
+    *   **A mark moves aside from another mark, not from a label.** The player knows where
+        the marks stand in pixels, not where the renderer drew each label; a mark that would
+        cover another moves down.
+    *   **Escape closes what the story opened, once the viewer explores.** When exploring
+        starts, the story's open callout and its dives go with the viewer, so the breadcrumb
+        shows them and Escape closes the innermost thing on screen, whoever opened it.
+    *   **A second press on a callout's mark closes it,** as a disclosure does, with
+        `aria-expanded` saying which.
+    *   **The panel lists the hooks whose region overlaps the entity.** The plan does not
+        say which entity a hook hangs on, only its region, so the panel's **Opens** lists the
+        hooks of the view whose region overlaps the selection's box.
+    *   **A motion by hand plays on the player's own clock,** the story's being stopped, and
+        `DiveState` keeps the region of the hook, so a rise by hand shrinks back into it. On
+        a screen narrower than 800 pixels the page now scrolls and the stage keeps 62% of the
+        screen's height; it used to shrink to nothing, so a phone showed no stage at all.
+*   **Build step 6** is built on 2026-12-14: the golden presentation "A refund, from the
+    sketch to the process", `examples/golden/refund-journey`, in eight scenes, with its
+    tests in `crates/lcl` and `packages/visual-runtime`; it enters the showroom with the
+    other golden presentations, and the tile of hooks by hand shows what the outline says
+    when a story dives ([the presentation](../../../examples/golden/refund-journey/README.md),
+    [the note](../../verification/2026-12-14-the-refund-journey.md)). It changed four
+    things:
+    *   **The drawings are written by a script, in the form each tool saves.** Decision 23
+        names "a screenshot of the refund page", "a Draw.io drawing" and an Excalidraw
+        sketch; none of them was saved by its tool. The note's `make.py` writes the sketch
+        and the services drawing, and draws the page with Pillow, a page of no real shop; the
+        process is the hand-written file of fixture 139. The README of the presentation says
+        so.
+    *   **The view of the services is named `behind-the-page`,** since the entity
+        `services` of the sketch holds the name and a view and an entity share one space of
+        names.
+    *   **The outline names a view as the breadcrumb does,** by its `title` or its identifier
+        in words with a capital; it said "Dives into process." beside a breadcrumb that said
+        "Process".
+    *   **A callout covers the marks under it, and its caption fits its panel.** The marks of
+        the services and of the check stood on the picture of the page, and on a phone the
+        caption ran past the sheet. A mark whose corner an open callout covers is hidden
+        until the callout closes, and a caption shrinks to the width of its panel.
+*   **Not built:** the pictures in the studio, in a bundle and in a plan dropped alone, and
+    the PDF export of a frame that holds one (it refuses it), the didactic warning at a third
+    dive and the warning of a callout too small to read (decisions 14 and 15), VoiceOver's
+    reading of the marks (verification 5 asks for it; the names were checked in the page, not
+    heard). A file saved by Draw.io itself, or by a BPMN modeler
+    itself, was not read: the fixtures are written by hand or by a script in each format (the
+    notes say how).

@@ -9265,5 +9265,98 @@
         "end": 59
       }
     }
+  ],
+  "types": [
+    {
+      "id": "src/money.ts#Money",
+      "name": "Money",
+      "fields": [
+        {
+          "name": "amount",
+          "type": null,
+          "optional": false
+        },
+        {
+          "name": "currency",
+          "type": "Currency",
+          "optional": false
+        }
+      ],
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/money.ts",
+        "line": 13,
+        "end": 16
+      }
+    },
+    {
+      "id": "src/payments.ts#Payment",
+      "name": "Payment",
+      "fields": [
+        {
+          "name": "id",
+          "type": null,
+          "optional": false
+        },
+        {
+          "name": "status",
+          "type": "PaymentStatus",
+          "optional": false
+        },
+        {
+          "name": "money",
+          "type": "Money",
+          "optional": false
+        },
+        {
+          "name": "authorization",
+          "type": null,
+          "optional": true
+        },
+        {
+          "name": "captured",
+          "type": null,
+          "optional": false
+        },
+        {
+          "name": "refunded",
+          "type": null,
+          "optional": false
+        },
+        {
+          "name": "failure",
+          "type": null,
+          "optional": true
+        }
+      ],
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/payments.ts",
+        "line": 14,
+        "end": 27
+      }
+    },
+    {
+      "id": "src/server.ts#Answer",
+      "name": "Answer",
+      "fields": [
+        {
+          "name": "status",
+          "type": null,
+          "optional": false
+        },
+        {
+          "name": "body",
+          "type": null,
+          "optional": false
+        }
+      ],
+      "analyzer": "typescript",
+      "place": {
+        "path": "src/server.ts",
+        "line": 25,
+        "end": 28
+      }
+    }
   ]
 }

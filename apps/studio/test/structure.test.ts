@@ -1,4 +1,4 @@
-// Structure on the canvas (design 11), on fixture 127: a company holding two lanes, the shop
+// Structure on the canvas (design 11), on fixture 147: a company holding two lanes, the shop
 // with the order and the payment, the warehouse with the picking and the shipping, and a locked
 // legend under them.
 import { readFileSync } from "node:fs";
@@ -15,7 +15,7 @@ import { containerKeys, droppedIn, dropOperations, frameAddition, innermostConta
 import { editableText } from "../src/text.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const COMPANY = readFileSync(resolve(repository, "tests/fixtures/valid/127-containers-lanes-and-a-lock/document.lcl.xml"), "utf8");
+const COMPANY = readFileSync(resolve(repository, "tests/fixtures/valid/147-containers-lanes-and-a-lock/document.lcl.xml"), "utf8");
 const SCENE = { story: "main", scene: "the-process" };
 
 let plan: Plan;

@@ -34,14 +34,14 @@ fn ready() -> Option<Browser> {
     browser
 }
 
-fn layer() -> String {
+/// The layer of the sample, with the Mermaid files its views name.
+fn layer() -> (String, Vec<(String, String)>) {
     let options = Options {
         revision: Some(REVISION.to_owned()),
         ..Options::default()
     };
-    discover(&sample(), &options, &lcl_discover::Limits::default())
-        .unwrap()
-        .document
+    let found = discover(&sample(), &options, &lcl_discover::Limits::default()).unwrap();
+    (found.document, found.diagrams)
 }
 
 #[test]
@@ -49,7 +49,7 @@ fn a_click_on_pay_is_seen_sending_the_three_operations_of_a_payment() {
     let Some(browser) = ready() else {
         return;
     };
-    let layer = layer();
+    let (layer, diagrams) = layer();
     let prepared = explore::prepare(&sample(), &layer, Some(REVISION)).unwrap();
     let request = Request {
         browser: &browser,
@@ -109,7 +109,7 @@ fn a_click_on_pay_is_seen_sending_the_three_operations_of_a_payment() {
     );
     let compiled = lcl::compile_in(
         &captured.layer,
-        &Pictures(vec!["generated/captures/root.png".to_owned()]),
+        &Pictures(vec!["generated/captures/root.png".to_owned()], diagrams),
     );
     assert!(
         compiled.diagnostics.is_empty(),
@@ -130,11 +130,20 @@ fn a_click_on_pay_is_seen_sending_the_three_operations_of_a_payment() {
     assert!(again.removed.is_empty());
 }
 
-/// A package that holds the pictures it lists.
-struct Pictures(Vec<String>);
+/// A package that holds the pictures it lists and the Mermaid files the layer's views name.
+struct Pictures(Vec<String>, Vec<(String, String)>);
 
 impl lcl::resolution::Package for Pictures {
     fn contains(&self, path: &str) -> bool {
-        self.0.iter().any(|known| known == path)
+        self.0.iter().any(|known| known == path) || self.1.iter().any(|(known, _)| known == path)
+    }
+
+    fn text(&self, path: &str, _limit: usize) -> lcl::resolution::Text {
+        self.1
+            .iter()
+            .find(|(known, _)| known == path)
+            .map_or(lcl::resolution::Text::NotGiven, |(_, text)| {
+                lcl::resolution::Text::Read(text.clone())
+            })
     }
 }

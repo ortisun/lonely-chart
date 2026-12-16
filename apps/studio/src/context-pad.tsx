@@ -8,6 +8,8 @@ import { ChoiceGroup, IconButton, type MenuEntry, PopoverButton } from "@lonely-
 import { PORT_OFFSET_HANDLED_PIXELS, PORT_PIXELS, SELECTION_GAP_PIXELS } from "@lonely-chart/renderer-svg";
 import { BetweenHorizontalEnd, Circle, Diamond, Replace, Shapes, Spline, Square, SquarePlus, Trash2 } from "lucide-react";
 
+import { type Modes, OUTWARD_KEYS } from "./modes.ts";
+
 /** The space, in pixels, between the port on the right of a box and the pad. */
 export const PAD_GAP_PIXELS = 12;
 
@@ -97,6 +99,8 @@ export interface NodeMenuOf {
   readonly container?: boolean;
   /** Whether it is one box whose drawing Replace with an asset… changes (design 12). */
   readonly replaceable?: boolean;
+  /** Whether Export image… is offered, for a canvas that can export (design 13). */
+  readonly exportable?: boolean;
 }
 
 /**
@@ -108,13 +112,14 @@ export interface NodeMenuOf {
  * nodeMenu({ count: 1, connector: false, connectable: true, group: false }).map((each) => each.id);
  * // ["cut", "copy", "duplicate", "delete", "keep", "edit", "connect", "add-connected", "replace", "front", "back", "group", "ungroup", "lock"]
  */
-export function nodeMenu({ count, connector, connectable, group, container = false, replaceable = false }: NodeMenuOf): MenuEntry[] {
+export function nodeMenu({ count, connector, connectable, group, container = false, replaceable = false, exportable = false }: NodeMenuOf): MenuEntry[] {
   return [
     { id: "cut", label: "Cut", keys: ["Mod", "X"], isDisabled: connector },
     { id: "copy", label: "Copy", keys: ["Mod", "C"], isDisabled: connector },
     { id: "duplicate", label: "Duplicate", keys: ["Mod", "D"], isDisabled: connector },
     { id: "delete", label: "Delete", keys: ["Delete"] },
     { id: "keep", label: "Add to library", isDisabled: connector },
+    ...(exportable ? [{ id: "export", label: "Export image…", keys: OUTWARD_KEYS.export }] : []),
     { id: "edit", label: "Edit the words", keys: ["Enter"], isDisabled: count !== 1, divider: true },
     { id: "connect", label: "Connect to…", keys: ["A"], isDisabled: !connectable },
     { id: "add-connected", label: "Add a connected box", isDisabled: !connectable },
@@ -131,9 +136,32 @@ export function nodeMenu({ count, connector, connectable, group, container = fal
 /** The menu the right button opens on a locked thing (design 11, decision 3): only Unlock. */
 export const LOCKED_MENU: readonly MenuEntry[] = [{ id: "unlock", label: "Unlock", keys: ["Mod", "Shift", "L"] }];
 
-/** The menu the right button opens on the empty canvas, with Unlock all while anything of the view is locked. */
-export function canvasMenu(anyLocked: boolean): readonly MenuEntry[] {
-  return anyLocked ? [...CANVAS_MENU, { id: "unlock-all", label: "Unlock all", divider: true }] : CANVAS_MENU;
+/**
+ * The menu the right button opens on the empty canvas, with Unlock all while anything of the
+ * view is locked, and with `modes`, Export image… and the two modes of design 13.
+ */
+export function canvasMenu(anyLocked: boolean, modes: Modes | null = null): readonly MenuEntry[] {
+  const locked: readonly MenuEntry[] = anyLocked ? [...CANVAS_MENU, { id: "unlock-all", label: "Unlock all", divider: true }] : CANVAS_MENU;
+  return modes ? [...locked, ...outwardMenu(modes)] : locked;
+}
+
+/**
+ * Export image… and the two modes, each named for what it does now (design 13).
+ *
+ * @example
+ * outwardMenu({ zen: true, viewing: false }).map((each) => each.label); // ["Export image…", "Show the panels", "View only"]
+ */
+export function outwardMenu(modes: Modes): MenuEntry[] {
+  return [
+    { id: "export", label: "Export image…", keys: OUTWARD_KEYS.export, divider: true },
+    { id: "zen", label: modes.zen ? "Show the panels" : "Hide the panels", keys: OUTWARD_KEYS.zen },
+    { id: "view", label: modes.viewing ? "Edit again" : "View only", keys: OUTWARD_KEYS.view },
+  ];
+}
+
+/** The menu the right button opens anywhere on the canvas while only viewing: the view, and the way out. */
+export function viewingMenu(modes: Modes): MenuEntry[] {
+  return [{ id: "fit", label: "Show the whole scene", keys: ["Shift", "1"] }, ...outwardMenu(modes)];
 }
 
 /** The menu the right button opens on the empty canvas. */

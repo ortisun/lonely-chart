@@ -18,7 +18,7 @@ light and the dark scheme of the system and at 1440 by 900 for the figures. The 
 Apple M3 Max with macOS 26.7.3.
 
 **On what:** two rectangles in Excalidraw, one in draw.io, and in the studio a canvas with
-Client at 200, 240 and Server at 1200, 540, both 320 by 160, then fixture 123.
+Client at 200, 240 and Server at 1200, 540, both 320 by 160, then fixture 143.
 
 **The result: the studio took an arrow only when the pointer was inside the box, drew a
 straight line that became an elbow at the release, and did nothing on the empty canvas. Now a

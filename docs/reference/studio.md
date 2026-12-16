@@ -67,7 +67,7 @@ gives the bundles of the asset sets at `sets/<folder>.json`. Any other name unde
 Every file of the studio is sent with this content security policy:
 
 ```text
-default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
 ```
 
 | Directive | Why |
@@ -76,7 +76,7 @@ default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; con
 | `worker-src 'self'` | Its own worker, which runs the compiler |
 | `connect-src 'self'` | Requests only to the `serve` it came from |
 | `style-src 'self'` | Its own style sheet and nothing inline. React Aria's rule for what can be pressed is in the design system's style sheet, and the page names React Aria's element, `<meta id="react-aria-pressable-style" />`, so React Aria inserts no style ([Design system](design-system.md#run-under-a-strict-policy)). CodeMirror's own rules go into a style sheet built from script and adopted by the document, which the policy allows, instead of the `<style>` element it would insert (`apps/studio/src/adopted-styles.ts`) |
-| `img-src 'self' data:` | The page's empty icon, `data:,`, so the browser asks the server for no favicon |
+| `img-src 'self' data: blob:` | The page's empty icon, `data:,`, so the browser asks the server for no favicon; and the SVG that [Export image](#export-image) draws into a PNG, from an address the page makes and frees |
 | `frame-ancestors 'none'`, `base-uri 'none'`, `form-action 'none'` | No site frames it, and nothing changes where its links and forms go |
 
 ## The states of the canvas
@@ -127,8 +127,11 @@ button. It holds only what works:
 | **All documents** | Always | A link to [the home page](#the-home-page) |
 | **Play** | With no error | A link to `/<secret>/play/<path>` |
 | **Keys** | Always | Closes the menu and opens [the keys](#the-dialog-of-the-keys), as **?** does |
+| **Export image…** | Always | Closes the menu and opens [Export image](#export-image) |
+| **Hide the panels**, or **Show the panels** | Always | Turns [the mode without panels](#the-modes) on or off |
+| **View only**, or **Edit again** | Always | Turns [the mode to only view](#the-modes) on or off |
 | **Theme** | Always | **As the system**, **Light**, **Dark**: the class `lc-light` or `lc-dark` on the root of the page, or none, and the tokens the canvas draws with; kept under `lonely-chart.studio.theme` |
-| **Canvas background** | With a canvas view on screen | Writes `background` of the view, as `set`, or removes it for **Default background**; the row offers the theme's own, pale gray, pale yellow, pale blue and pale bluish green, and [the picker](#the-color-picker) every hue in its five shades and a hex code. Says "Canvas background: <word>." |
+| **Canvas background** | With a canvas view on screen, while editing | Writes `background` of the view, as `set`, or removes it for **Default background**; the row offers the theme's own, pale gray, pale yellow, pale blue and pale bluish green, and [the picker](#the-color-picker) every hue in its five shades and a hex code. Says "Canvas background: <word>." |
 
 ## The style panel
 
@@ -667,9 +670,10 @@ to the canvas. The browser's own menu does not open over the canvas.
 
 | On | Commands |
 |---|---|
-| A box or a connector | Cut, Copy, Duplicate, Delete, [Add to library](#the-library) (the first three and the last disabled on a connector); Edit the words (one thing), Connect to… and Add a connected box (one box that can be connected), Add a lane (one container), [Replace with an asset…](#replace-a-box) (one box); Bring to front, Send to back; Group (two things or more), Ungroup (one group); Lock |
+| A box or a connector | Cut, Copy, Duplicate, Delete, [Add to library](#the-library) (the first three and the last disabled on a connector); Edit the words (one thing), Connect to… and Add a connected box (one box that can be connected), Add a lane (one container), [Replace with an asset…](#replace-a-box) (one box); Bring to front, Send to back; Group (two things or more), Ungroup (one group); Lock; [Export image…](#export-image) |
 | A locked thing | Unlock |
-| The empty canvas | Paste; Select all; Add a box here and Add a text here, their middle at the pointer; Show the whole scene; Unlock all, while anything of the view is locked |
+| The empty canvas | Paste; Select all; Add a box here and Add a text here, their middle at the pointer; Show the whole scene; Unlock all, while anything of the view is locked; Export image…; Hide the panels; View only |
+| Anywhere, while [only viewing](#the-modes) | Show the whole scene; Export image…; Hide the panels; Edit again. It selects nothing |
 
 ### The style of a connector
 
@@ -794,12 +798,72 @@ row with the command, its group and its keys.
 | Part | What it does |
 |---|---|
 | The groups | Edit, Arrange, Tools, View, Go to and Help |
-| The commands | Undo, Redo, Save now; Copy, Cut, Paste, Duplicate, Delete, Select all, Add to library, Replace with an asset…; Group, Ungroup, the four layers; Use the tool for each tool; Zoom in, Zoom out, Zoom to the whole scene, Zoom to what is selected, Find on the canvas; Show or Hide the code, the inspector and the storyboard; the light, dark and system theme; Go to the scene for each other scene of the story; Play the story, Go to all documents, Show the keys |
+| The commands | Undo, Redo, Save now; Copy, Cut, Paste, Duplicate, Delete, Select all, Add to library, Replace with an asset…; Group, Ungroup, the four layers; Use the tool for each tool; Zoom in, Zoom out, Zoom to the whole scene, Zoom to what is selected, Find on the canvas; Show or Hide the code, the inspector and the storyboard; Export image…, Hide or Show the panels, View only or Edit again; the light, dark and system theme; Go to the scene for each other scene of the story; Play the story, Go to all documents, Show the keys |
 | Finding | With no words, every command that applies. With words, accents and capitals folded: a command whose name starts with them first, then one whose every word starts a word of its name, then one that holds them among the other words it goes by or its group |
 | The order | Within a rank, the `RECENT_COUNT` (5) commands run last come first, the latest first, then the order of the list |
 | A command that cannot apply | Hidden, unless its whole name is typed; then greyed, saying why, as "Select two things or more to group them." or "Nothing to undo yet." |
 | Enter, a click | Closes the palette and runs the command; the focus goes where the command puts it, or back to where it was |
 | Escape, a press outside | Closes the palette with nothing run |
+
+## Export image
+
+A dialog that makes a picture of the canvas
+([design 13](../architecture/designs/13-out-of-the-studio.md), decision 1;
+`apps/studio/src/export-dialog.tsx` and `apps/studio/src/exporting.ts`, tested by
+`apps/studio/test/exporting.test.ts` and `apps/studio/test/shell.test.tsx`). Ctrl Shift E, the
+main menu, the menus of the right button and the palette open it, in either mode too.
+
+| Part | What it does |
+|---|---|
+| The picture | What the file will show, drawn by `exportSvg` of [the renderer](player.md), as **Export frame** of the player draws it, in the theme on screen |
+| **Shows** | **Selection**, the first choice, or **Scene**. With nothing selected, no choice: "Shows the whole scene: nothing is selected." |
+| **Background** | **Canvas**, the first choice, or **None**: the SVG has no rectangle behind its things, and the PNG is transparent there |
+| **Scale of the PNG** | `EXPORT_SCALES`: **1×**, **2×**, the first choice, or **3×**, the pixels for one unit of the scene. Below it, the size: "PNG of 864 by 524 pixels." |
+| **Save PNG**, **Save SVG** | Gives the file to the browser: "Made `<name>`. Your browser saves it." |
+| **Copy PNG** | Writes the PNG to the clipboard: "Copied the PNG. Paste it where you want it." Offered only where the browser lets a page write a picture there |
+| **Close**, Escape, a press outside | Closes the dialog; the focus goes back to where it was |
+
+| Rule | What it says |
+|---|---|
+| A picture of a selection | Holds the things selected, what the groups and containers among them hold, and each connector whose two ends are both held |
+| Left out | What the moment has not revealed, what it has faded to nothing, and what the eye of [the layers](#the-layers) hides |
+| The region | The boxes with their turn, the points of the lines, and the words outside a drawing, with `EXPORT_PADDING` (16 units) on each side, in whole units |
+| The name | The title, the scene, `selection` for one, and the scale of a PNG other than 2×, in lowercase words joined by `-`: `osi-model-transport-selection-3x.png`. The title and the scene are each cut at 60 characters, after a whole word |
+| For a person who cannot see it | The SVG has the title "`<document>`: `<scene>`" and the description "Shown: 5 Session, 4 Transport." |
+
+| It says | When |
+|---|---|
+| "Nothing of the scene is shown at this moment." | The moment reveals nothing yet; the buttons that make a file are greyed |
+| "`<name>` was not made. The PNG would be `<w>` by `<h>` pixels, more than a browser draws on one canvas. Export it as SVG, or at a smaller scale." | The PNG would pass `MAX_PNG_PIXELS`, 16,777,216 pixels |
+| "The PNG was not made. `<reason>`" | The browser refuses the clipboard |
+
+## The modes
+
+Two modes change what surrounds the canvas, and may hold at once (design 13, decisions 2 and 3;
+`apps/studio/src/modes.ts`, tested by `apps/studio/test/exporting.test.ts` and
+`apps/studio/test/shell.test.tsx`). The main menu, the menus of the right button, the palette
+and a key turn each on and off, and a button at the bottom of the canvas turns it off.
+
+| Mode | Key | Goes | Stays |
+|---|---|---|---|
+| Without panels | Alt Z | The top bar, the code, the inspector, the storyboard, Layers, the style panel, the first steps | The tools, the asset drawer, the pad, the main menu, the corner, the minimap, and every edit |
+| Only viewing | Alt R | The tools, the panels and their buttons in the top bar, the drawer, the pad, the proposals, the selection, undo and redo, and the commands of Edit, Arrange and Tools in the palette | The top bar with the save state, the problems, Search and Play; the main menu, the zoom, Find, Export image |
+
+| While only viewing | What happens |
+|---|---|
+| A drag, with any button but the right one | Moves the view |
+| The arrows | Move the view by `VIEW_STEP`, a tenth of what is in sight |
+| Tab, Shift Tab | Go to the next control, as in any page; nothing of the canvas is selected |
+| Delete, Enter, a double click, the letters of the tools, Ctrl Z, Shift 2 | Nothing |
+| A document changed on disk | Read and drawn, as while editing |
+
+| It says | When |
+|---|---|
+| "The panels are hidden. Alt Z shows them.", "The panels are shown." | The mode without panels turns on, off |
+| "View only: the canvas moves and zooms, and nothing edits. Alt R edits again.", "Editing again." | The mode to only view turns on, off |
+
+When a mode hides what has the focus, the canvas takes it. A panel comes back as it was. A
+mode is not kept: the studio opens editing, with its panels.
 
 ## The dialog of the keys
 
@@ -808,7 +872,8 @@ dialog **Keys** (`apps/studio/src/shortcuts.ts` and `apps/studio/src/shortcuts-d
 tested by `apps/studio/test/shell.test.tsx`). It lists the keys of the canvas in four groups,
 Tools, Edit, Arrange and View, each row with what it does and its keys as the computer writes
 them: Ctrl on Windows and Linux, the command sign on a Mac. The list is built from the same
-tables the canvas reads, so a key added to a tool is listed. **Close** or Escape closes it.
+tables the canvas reads, so a key added to a tool is listed. It shows a column for each
+group where the window has the room, and scrolls in a smaller one. **Close** or Escape closes it.
 
 ## The text
 
@@ -1461,6 +1526,10 @@ While the state is not "Saved", leaving or reloading the page asks the browser t
 | Ctrl ], Ctrl [, Cmd on a Mac | On the canvas, with a selection | Bring it forward, send it backward |
 | Ctrl Shift ], Ctrl Shift [ | On the canvas, with a selection | Bring it to the front, send it to the back |
 | Plus, minus | On the canvas | Zoom in or out by two on the middle of the canvas |
+| Ctrl Shift E, Cmd Shift E | Anywhere but a field or the code | Open [Export image](#export-image) |
+| Alt Z | Anywhere but a field or the code | Hide [the panels](#the-modes), or show them |
+| Alt R | Anywhere but a field or the code | [Only view](#the-modes), or edit again |
+| The arrows | On the canvas, while only viewing | Move the view by a tenth of what is in sight |
 | Shift 1, Shift 2 | On the canvas; Shift 2 with a box selected | Show the whole scene; zoom to what is selected |
 | Space held with a drag, the middle button, a drag with Hand | On the canvas | Pan |
 | The wheel; with Ctrl, or a pinch | On the canvas | Pan; zoom under the pointer |
@@ -1512,6 +1581,10 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 *   The library is kept in one browser: another browser, or a private window, has its own.
     An entry keeps no connector between its boxes, is not renamed, and is not exported to a
     file.
+*   Export image makes a PNG of at most 16,777,216 pixels, in the theme on screen, and no PDF,
+    which the player makes. A picture does not hold the source of the document.
+*   Only viewing guards against the author's own edits in the studio; another program can
+    still change the file.
 *   A resize does not snap to other boxes or to the grid.
 *   A connector made on the canvas is an elbow; its route comes from its boxes, and its bends
     are not dragged. Its label is edited with Enter once it is selected.
@@ -1540,6 +1613,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 | Date | What changed |
 |---|---|
 | 2026-12-15 | "The connection": a box pulls a connector from 24 pixels, the middle of a side fixes it, the line drawn is its route, and a drop on no box adds a connected copy, as Ctrl with an arrow does; the end of a route is pulled the same way ([the note](../verification/2026-12-15-the-magnet-of-a-connector.md)). |
+| 2026-12-15 | "Export image" and "The modes", with their keys, menus, commands and messages; `blob:` in the policy of the page; the dialog of the keys in four columns ([design 13](../architecture/designs/13-out-of-the-studio.md)). |
 | 2026-12-15 | "The library" and "Replace a box": Add to library, Your library in the asset drawer, an entry placed by a press or a drag, Replace with an asset…, and Change the shape on a drawing, with their keys and messages ([design 12](../architecture/designs/12-a-library-and-a-replaced-shape.md)). |
 | 2026-12-15 | "The containers", "The lock" and "The layers": the tools Frame and Space, the drop into a container, Add a lane, the room made, Ctrl Shift L and Unlock, and **Layers** in the top bar, with their keys and messages ([design 11](../architecture/designs/11-structure-on-the-canvas.md)). |
 | 2026-12-15 | The style panel: the color picker, with the colors the document uses, the grid and its keys, the five shades and the hex code; the rows **Edges** and **Opacity** ([the note](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |

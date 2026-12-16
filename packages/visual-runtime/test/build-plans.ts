@@ -13,6 +13,7 @@ const repository = resolve(import.meta.dirname, "../../..");
 const DOCUMENTS: Record<string, string> = {
   "osi-model": "examples/golden/osi-model/document.lcl.xml",
   "kubernetes-internals": "examples/golden/kubernetes-internals/document.lcl.xml",
+  "refund-journey": "examples/golden/refund-journey/document.lcl.xml",
   "morph-between-views": "tests/fixtures/valid/05-morph-between-views/document.lcl.xml",
   "checkpoints-and-choices": "tests/fixtures/valid/09-checkpoints-and-choices/document.lcl.xml",
   "expressions-and-signals": "tests/fixtures/valid/10-expressions-and-signals/document.lcl.xml",
@@ -25,9 +26,15 @@ const DOCUMENTS: Record<string, string> = {
   "name-badges": "tests/fixtures/valid/103-name-badges/document.lcl.xml",
   "product-logos": "tests/fixtures/valid/108-product-logos/document.lcl.xml",
   "cloud-icons": "tests/fixtures/valid/116-cloud-icons/document.lcl.xml",
-  "diamond-and-a-line-drawn-by-hand": "tests/fixtures/valid/121-diamond-and-a-line-drawn-by-hand/document.lcl.xml",
-  "connectors-bent-fixed-and-routed-around": "tests/fixtures/valid/123-connectors-bent-fixed-and-routed-around/document.lcl.xml",
-  "containers-lanes-and-a-lock": "tests/fixtures/valid/127-containers-lanes-and-a-lock/document.lcl.xml",
+  "diamond-and-a-line-drawn-by-hand": "tests/fixtures/valid/141-diamond-and-a-line-drawn-by-hand/document.lcl.xml",
+  "drawio-routes": "tests/fixtures/valid/121-drawio-pages-containers-and-routes/document.lcl.xml",
+  "excalidraw-view": "tests/fixtures/valid/126-excalidraw-view/document.lcl.xml",
+  "bpmn-view": "tests/fixtures/valid/130-bpmn-view/document.lcl.xml",
+  hooks: "tests/fixtures/valid/134-hooks-open-a-view-and-dive/document.lcl.xml",
+  "image-hooks": "tests/fixtures/valid/137-hook-opens-an-image/document.lcl.xml",
+  "drill-downs": "tests/fixtures/valid/139-bpmn-subprocess-dives-by-itself/document.lcl.xml",
+  "connectors-bent-fixed-and-routed-around": "tests/fixtures/valid/143-connectors-bent-fixed-and-routed-around/document.lcl.xml",
+  "containers-lanes-and-a-lock": "tests/fixtures/valid/147-containers-lanes-and-a-lock/document.lcl.xml",
 };
 
 declare module "vitest" {

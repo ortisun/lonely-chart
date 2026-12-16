@@ -805,6 +805,13 @@
             "$ref": "#/$defs/Transition"
           }
         },
+        "types": {
+          "description": "The types of record the code declares.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Type"
+          }
+        },
         "version": {
           "description": "The version of this form, [`VERSION`].",
           "type": "integer",
@@ -829,7 +836,33 @@
         "outsides",
         "tests",
         "documented",
-        "embedded"
+        "embedded",
+        "types"
+      ]
+    },
+    "Field": {
+      "description": "A field of a [`Type`].",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Its name, as `status`.",
+          "type": "string"
+        },
+        "optional": {
+          "description": "Whether it may be left out (`?`).",
+          "type": "boolean"
+        },
+        "type": {
+          "description": "The type it names, when it names one by a name, as `Money` or `PaymentStatus`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "optional"
       ]
     },
     "File": {
@@ -2001,6 +2034,42 @@
         "field",
         "to",
         "blocks",
+        "analyzer",
+        "place"
+      ]
+    },
+    "Type": {
+      "description": "A type of record the code declares: an interface, or an alias of an object type, with its\nfields. The recipe `record` draws the one the flows change.",
+      "type": "object",
+      "properties": {
+        "analyzer": {
+          "description": "The analyzer that gave it.",
+          "type": "string"
+        },
+        "fields": {
+          "description": "Its fields, in the order they are declared.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
+          }
+        },
+        "id": {
+          "description": "`<path>#<name>`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Its name, as `Payment`.",
+          "type": "string"
+        },
+        "place": {
+          "description": "Where it is declared.",
+          "$ref": "#/$defs/Place"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "fields",
         "analyzer",
         "place"
       ]

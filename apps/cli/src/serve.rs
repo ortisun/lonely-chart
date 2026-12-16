@@ -450,6 +450,7 @@ fn play(session: &Session, wanted: &str) -> Reply {
                 crate::offline::page(
                     &plan.document.title,
                     &plan.to_json(),
+                    &crate::api::images_of(&file),
                     &crate::offline::pictures(&plan, |path| {
                         crate::package::named_file(&file, path)
                     }),
@@ -463,7 +464,7 @@ fn play(session: &Session, wanted: &str) -> Reply {
             policy: PLAYER_POLICY,
             ..page(
                 422,
-                crate::offline::page(&relative, "null", "{}", crate::offline::Mode::Served),
+                crate::offline::page(&relative, "null", "{}", "{}", crate::offline::Mode::Served),
             )
         },
         Compiled::Unreadable(reason) => page(
@@ -635,9 +636,12 @@ mod tests {
             "<a href=\"play/golden/kubernetes-internals/document.lcl.xml\">Kubernetes internals, from a Deployment to a running container</a>"
         ));
         assert!(body.contains(
+            "<a href=\"play/golden/refund-journey/document.lcl.xml\">A refund, from the sketch to the process</a>"
+        ));
+        assert!(body.contains(
             "<a href=\"studio/?path=golden/osi-model/document.lcl.xml\">Open in the studio</a>"
         ));
-        assert!(body.contains("2 documents. Choose one to play it, or open it in the studio."));
+        assert!(body.contains("3 documents. Choose one to play it, or open it in the studio."));
         assert!(body.contains("<a href=\"studio/\">Open the studio</a> to start a story"));
         assert!(reply.policy.contains("default-src 'none'"));
     }

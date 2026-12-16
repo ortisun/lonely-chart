@@ -13,7 +13,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import { BEND_SNAP_PIXELS, type Routable, SIDE_SNAP_PIXELS, movedBends, routable, routeChange, routedPlan, routeOperations, sideNear, spokenRoute, withoutBend } from "../src/route.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
-const NETWORK = readFileSync(resolve(repository, "tests/fixtures/valid/123-connectors-bent-fixed-and-routed-around/document.lcl.xml"), "utf8");
+const NETWORK = readFileSync(resolve(repository, "tests/fixtures/valid/143-connectors-bent-fixed-and-routed-around/document.lcl.xml"), "utf8");
 const SERVER = { x: 1440, y: 440, width: 320, height: 200 };
 const MONITOR = { x: 800, y: 100, width: 320, height: 160 };
 

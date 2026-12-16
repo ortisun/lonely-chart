@@ -39,8 +39,8 @@ describe("the tokens as CSS variables", () => {
   test("the style sheet writes no raw color, size or duration", () => {
     const outside = styles.replace(/var\(--[a-z0-9-]+\)/g, "");
     expect(outside.match(/#[0-9a-f]{3,8}\b/gi) ?? []).toEqual([]);
-    // What stays is arithmetic of the layout: none, half, the whole window, one turn.
-    const measures = (outside.match(/\b\d+(\.\d+)?(px|ms|s|rem|em|%|vw|vh|turn)\b/g) ?? []).filter((found) => !["50%", "100vw", "1turn"].includes(found));
+    // What stays is arithmetic of the layout: none, half, the whole window across or down, one turn.
+    const measures = (outside.match(/\b\d+(\.\d+)?(px|ms|s|rem|em|%|vw|vh|turn)\b/g) ?? []).filter((found) => !["50%", "100vw", "100vh", "1turn"].includes(found));
     expect(measures).toEqual([]);
   });
 });

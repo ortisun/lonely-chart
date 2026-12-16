@@ -1,0 +1,92 @@
+{
+  "summary": "Appearances of a Draw.io view that name a part or a tag the drawing does not have: two misspelled, which the compiler fixes, two the message explains, and a tag written as a part",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-R088",
+      "severity": "error",
+      "message": "`drawings/checkout.drawio` has no part `gatway`. Write `gateway`.",
+      "span": {
+        "start": {
+          "line": 21,
+          "column": 44
+        },
+        "end": {
+          "line": 21,
+          "column": 50
+        },
+        "text": "gatway"
+      },
+      "fix": {
+        "replacement": "gateway"
+      }
+    },
+    {
+      "code": "LCL-R088",
+      "severity": "error",
+      "message": "`drawings/checkout.drawio` has no part tagged `ledgr`. Write `ledger`.",
+      "span": {
+        "start": {
+          "line": 23,
+          "column": 42
+        },
+        "end": {
+          "line": 23,
+          "column": 47
+        },
+        "text": "ledgr"
+      },
+      "fix": {
+        "replacement": "ledger"
+      }
+    },
+    {
+      "code": "LCL-R088",
+      "severity": "error",
+      "message": "`drawings/checkout.drawio` has no part tagged `billing`. Its tags are `gateway`, `payments`, `money` and `ledger`.",
+      "span": {
+        "start": {
+          "line": 25,
+          "column": 44
+        },
+        "end": {
+          "line": 25,
+          "column": 51
+        },
+        "text": "billing"
+      }
+    },
+    {
+      "code": "LCL-R088",
+      "severity": "error",
+      "message": "`drawings/checkout.drawio` has no part `customer`. A part is named by the identifier its file gives it, which the drawing's tool shows in the properties of the shape.",
+      "span": {
+        "start": {
+          "line": 27,
+          "column": 44
+        },
+        "end": {
+          "line": 27,
+          "column": 52
+        },
+        "text": "customer"
+      }
+    },
+    {
+      "code": "LCL-R088",
+      "severity": "error",
+      "message": "`drawings/checkout.drawio` has no part `ledger`. `ledger` is a tag of the drawing, which is named with `tag`: write `tag` in place of `part`.",
+      "span": {
+        "start": {
+          "line": 29,
+          "column": 38
+        },
+        "end": {
+          "line": 29,
+          "column": 44
+        },
+        "text": "ledger"
+      }
+    }
+  ]
+}

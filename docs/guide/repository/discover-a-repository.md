@@ -15,7 +15,9 @@ code: each exported function and class becomes a box, and each call between them
 an arrow. Every box and every arrow cites the evidence it rests on: the lines of the source,
 the operation of the interface description, the tests that call it. Beside the document it writes an inventory of every file, with the analyzer that read it
 or the reason none did, and, when asked, the facts its analyzers read: every call site, entry
-point, guard and transition, which the presentations of the flows are drawn from. This page
+point, guard and transition, which the presentations of the flows are drawn from. From them,
+six recipes draw the views of a presentation: a map of the modules, the record the flows
+change, its states, and a sequence and a decision of each flow. This page
 runs discovery on the sample payment platform, reads what it writes, plays it, and shows
 what the command refuses and why.
 
@@ -85,7 +87,8 @@ lonely-chart discover ../lonely-chart/examples/repositories/payment-platform \
 
 ```text
 Read 14 of 15 files and 620 of 620 lines of source; not read: 1 with no analyzer.
-Read 11 files of `payment-platform` at 076d833. Wrote `payment-platform.lcl.xml`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Read 11 files of `payment-platform` at 076d833. Wrote `payment-platform.lcl.xml`: 29 entities, 28 relations and 37 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Wrote 8 files of Mermaid the views draw to `generated/payment-platform`.
 Wrote the inventory of every file to `payment-platform.inventory.json`.
 ```
 
@@ -219,6 +222,84 @@ whose router hands each request to the handler of its route, and one flow for ea
 40 routes. [The flows](../../reference/flows.md) gives every key, and
 [discovery](../../architecture/discovery.md) how the tracer walks.
 
+## Read the views it draws
+
+From the facts and the flows, six **recipes** draw the views of the layer, each with a rule
+that says when it applies. Run discovery on the sample again, in an empty folder:
+
+```bash
+lonely-chart discover ../lonely-chart/examples/repositories/payment-platform \
+  --revision 076d833c88aebe2da6ed245dddd7b36daf2badcd
+```
+
+```text
+Read 14 of 15 files and 620 of 620 lines of source; not read: 1 with no analyzer.
+Read 11 files of `payment-platform` at 076d833. Wrote `payment-platform.lcl.xml`: 29 entities, 28 relations and 37 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Wrote 8 files of Mermaid the views draw to `generated/payment-platform`.
+Wrote the inventory of every file to `payment-platform.inventory.json`.
+```
+
+The layer holds the view `code`, the map of functions above, and eleven views the recipes
+drew:
+
+| Recipe | View | Drawn as | What it shows on the sample |
+|---|---|---|---|
+| `map` | `map` | A canvas the compiler lays out | The seven modules of `src/` and who calls whom: `src/server.ts` calls `src/payments.ts` and `src/store.ts` |
+| `record` | `record-payment` | A canvas | `Payment: id, status, money, captured, refunded`, which holds `Money: amount, currency` |
+| `states` | `states-payment-status` | A canvas | The five values of `status`, `created` to `refunded`, and each transition labeled by the flow that makes it |
+| `every-request` | `every-request` | A Mermaid sequence | The steps every request takes and the answer each error gives: 422 for a `MoneyError`, 409 or 422 for a `PaymentError` |
+| `sequence` | `sequence-create-payment`, `sequence-authorize`, `sequence-capture`, `sequence-refund` | A Mermaid sequence | One flow that passes through 3 modules or more, each guard written on its message |
+| `decision` | `decision-authorize`, `decision-capture`, `decision-refund` | A Mermaid flowchart | One flow with 2 refusals or more, or 2 outcomes or more: each check, the refusal when it fails, and the state it ends in |
+
+The Mermaid files go to `generated/payment-platform/`, beside the document, and the views
+name them from there. The sequence of capture writes the three checks of `capturePayment`
+on its message:
+
+```text
+sequenceDiagram
+  actor request as POST /payments/(id)/capture
+  participant m_src_server_ts as src/server.ts
+  participant m_src_store_ts as src/store.ts
+  participant m_src_payments_ts as src/payments.ts
+  request->>m_src_server_ts: POST /payments/(id)/capture
+  m_src_server_ts->>m_src_server_ts: route
+  m_src_server_ts->>m_src_store_ts: PaymentStore.find
+  m_src_server_ts->>m_src_server_ts: change
+  m_src_server_ts->>m_src_payments_ts: capturePayment, only if taken at most payment.money.amount and payment.status is authorized and amount at most MAX_AMOUNT
+  m_src_server_ts->>m_src_store_ts: PaymentStore.save
+  m_src_server_ts-->>request: 404, 409, 422 when refused
+```
+
+and its decision draws each check as a question, with the refusal on `no`:
+
+```text
+flowchart TD
+  n_start(["POST /payments/(id)/capture"])
+  g_guard_0{"taken at most payment.money.amount?"}
+  n_start -->g_guard_0
+  r_refused_PaymentError_amount_too_large["refused: PaymentError amount_too_large"]
+  g_guard_0 -->|no| r_refused_PaymentError_amount_too_large
+  g_guard_1{"payment.status is authorized?"}
+  g_guard_0 -->|yes| g_guard_1
+  ...
+  s_payment_status_captured(("status: captured"))
+  g_guard_2 -->|yes| s_payment_status_captured
+```
+
+A participant of a sequence is the entity of its module, `module-src-payments`, the same
+entity as its box on the map, and the end of a decision is the entity of the state,
+`payment-status-captured`, the same as on the states. A change of view from one to the
+other morphs them. Every entity a recipe draws cites the declarations it rests on: the
+record `Payment` cites the lines of its interface in `src/payments.ts`. The identifiers come
+from the subject, the module's path, the record's name, the flow's name, so a regeneration
+keeps them. The second sample, the lending library, gets 42 views from the recipes: a record and the states
+of `status` for each of its books, loans and members, and a sequence for each of its routes
+that passes through 3 modules.
+
+The story of the layer still reveals the view `code` alone: the pattern that orders these
+views into the slides of a presentation is not built yet
+([design 29](../../architecture/designs/29-presentations-of-the-flows.md), Build step 7).
+
 ## Read what it wrote
 
 The document starts with the repository, then the records. The record of `capturePayment`
@@ -316,9 +397,11 @@ read, with a note.
 ## What it writes
 
 The document, `<repository>.lcl.xml` in the current folder or the file `--out` names, whose
-folder it makes when missing, and the inventory, `<repository>.inventory.json`, beside it;
+folder it makes when missing, the Mermaid files of its views in `generated/<repository>/`
+of the story's folder (the document's folder, or the folder above `generated/` for a
+generated layer), and the inventory, `<repository>.inventory.json`, beside it;
 with `--facts <file>`, the facts, and with `--flows <file>`, the flows. It never writes the
-document over a file; the inventory, the facts and the flows replace the ones an earlier discovery wrote. It writes nothing into the repository. To correct the story without editing this file, write it as a generated layer,
+document over a file; the Mermaid files, the inventory, the facts and the flows replace the ones an earlier discovery wrote. It writes nothing into the repository. To correct the story without editing this file, write it as a generated layer,
 `--out generated/<repository>.lcl.xml`, beside a document of your own that reads it
 ([Correct a generated story](correct-a-generated-story.md)). See
 [the reference of `discover`](../../reference/commands.md#discover) for every option.
@@ -365,6 +448,7 @@ document over a file; the inventory, the facts and the flows replace the ones an
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Read the views it draws": the six recipes draw a map, a record, the states, every request, a sequence and a decision of each flow, and write their Mermaid files in `generated/<repository>/`. |
 | 2026-12-14 | The facts are the same with and without the planted instruction, by a test. |
 | 2026-12-13 | The facts follow a call through a value a function returns and through the fields of a class or an interface. |
 | 2026-12-13 | `--flows` writes the flows the tracer follows from each entry point, with their steps, answers and gaps. |

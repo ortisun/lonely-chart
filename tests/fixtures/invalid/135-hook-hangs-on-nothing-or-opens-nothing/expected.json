@@ -1,0 +1,201 @@
+{
+  "summary": "Hooks written wrongly: a tag, a part and an appearance that do not exist, a view that does not exist and the hook's own view, a tag on a canvas, two places, two things to open, nothing to hang on, one name twice, and a hook on an appearance that moves",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-R090",
+      "severity": "error",
+      "message": "`drawings/refund.excalidraw` has no part tagged `chek` to hang this hook on. Write `check`.",
+      "span": {
+        "start": {
+          "line": 27,
+          "column": 20
+        },
+        "end": {
+          "line": 27,
+          "column": 24
+        },
+        "text": "chek"
+      },
+      "fix": {
+        "replacement": "check"
+      }
+    },
+    {
+      "code": "LCL-R090",
+      "severity": "error",
+      "message": "`drawings/refund.excalidraw` has no part `nothing` to hang this hook on.",
+      "span": {
+        "start": {
+          "line": 28,
+          "column": 21
+        },
+        "end": {
+          "line": 28,
+          "column": 28
+        },
+        "text": "nothing"
+      }
+    },
+    {
+      "code": "LCL-R090",
+      "severity": "error",
+      "message": "The view `journey` has no appearance `ghost` to hang this hook on.",
+      "span": {
+        "start": {
+          "line": 29,
+          "column": 19
+        },
+        "end": {
+          "line": 29,
+          "column": 24
+        },
+        "text": "ghost"
+      }
+    },
+    {
+      "code": "LCL-R091",
+      "severity": "error",
+      "message": "The document has no view `nowhere` to open.",
+      "span": {
+        "start": {
+          "line": 31,
+          "column": 51
+        },
+        "end": {
+          "line": 31,
+          "column": 58
+        },
+        "text": "nowhere"
+      }
+    },
+    {
+      "code": "LCL-R091",
+      "severity": "error",
+      "message": "This hook opens `journey`, its own view: a hook opens another view of the document.",
+      "span": {
+        "start": {
+          "line": 32,
+          "column": 45
+        },
+        "end": {
+          "line": 32,
+          "column": 52
+        },
+        "text": "journey"
+      }
+    },
+    {
+      "code": "LCL-R092",
+      "severity": "error",
+      "message": "This hook writes both `tag` and `part`, and a hook hangs on one thing: keep one of them.",
+      "span": {
+        "start": {
+          "line": 34,
+          "column": 9
+        },
+        "end": {
+          "line": 34,
+          "column": 72
+        },
+        "text": "<hook id=\"both-places\" tag=\"check\" part=\"check\" view=\"policy\"/>"
+      }
+    },
+    {
+      "code": "LCL-R092",
+      "severity": "error",
+      "message": "This hook writes both `view` and `dive`, and a hook opens one thing: keep one of them.",
+      "span": {
+        "start": {
+          "line": 35,
+          "column": 9
+        },
+        "end": {
+          "line": 35,
+          "column": 71
+        },
+        "text": "<hook id=\"both-ways\" tag=\"check\" view=\"policy\" dive=\"policy\"/>"
+      }
+    },
+    {
+      "code": "LCL-R092",
+      "severity": "error",
+      "message": "This hook hangs on nothing: write `tag` or `part` for a part of a drawing, or `on` for an appearance of the view.",
+      "span": {
+        "start": {
+          "line": 36,
+          "column": 9
+        },
+        "end": {
+          "line": 36,
+          "column": 46
+        },
+        "text": "<hook id=\"nowhere-on\" view=\"policy\"/>"
+      }
+    },
+    {
+      "code": "LCL-R092",
+      "severity": "error",
+      "message": "Two hooks of the view `journey` are named `twice`, so `open` would not say which. Give one of them another `id`.",
+      "span": {
+        "start": {
+          "line": 38,
+          "column": 19
+        },
+        "end": {
+          "line": 38,
+          "column": 24
+        },
+        "text": "twice"
+      }
+    },
+    {
+      "code": "LCL-R090",
+      "severity": "error",
+      "message": "`tag` names a part of a drawing, and the view `policy` is not drawn from a file: hang the hook `on` one of its appearances.",
+      "span": {
+        "start": {
+          "line": 49,
+          "column": 20
+        },
+        "end": {
+          "line": 49,
+          "column": 26
+        },
+        "text": "window"
+      }
+    },
+    {
+      "code": "LCL-R093",
+      "severity": "error",
+      "message": "The appearance `window` moves in a scene, so the place this hook hangs on is not known when compiling. Hang the hook on an appearance that stands still.",
+      "span": {
+        "start": {
+          "line": 51,
+          "column": 31
+        },
+        "end": {
+          "line": 51,
+          "column": 37
+        },
+        "text": "window"
+      }
+    },
+    {
+      "code": "LCL-R093",
+      "severity": "error",
+      "message": "The appearance `sliding` is placed by an expression of signals, so the place this hook hangs on is not known when compiling. Hang the hook on an appearance that stands still.",
+      "span": {
+        "start": {
+          "line": 53,
+          "column": 30
+        },
+        "end": {
+          "line": 53,
+          "column": 37
+        },
+        "text": "sliding"
+      }
+    }
+  ]
+}

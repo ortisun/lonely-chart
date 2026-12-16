@@ -1,0 +1,134 @@
+{
+  "summary": "Image hooks the compiler refuses (an SVG, an animated PNG, a JPEG turned by EXIF, a name that lies about the bytes, a picture past the limit of pixels, a hook with no caption) or keeps with their metadata removed",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-R094",
+      "severity": "error",
+      "message": "The image `screens/diagram.svg` cannot be shown: it is an SVG drawing, and a drawing enters a story as an asset of a set, which is sanitized: export it as a PNG, or add it to a set.",
+      "span": {
+        "start": {
+          "line": 29,
+          "column": 50
+        },
+        "end": {
+          "line": 29,
+          "column": 69
+        },
+        "text": "screens/diagram.svg"
+      }
+    },
+    {
+      "code": "LCL-R094",
+      "severity": "error",
+      "message": "The image `screens/moving.png` cannot be shown: it is animated, and a story's image stands still: its motion would play on the browser's clock, outside the story's, and past reduced motion. Save one frame.",
+      "span": {
+        "start": {
+          "line": 31,
+          "column": 48
+        },
+        "end": {
+          "line": 31,
+          "column": 66
+        },
+        "text": "screens/moving.png"
+      }
+    },
+    {
+      "code": "LCL-R094",
+      "severity": "error",
+      "message": "The image `screens/turned.jpg` cannot be shown: its EXIF orientation is 6, so it would be drawn turned: save it upright, with an orientation of 1.",
+      "span": {
+        "start": {
+          "line": 33,
+          "column": 46
+        },
+        "end": {
+          "line": 33,
+          "column": 64
+        },
+        "text": "screens/turned.jpg"
+      }
+    },
+    {
+      "code": "LCL-R094",
+      "severity": "error",
+      "message": "The image `screens/named.png` cannot be shown: its name says PNG and its first bytes are not those of a PNG file.",
+      "span": {
+        "start": {
+          "line": 35,
+          "column": 46
+        },
+        "end": {
+          "line": 35,
+          "column": 63
+        },
+        "text": "screens/named.png"
+      }
+    },
+    {
+      "code": "LCL-R094",
+      "severity": "error",
+      "message": "The image `screens/huge.png` cannot be shown: it is 30,000 by 30,000 pixels, more than the 8,192 a side and 16,777,216 in all an image may have.",
+      "span": {
+        "start": {
+          "line": 37,
+          "column": 46
+        },
+        "end": {
+          "line": 37,
+          "column": 62
+        },
+        "text": "screens/huge.png"
+      }
+    },
+    {
+      "code": "LCL-R095",
+      "severity": "warning",
+      "message": "The image `screens/located.jpg` carries EXIF, which the plan's copy leaves out, so a picture does not carry where, when and with what it was made.",
+      "span": {
+        "start": {
+          "line": 39,
+          "column": 48
+        },
+        "end": {
+          "line": 39,
+          "column": 67
+        },
+        "text": "screens/located.jpg"
+      }
+    },
+    {
+      "code": "LCL-R095",
+      "severity": "warning",
+      "message": "The image `screens/described.png` carries the text chunk `tEXt`, which the plan's copy leaves out, so a picture does not carry where, when and with what it was made.",
+      "span": {
+        "start": {
+          "line": 41,
+          "column": 48
+        },
+        "end": {
+          "line": 41,
+          "column": 69
+        },
+        "text": "screens/described.png"
+      }
+    },
+    {
+      "code": "LCL-R092",
+      "severity": "error",
+      "message": "This hook shows an image and writes no `caption`: the caption is the image's text alternative, read by a screen reader and the outline. Write what the image shows.",
+      "span": {
+        "start": {
+          "line": 43,
+          "column": 9
+        },
+        "end": {
+          "line": 43,
+          "column": 71
+        },
+        "text": "<hook id=\"silent\" on=\"payment\" image=\"screens/described.png\"/>"
+      }
+    }
+  ]
+}

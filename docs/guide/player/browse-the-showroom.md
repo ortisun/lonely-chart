@@ -21,11 +21,12 @@ first ([what a change shows](../../contributing/development.md#what-a-change-sho
 ```mermaid
 flowchart TB
     page["the showroom"]
-    page --> stories["Stories<br/>2 golden presentations"]
+    page --> stories["Stories<br/>3 golden presentations"]
     page --> layout["Automatic layout<br/>5 views the compiler lays out,<br/>3 of them from Mermaid files"]
     page --> diagrams["Diagram gallery<br/>3 references, one for each notation"]
     page --> repositories["Repositories<br/>3 stories whose claims cite evidence"]
     page --> bindings["Signals and bindings<br/>1 view bound to signals"]
+    page --> hooks["Hooks<br/>3 drawings whose hooks open views,<br/>and one opened by hand"]
     page --> edits["Edits<br/>the editor of a presentation,<br/>2 drags, before and after their patch"]
     page --> timelines["Timelines<br/>8 of the gallery"]
     page --> capabilities["Capabilities<br/>66 specimens in 16 areas"]
@@ -35,7 +36,7 @@ flowchart TB
     page --> themes["Themes<br/>33 color tokens, light and dark"]
 ```
 
-The diagram lists the twelve sections of the page with what they held when this page was
+The diagram lists the thirteen sections of the page with what they held when this page was
 written. The counts change by themselves when a golden presentation, a component, an asset
 or a token is added, and the line under the title of the page gives the counts of the day.
 
@@ -101,6 +102,18 @@ of the sample's checkout page. Open one, select an entity, and the panel lists i
 with a link to the line on GitHub, or for a capture its picture with the element outlined
 ([Read what a claim rests on](play-a-story.md#read-what-a-claim-rests-on)).
 The tile names "evidence" among what the story uses.
+
+## See the hooks of a drawing
+
+The section Hooks shows the drawings whose tags open a picture, a diagram beside them, or a
+dive into a view of their own: an Excalidraw sketch with a callout and a dive, a sketch with
+three pictures, and a BPMN process whose subprocesses dive by themselves. Each tile shows
+the moment its first hook is open. The last tile shows a viewer two dives down by hand, with
+the breadcrumb, the words of the marks of the first view, and what the outline says when the
+story dives, such as "Dives into Process." Open plays the story, and once it is paused its
+marks open the hooks ([Open the hooks of a drawing](play-a-story.md#open-the-hooks-of-a-drawing)).
+The golden presentation "A refund, from the sketch to the process", in the section Stories,
+tells a whole story over hooks.
 
 ## See what an edit changes
 
@@ -304,6 +317,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | "See the hooks of a drawing": the section Hooks, its tile of hooks opened by hand with what the outline says, and a third golden presentation, the refund journey; the page has thirteen sections. |
 | 2026-12-13 | The states show the tools over the canvas; "Words aligned, Text chosen". |
 | 2026-12-13 | The section Repositories shows a third story, fixture 118, whose captures show their picture in the panel. |
 | 2026-12-13 | The section Assets shows `aws`, `azure`, `gcp` and `brands`, each drawing in its owner's colors and on a plate only where none of its colors shows on the canvas; the logos load as they come into view, and the file grows to 33.8 MiB ([decision record 46](../../architecture/decisions/0046-the-icons-of-the-clouds-and-the-logos-in-color-keep-their-owners-colors.md)). |

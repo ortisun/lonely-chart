@@ -657,17 +657,46 @@ fn walk(tree: &Tree, text: &[u8], path: &str, of_tests: bool, facts: &mut Facts)
             "interface_declaration" | "type_alias_declaration" => {
                 if let Some(name) = node.child_by_field_name("name") {
                     let name = text_of(name, text).to_owned();
-                    if let Some(body) = node.child_by_field_name("body") {
+                    // An interface has a body; an alias of an object type, a value.
+                    let body = node
+                        .child_by_field_name("body")
+                        .or_else(|| node.child_by_field_name("value"))
+                        .filter(|b| matches!(b.kind(), "interface_body" | "object_type"));
+                    if let Some(body) = body {
+                        let mut fields = Vec::new();
                         let mut cursor = body.walk();
                         for property in body.named_children(&mut cursor) {
-                            if property.kind() == "property_signature"
-                                && let Some(field) = property.child_by_field_name("name")
-                                && let Some(kind) =
-                                    type_name(property.child_by_field_name("type"), text)
-                            {
-                                read.fields
-                                    .insert((name.clone(), text_of(field, text).to_owned()), kind);
+                            if property.kind() != "property_signature" {
+                                continue;
                             }
+                            let Some(field) = property.child_by_field_name("name") else {
+                                continue;
+                            };
+                            let field = text_of(field, text).to_owned();
+                            let kind = type_name(property.child_by_field_name("type"), text);
+                            if let Some(kind) = &kind {
+                                read.fields
+                                    .insert((name.clone(), field.clone()), kind.clone());
+                            }
+                            if crate::facts::token(&field).is_some() {
+                                fields.push(crate::facts::Field {
+                                    optional: text_of(property, text)
+                                        .split(':')
+                                        .next()
+                                        .is_some_and(|head| head.trim_end().ends_with('?')),
+                                    name: field,
+                                    kind: kind.filter(|k| crate::facts::token(k).is_some()),
+                                });
+                            }
+                        }
+                        if !of_tests && crate::facts::token(&name).is_some() {
+                            facts.types.push(crate::facts::Type {
+                                id: format!("{path}#{name}"),
+                                name: name.clone(),
+                                fields,
+                                analyzer: NAME,
+                                place: place(path, node),
+                            });
                         }
                     }
                     read.declared.insert(name);

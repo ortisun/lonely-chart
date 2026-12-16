@@ -15,7 +15,7 @@ import type { CodeController } from "./code.ts";
 import { CodePanel } from "./code-panel.tsx";
 import { POLL_MS, readDocument, saveDocument } from "./disk.ts";
 import { Proposals, useProposals } from "./proposals-panel.tsx";
-import type { Handle, HandleKinds } from "@lonely-chart/renderer-svg";
+import { type Handle, type HandleKinds, themeFromTokens } from "@lonely-chart/renderer-svg";
 
 import type { CanvasControl, ClipboardVerb, MoveSession, ResizeSession, RotateSession, RouteSession } from "./canvas.tsx";
 import { studioCommands } from "./commands.ts";
@@ -55,6 +55,9 @@ import { type LineTarget, lineAddition, sketchAddition } from "./drawn.ts";
 import { type Tool, TOOLS, toolHint } from "./tools.ts";
 import { type FirstStepsState, firstSteps, isBlank, keepFirstSteps, keptFirstSteps } from "./first-steps.ts";
 import { FirstSteps } from "./first-steps-panel.tsx";
+import { ExportDialog, saveFile } from "./export-dialog.tsx";
+import { pictureKeys } from "./exporting.ts";
+import { EDITING_MODES, type Modes, type Outward, modeWords, outwardOfKey, toggled } from "./modes.ts";
 
 /** How long the studio waits before it says that it is opening a document. */
 export const LOADING_DELAY_MS = 300;
@@ -141,6 +144,11 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
   const [layersOpen, setLayersOpen] = useState(false);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const canvasControl = useRef<CanvasControl | null>(null);
+  // The modes of design 13, and the things Export image… pictures while its dialog is open.
+  const [modes, setModes] = useState<Modes>(EDITING_MODES);
+  const modesNow = useRef(modes);
+  modesNow.current = modes;
+  const [exporting, setExporting] = useState<{ readonly keys: readonly string[] } | null>(null);
   // The scene the canvas shows, chosen in the storyboard; kept in a ref too for the callbacks
   // of the canvas, which read it when a drag starts.
   const [scene, setScene] = useState<ScenePlace | null>(null);
@@ -277,6 +285,8 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
       const command = key === "z" ? (event.shiftKey ? keys.redo : keys.undo) : key === "y" ? keys.redo : key === "s" ? keys.save : null;
       if (!command) return;
       event.preventDefault();
+      // While only viewing, nothing edits, so undo and redo wait (design 13, decision 3).
+      if (modesNow.current.viewing && command !== keys.save) return;
       command();
     };
     document.addEventListener("keydown", onKeyDown);
@@ -1683,6 +1693,37 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
         }
       : undefined;
 
+  // Export image… and the two modes (design 13): from their keys, the menus and the palette.
+  const outlinedNow = useRef(outlined);
+  outlinedNow.current = outlined;
+  const onOutward = useCallback((outward: Outward, keysAsked: readonly string[]) => {
+    if (outward === "export") {
+      setExporting({ keys: keysAsked });
+      return;
+    }
+    const next = toggled(modesNow.current, outward);
+    setModes(next);
+    // Only viewing selects nothing and closes what edits, so nothing on screen offers an edit.
+    if (outward === "view" && next.viewing) {
+      setSelected([]);
+      setConnectList(null);
+      setDrawerOpen(false);
+    }
+    setSpoken(modeWords(next, outward));
+  }, []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !editor) return;
+      const outward = outwardOfKey(event);
+      if (!outward) return;
+      event.preventDefault();
+      onOutward(outward, outward === "export" ? outlinedNow.current : []);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [editor, onOutward]);
+  const exportShown = exporting !== null && plan !== null && place !== null;
+
   // The commands of the palette, read only while it is open, so each says whether it applies now.
   const shownStory = plan && place ? plan.stories.find((story) => story.id === place.story) : undefined;
   const playable = path && editor && !diagnostics.some((each) => each.severity === "error") ? playAddress(root, path) : null;
@@ -1735,6 +1776,7 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
           play: playable ? () => window.location.assign(playable) : null,
           home: () => window.location.assign(listAddress(root)),
           theme: theme ? theme.onChange : null,
+          outward: { modes, run: (outward) => onOutward(outward, outward === "export" ? outlined : []) },
         })
       : [];
 
@@ -1843,7 +1885,8 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
               playHref={path && !diagnostics.some((each) => each.severity === "error") ? playAddress(root, path) : null}
               theme={theme}
               onShowKeys={() => setKeysOpen(true)}
-              background={viewShown && plan?.views.find((each) => each.id === viewShown)?.kind === "canvas" ? { value: String(plan.views.find((each) => each.id === viewShown)?.properties["background"] ?? "default"), onChange: onBackground } : undefined}
+              outward={{ modes, onOutward: (outward) => onOutward(outward, outward === "export" ? outlined : []) }}
+              background={!modes.viewing && viewShown && plan?.views.find((each) => each.id === viewShown)?.kind === "canvas" ? { value: String(plan.views.find((each) => each.id === viewShown)?.properties["background"] ?? "default"), onChange: onBackground } : undefined}
             />
           ) : undefined
         }
@@ -1864,7 +1907,25 @@ export function Studio({ address, fetcher, session, tokens, theme, storage = glo
         }
         selection={editor ? { keys: outlined, spoken, onPick, onPickMany, onMoveStart, handles, onResizeStart, handleKinds, onRouteStart, onBendRemove, onRotateStart, onDelete, onClipboard, onGroup, onArrange, onLayer, onAddConnected, onShape, onSay: setSpoken, connectables, connectList, onConnect, onConnectList, textEdit: textField, onTextStart, onTextEnd, onDropAsset, onAddBox: addBox, onAddText: addText, onAddLine: addLine, onAddSketch: addSketch, onDuplicateMove, onAddFrame, onAddLane, onSpace, onLockKeys, hidden, onDropEntry, onKeep, onReplaceStart, history: { ...undoable, onUndo: keys.undo, onRedo: keys.redo }, control: canvasControl, onKeys: () => setKeysOpen(true) } : undefined}
         commands={editor ? { list: commandList, paletteOpen, onPaletteOpenChange: setPaletteOpen, keysOpen, onKeysOpenChange: setKeysOpen } : undefined}
+        modes={editor ? { value: modes, onOutward } : undefined}
       />
+      {editor ? (
+        <ExportDialog
+          isOpen={exportShown}
+          onOpenChange={(open) => {
+            if (!open) setExporting(null);
+          }}
+          frame={exportShown ? (canvasControl.current?.frame() ?? null) : null}
+          keys={exportShown && exporting.keys.length > 0 ? pictureKeys(plan, viewShown, exporting.keys) : null}
+          hidden={hidden}
+          theme={exportShown ? themeFromTokens(tokens) : null}
+          title={plan?.document.title ?? "Story"}
+          scene={((shown) => (shown ? sceneTitle(shown) : ""))(shownStory?.scenes.find((each) => each.id === place?.scene))}
+          canCopy={typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function"}
+          onSave={(file, name) => saveFile(document, file, name)}
+          onCopy={(png) => navigator.clipboard.write([new ClipboardItem({ "image/png": png })])}
+        />
+      ) : null}
     </>
   );
 }

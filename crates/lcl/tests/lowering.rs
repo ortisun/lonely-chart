@@ -231,12 +231,20 @@ fn the_source_of_every_step_of_every_valid_fixture_and_golden_presentation_locat
                     .locate(path)
                     .unwrap_or_else(|| panic!("{}: {path} locates nothing", folder.display()));
                 let written = &source[span.start..span.end];
-                let name = serde_json::to_value(step).expect("a step is JSON")["action"]
+                let json = serde_json::to_value(step).expect("a step is JSON");
+                let name = json["action"]
                     .as_str()
                     .expect("an action has a name")
                     .to_owned();
+                // A callout and a dive are written `open`, and their ends `close` (design 30,
+                // decision 13).
+                let hooked = match (name.as_str(), json["effect"].as_str()) {
+                    ("open-hook", _) | (_, Some("dive")) => written.contains("<open"),
+                    ("close-hook", _) | (_, Some("rise")) => written.contains("<close"),
+                    _ => false,
+                };
                 assert!(
-                    written.contains(&name) || written.contains("transition"),
+                    written.contains(&name) || written.contains("transition") || hooked,
                     "{}: {path} is `{written}`, not a `{name}`",
                     folder.display()
                 );

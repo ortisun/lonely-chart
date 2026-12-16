@@ -11,7 +11,7 @@ The third wave of [the brief of 2026-12-13](../project/briefs/2026-12-13-the-own
 brings the tools of Excalidraw's toolbar that the studio lacked: the lock, the Hand, the
 Diamond, the Ellipse, the Line, Draw and the Eraser, in Excalidraw's order and keys, and the
 two modifiers of a drag, Alt to copy and Shift to keep one axis. The language gains the shape
-`diamond` and the `points` of a line drawn by hand (fixtures 121 and 122). This note records
+`diamond` and the `points` of a line drawn by hand (fixtures 141 and 142). This note records
 the sessions that used them in a browser, and the time a line drawn by hand takes to reach
 the canvas.
 
@@ -52,7 +52,7 @@ Fixture 121 was played in the player of `serve` to make the picture of
     Line was at the left of the canvas while the ellipse just added was selected, so the
     style panel stood there and took the press. The line was drawn in a second run with
     nothing selected. Excalidraw's panel covers the canvas the same way.
-*   **The first picture of fixture 121 put the loop beside the diamond.** The points of the
+*   **The first picture of fixture 141 put the loop beside the diamond.** The points of the
     fixture were wrong, not the player: `at` plus each point was drawn where it should be.
     The fixture now writes a loop whose middle is the middle of the diamond, which
     `packages/visual-runtime/test/runtime.test.ts` checks.

@@ -17,7 +17,7 @@ two defects it found and their corrections, and the time a choice takes to reach
 The studio built from the branch `feature/style-panel`, served by `lonely-chart serve` on the
 same computer, in Chrome without a window at 1440 by 900 pixels and then 1280 by 800, driven
 by real pointer and keyboard events of the Chrome DevTools Protocol, on 2026-12-14. The
-document was a copy of fixture 120, `tests/fixtures/valid/120-style-of-a-box/document.lcl.xml`.
+document was a copy of fixture 120, `tests/fixtures/valid/140-style-of-a-box/document.lcl.xml`.
 
 | Step | What the studio said | What the file then held |
 |---|---|---|

@@ -13,6 +13,7 @@ import { Canvas, type CanvasProps, type ClipboardVerb, type MoveSession, type Re
 import { type Command, findCommands, remembered } from "./commands.ts";
 import { useRegionKeys } from "./regions.ts";
 import { ShortcutsDialog } from "./shortcuts-dialog.tsx";
+import { type Modes, OUTWARD_KEYS, type Outward } from "./modes.ts";
 import { LOCK_KEY, type Tool, TOOLS } from "./tools.ts";
 
 /** What the canvas region shows. */
@@ -139,6 +140,15 @@ export interface ShellProps {
   readonly moment?: ShownMoment | null | undefined;
   /** The command palette and the dialog of the keys, once a document is open. */
   readonly commands?: CommandsRegion | undefined;
+  /** The modes of design 13 and what asks for Export image or changes a mode; absent, the studio only edits. */
+  readonly modes?: ModesRegion | undefined;
+}
+
+/** The modes of the studio (design 13), and what Export image… and the two modes ask. */
+export interface ModesRegion {
+  readonly value: Modes;
+  /** Asked for Export image… of the things `keys`, or to turn a mode on or off. */
+  readonly onOutward: (outward: Outward, keys: readonly string[]) => void;
 }
 
 /** A moment of a scene: the time after an action, and the action in words. */
@@ -325,7 +335,8 @@ function CanvasSurface({
   scene,
   moment,
   tools,
-}: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref" | "selection" | "scene" | "moment" | "tools"> & { readonly hasCode: boolean }) {
+  modes,
+}: Pick<ShellProps, "surface" | "diagnostics" | "tokens" | "listHref" | "selection" | "scene" | "moment" | "tools" | "modes"> & { readonly hasCode: boolean }) {
   const where = hasCode ? "in the code" : "in your editor";
   const back = (
     <a className="studio-link" href={listHref}>
@@ -423,6 +434,7 @@ function CanvasSurface({
           {...(selection?.onDropEntry ? { onDropEntry: selection.onDropEntry } : {})}
           {...(selection?.onKeep ? { onKeep: selection.onKeep } : {})}
           {...(selection?.onReplaceStart ? { onReplaceStart: selection.onReplaceStart } : {})}
+          {...(modes ? { modes: modes.value, onOutward: modes.onOutward } : {})}
         />
       );
     }
@@ -433,7 +445,7 @@ function CanvasSurface({
  * The shell: the top bar with the place, the save state, the problems, Code and Play, then the
  * code and the canvas. F6 and Shift F6 move between them.
  */
-export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, stylePanel, menu, layers, proposals, tools, scene, moment, overlay, commands }: ShellProps) {
+export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, code, save, onShowProblem, selection, inspector, storyboard, drawer, firstSteps, stylePanel, menu, layers, proposals, tools, scene, moment, overlay, commands, modes }: ShellProps) {
   const top = useRef<HTMLElement>(null);
   const codeRegion = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLElement>(null);
@@ -482,9 +494,38 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
   const errors = diagnostics.filter((diagnostic) => diagnostic.severity === "error").length;
   const warnings = diagnostics.filter((diagnostic) => diagnostic.severity === "warning").length;
   const showsDocument = surface.kind === "document";
+  // Design 13: without panels, the top bar and every panel step aside and the tools stay; only
+  // viewing, the panels and the tools step aside, and the canvas gets only what moves the view.
+  const zen = modes?.value.zen ?? false;
+  const viewing = modes?.value.viewing ?? false;
+  const bare = zen || viewing;
+  // A change of mode hides what had the focus, a tool, a field of a panel or the button that
+  // left the mode: the canvas takes it, so the next key still has somewhere to go.
+  const bareBefore = useRef({ zen, viewing });
+  useEffect(() => {
+    const before = bareBefore.current;
+    if (before.zen === zen && before.viewing === viewing) return;
+    bareBefore.current = { zen, viewing };
+    const focused = document.activeElement;
+    if (focused === null || focused === document.body || !focused.isConnected || focused.closest("[hidden]")) canvas.current?.focus();
+  }, [zen, viewing]);
+  const shownSelection: SelectionRegion | undefined =
+    viewing && selection
+      ? {
+          keys: [],
+          spoken: selection.spoken,
+          onPick: () => {},
+          ...(selection.initialView ? { initialView: selection.initialView } : {}),
+          ...(selection.onSay ? { onSay: selection.onSay } : {}),
+          ...(selection.control ? { control: selection.control } : {}),
+          ...(selection.onKeys ? { onKeys: selection.onKeys } : {}),
+          ...(selection.hidden ? { hidden: selection.hidden } : {}),
+        }
+      : selection;
+  const shownTools: ToolsRegion | undefined = viewing && tools ? { tool: "hand", onTool: () => {} } : tools;
   return (
     <div ref={shell} className="studio-shell">
-      <header ref={top} className="studio-top" tabIndex={-1} aria-label="Top bar">
+      <header ref={top} className="studio-top" tabIndex={-1} aria-label="Top bar" hidden={zen}>
         <nav className="studio-place" aria-label="Where you are">
           <a className="studio-link" href={listHref}>
             All documents
@@ -511,10 +552,10 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
             </Button>
           </Tip>
         ) : null}
-        {showsDocument && code ? <ToolButton label="Code" icon={Code} isSelected={code.open} onChange={code.onOpenChange} /> : null}
-        {showsDocument && inspector ? <ToolButton label="Inspector" icon={SlidersHorizontal} isSelected={inspector.open} onChange={inspector.onOpenChange} /> : null}
-        {showsDocument && storyboard ? <ToolButton label="Storyboard" icon={GalleryHorizontal} isSelected={storyboard.open} onChange={storyboard.onOpenChange} /> : null}
-        {showsDocument && layers ? <ToolButton label="Layers" icon={Layers} isSelected={layers.open} onChange={layers.onOpenChange} /> : null}
+        {showsDocument && code && !viewing ? <ToolButton label="Code" icon={Code} isSelected={code.open} onChange={code.onOpenChange} /> : null}
+        {showsDocument && inspector && !viewing ? <ToolButton label="Inspector" icon={SlidersHorizontal} isSelected={inspector.open} onChange={inspector.onOpenChange} /> : null}
+        {showsDocument && storyboard && !viewing ? <ToolButton label="Storyboard" icon={GalleryHorizontal} isSelected={storyboard.open} onChange={storyboard.onOpenChange} /> : null}
+        {showsDocument && layers && !viewing ? <ToolButton label="Layers" icon={Layers} isSelected={layers.open} onChange={layers.onOpenChange} /> : null}
         {/* Play opens the file as serve compiles it, so it is offered only when that compiles. */}
         {showsDocument && playHref && plan && errors === 0 ? (
           <Button variant="primary" onPress={() => window.location.assign(playHref)}>
@@ -540,13 +581,14 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
       {surface.kind === "document" && !surface.parses && surface.plan ? (
         <Banner tone="warning">The text does not parse at {firstError(diagnostics) ?? "a line."} The canvas shows the last plan that compiled.</Banner>
       ) : null}
-      {showsDocument ? proposals : null}
+      {showsDocument && !viewing ? proposals : null}
       <div ref={body} className="studio-body">
         {showsDocument && code ? (
           <>
-            <section ref={codeRegion} id="studio-code" className="studio-code" tabIndex={-1} aria-label="Code" hidden={!code.open}>
+            <section ref={codeRegion} id="studio-code" className="studio-code" tabIndex={-1} aria-label="Code" hidden={!code.open || bare}>
               {code.panel}
             </section>
+            {bare ? null : (
             <Splitter
               label="Resize the code"
               orientation="vertical"
@@ -559,15 +601,16 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
               onChange={code.onWidthChange}
               onFoldChange={(folded) => code.onOpenChange(!folded)}
             />
+            )}
           </>
         ) : null}
         <main ref={canvas} className="studio-canvas" tabIndex={-1} aria-label="Canvas">
-          <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={selection} scene={scene} moment={moment} tools={tools} />
+          <CanvasSurface surface={surface} diagnostics={diagnostics} tokens={tokens} listHref={listHref} hasCode={Boolean(code)} selection={shownSelection} scene={scene} moment={moment} tools={shownTools} modes={modes} />
           {overlay}
           {/* The tools float over the top of the canvas, as in Excalidraw, once a scene is on
               screen: a tool needs a canvas to work on. Choosing one gives the canvas the focus,
               so its keys, Enter and Escape, answer at once. */}
-          {showsDocument && place && (tools || drawer) ? (
+          {showsDocument && place && !viewing && (tools || drawer) ? (
             <ToolGroup className="studio-tools" label="Tools">
               {tools?.onLock ? (
                 <>
@@ -607,12 +650,29 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
               ) : null}
             </ToolGroup>
           ) : null}
-          {showsDocument && drawer?.open ? drawer.panel : null}
+          {showsDocument && !viewing && drawer?.open ? drawer.panel : null}
           {showsDocument && menu ? <div className="studio-menu-place">{menu}</div> : null}
-          {showsDocument && !drawer?.open ? stylePanel : null}
-          {showsDocument && layers?.open ? layers.panel : null}
+          {showsDocument && !bare && !drawer?.open ? stylePanel : null}
+          {showsDocument && !bare && layers?.open ? layers.panel : null}
           {/* The steps say what to do next, which an error must be corrected before. */}
-          {showsDocument && place && errors === 0 ? firstSteps : null}
+          {showsDocument && !bare && place && errors === 0 ? firstSteps : null}
+          {/* The way back, at the foot of the canvas, as Excalidraw's way out of its modes. */}
+          {showsDocument && modes && bare ? (
+            <div className="studio-mode-exit">
+              {viewing ? (
+                <Button variant="secondary" onPress={() => modes.onOutward("view", [])}>
+                  Edit again
+                  <Keys keys={OUTWARD_KEYS.view} />
+                </Button>
+              ) : null}
+              {zen ? (
+                <Button variant="secondary" onPress={() => modes.onOutward("zen", [])}>
+                  Show the panels
+                  <Keys keys={OUTWARD_KEYS.zen} />
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           {selection ? (
             <p className="studio-announce" aria-live="polite">
               {selection.spoken}
@@ -621,6 +681,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
         </main>
         {showsDocument && inspector ? (
           <>
+            {bare ? null : (
             <Splitter
               label="Resize the inspector"
               orientation="vertical"
@@ -633,7 +694,8 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
               onChange={inspector.onWidthChange}
               onFoldChange={(folded) => inspector.onOpenChange(!folded)}
             />
-            <aside ref={inspectorRegion} id="studio-inspector" className="studio-inspector" tabIndex={-1} aria-label="Inspector" hidden={!inspector.open}>
+            )}
+            <aside ref={inspectorRegion} id="studio-inspector" className="studio-inspector" tabIndex={-1} aria-label="Inspector" hidden={!inspector.open || bare}>
               {inspector.panel}
             </aside>
           </>
@@ -641,6 +703,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
       </div>
       {showsDocument && storyboard ? (
         <>
+          {bare ? null : (
           <Splitter
             label="Resize the storyboard"
             orientation="horizontal"
@@ -653,7 +716,8 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
             onChange={storyboard.onHeightChange}
             onFoldChange={(folded) => storyboard.onOpenChange(!folded)}
           />
-          <section ref={storyboardRegion} id="studio-storyboard" className="studio-storyboard" tabIndex={-1} aria-label="Storyboard" hidden={!storyboard.open}>
+          )}
+          <section ref={storyboardRegion} id="studio-storyboard" className="studio-storyboard" tabIndex={-1} aria-label="Storyboard" hidden={!storyboard.open || bare}>
             {storyboard.panel}
           </section>
         </>
@@ -698,7 +762,7 @@ export function Shell({ path, diagnostics, surface, tokens, listHref, playHref, 
                   {diagnostic.severity} {diagnostic.code}, line {diagnostic.start.line}, column {diagnostic.start.column}
                 </span>
                 <span>{diagnostic.message}</span>
-                {onShowProblem ? (
+                {onShowProblem && !viewing ? (
                   <Button
                     variant="quiet"
                     onPress={() => {

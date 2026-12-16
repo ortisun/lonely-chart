@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="bpmn-reference" title="An order, from payment to delivery, in BPMN" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="order" title="Order"/>
+      <entity id="check" title="The check of the order"/>
+      <entity id="stock" title="The stock decision"/>
+      <entity id="payment" title="Payment"/>
+      <entity id="packing" title="Packing"/>
+      <entity id="billing" title="Billing"/>
+      <entity id="shipping" title="Shipping"/>
+      <entity id="delivery" title="Delivery"/>
+    </entities>
+    <relations>
+      <relation id="starts" from="order" to="check"/>
+      <relation id="decides" from="check" to="stock"/>
+      <relation id="bills" from="billing" to="shipping"/>
+      <relation id="ends" from="shipping" to="delivery"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- Every part a scene tells is tagged in its documentation, #payment, in the modeler,
+         and every flow is bound by its id. The pools, the lanes, the gateways of the
+         parallel work, the timer, the data, the annotation, the message flows and the flows
+         no appearance names are the backdrop. -->
+    <bpmn id="process" source="diagrams/order.bpmn">
+      <appearances>
+        <appearance entity="order" tag="order"/>
+        <appearance entity="check" tag="check"/>
+        <appearance entity="stock" tag="stock"/>
+        <appearance entity="payment" tag="payment"/>
+        <appearance entity="packing" tag="packing"/>
+        <appearance entity="billing" tag="billing"/>
+        <appearance entity="shipping" tag="shipping"/>
+        <appearance entity="delivery" tag="delivered"/>
+        <appearance relation="starts" part="Flow_start"/>
+        <appearance relation="decides" part="Flow_checked"/>
+        <appearance relation="bills" part="Flow_ship"/>
+        <appearance relation="ends" part="Flow_done"/>
+      </appearances>
+    </bpmn>
+  </views>
+
+  <stories>
+    <story id="main" audience="new warehouse lead">
+      <objectives>
+        <objective id="follow-an-order">
+          <statement>Say how an order becomes a parcel at the customer's door.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-order" view="process" covers="follow-an-order">
+          <actions>
+            <reveal target="order starts check"/>
+            <reveal target="decides stock"/>
+          </actions>
+        </scene>
+        <scene id="at-once" covers="follow-an-order">
+          <actions>
+            <reveal target="payment packing"/>
+            <spotlight target="packing"/>
+          </actions>
+        </scene>
+        <scene id="on-its-way" covers="follow-an-order">
+          <actions>
+            <reveal target="billing bills shipping"/>
+            <reveal target="ends delivery"/>
+            <spotlight target="shipping"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

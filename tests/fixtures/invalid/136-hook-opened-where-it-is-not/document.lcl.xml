@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="hooks-opened-wrongly" title="Hooks opened where they are not, and dives too deep" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="system" title="The system"/>
+      <entity id="service" title="A service"/>
+      <entity id="module" title="A module"/>
+      <entity id="class" title="A class"/>
+      <entity id="method" title="A method"/>
+    </entities>
+  </model>
+
+  <views>
+    <canvas id="system-view">
+      <appearances>
+        <appearance entity="system" at="760, 440" size="400, 200"/>
+      </appearances>
+      <hooks>
+        <hook on="system" dive="service-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="service-view">
+      <appearances>
+        <appearance entity="service" at="760, 440" size="400, 200"/>
+      </appearances>
+      <hooks>
+        <hook on="service" dive="module-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="module-view">
+      <appearances>
+        <appearance entity="module" at="760, 440" size="400, 200"/>
+      </appearances>
+      <hooks>
+        <!-- LCL-V026: from the system down to a method is four dives. -->
+        <hook on="module" dive="class-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="class-view">
+      <appearances>
+        <appearance entity="class" at="760, 440" size="400, 200"/>
+      </appearances>
+      <hooks>
+        <hook on="class" dive="method-view"/>
+        <!-- LCL-V025: a dive back into a view the chain is already inside. -->
+        <hook id="up" on="class" dive="service-view"/>
+      </hooks>
+    </canvas>
+    <canvas id="method-view">
+      <appearances>
+        <appearance entity="method" at="760, 440" size="400, 200"/>
+      </appearances>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="new engineer">
+      <objectives>
+        <objective id="zoom-in"><statement>Go from the system down to one service.</statement></objective>
+      </objectives>
+      <scenes>
+        <scene id="the-whole" view="system-view" covers="zoom-in">
+          <actions>
+            <reveal target="system"/>
+            <!-- LCL-V024: nothing is open yet. -->
+            <close/>
+            <!-- LCL-V023: `service` is a hook of the view `service-view`, not of `system-view`. -->
+            <open hook="service"/>
+            <open hook="system"/>
+            <reveal target="service"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

@@ -1,0 +1,102 @@
+{
+  "summary": "Excalidraw files that cannot be read: broken JSON, a key written twice, a library, version 1 of the format, an element of an unknown type, and a shape past the limit of a coordinate",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-R082",
+      "severity": "error",
+      "message": "Line 5 of `drawings/broken.excalidraw` cannot be read: its JSON is broken: expected `,` or `}`.",
+      "span": {
+        "start": {
+          "line": 17,
+          "column": 37
+        },
+        "end": {
+          "line": 17,
+          "column": 63
+        },
+        "text": "drawings/broken.excalidraw"
+      }
+    },
+    {
+      "code": "LCL-R082",
+      "severity": "error",
+      "message": "Line 6 of `drawings/twice.excalidraw` cannot be read: it writes the key `x` twice in one object.",
+      "span": {
+        "start": {
+          "line": 18,
+          "column": 36
+        },
+        "end": {
+          "line": 18,
+          "column": 61
+        },
+        "text": "drawings/twice.excalidraw"
+      }
+    },
+    {
+      "code": "LCL-R081",
+      "severity": "error",
+      "message": "`drawings/library.excalidraw` holds a library of Excalidraw, the shapes an author draws with, and not a drawing: draw with it in Excalidraw, then save the drawing.",
+      "span": {
+        "start": {
+          "line": 19,
+          "column": 38
+        },
+        "end": {
+          "line": 19,
+          "column": 65
+        },
+        "text": "drawings/library.excalidraw"
+      }
+    },
+    {
+      "code": "LCL-R081",
+      "severity": "error",
+      "message": "`drawings/old.excalidraw` holds version 1 of Excalidraw's format, and this reader reads version 2, which Excalidraw writes.",
+      "span": {
+        "start": {
+          "line": 20,
+          "column": 34
+        },
+        "end": {
+          "line": 20,
+          "column": 57
+        },
+        "text": "drawings/old.excalidraw"
+      }
+    },
+    {
+      "code": "LCL-R081",
+      "severity": "error",
+      "message": "Line 76 of `drawings/selection.excalidraw` holds an element of type `selection`, which this reader does not draw.",
+      "span": {
+        "start": {
+          "line": 21,
+          "column": 40
+        },
+        "end": {
+          "line": 21,
+          "column": 69
+        },
+        "text": "drawings/selection.excalidraw"
+      }
+    },
+    {
+      "code": "LCL-R084",
+      "severity": "error",
+      "message": "Line 6 of `drawings/far.excalidraw`: the element `there` stands farther than 1000000 from the origin.",
+      "span": {
+        "start": {
+          "line": 22,
+          "column": 34
+        },
+        "end": {
+          "line": 22,
+          "column": 57
+        },
+        "text": "drawings/far.excalidraw"
+      }
+    }
+  ]
+}
