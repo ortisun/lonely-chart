@@ -693,6 +693,43 @@ address loads, on the empty state, on a message, or over a story that plays. A n
 disposes the player before it builds the next one, and so does a message, so no clock or key
 of an old story outlives it. Every source reads the plan in the browser; none sends it.
 
+## Inside another page
+
+With `?embed` in its address the page is a frame of another page
+([Put a story in a page](../guide/player/put-a-story-in-a-page.md)). It is the same class
+`Player` with the same parts: `build` makes them all, and puts fewer of them on the page. So
+every function works the same, and nothing is drawn that has no room.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Waiting
+    Waiting: Waiting (first scene at its end, the story at 0)
+    Playing: The story
+    Side: The side open (outline, or what is explored)
+    Waiting --> Playing: Play, a scene, the slider
+    Waiting --> Side: Outline, a click on a box
+    Playing --> Side: Outline, a click on a box
+    Side --> Waiting: Close, when the story never moved
+    Side --> Playing: Close
+```
+
+The diagram shows the one state the whole player does not have. Four rules make it:
+
+*   **A frame that waits shows a picture.** Most scenes start empty, and an empty box in a page
+    of text reads as a picture that failed. The position is at the end of the first scene and
+    `waiting` is true; the controls and the words say 0, and any change of the scene or the
+    time ends the wait.
+*   **The sizes are asked of the player's own box**, with container queries, so a frame, a
+    column and a tile of the showroom follow the same rules.
+*   **The side covers nothing it can stand beside.** From 640 pixels the stage shrinks and
+    stays whole, so the box explored is in view; under that there is no room for both.
+*   **The keys of the page around are its own.** The player listens on its root, not on the
+    window, so two of them in one document do not both answer Space.
+
+The page of `serve` sends `frame-ancestors 'none'` and cannot be framed: a page that could
+frame it could trick a person into a click that saves a document. The offline file holds one
+plan and reaches nothing, so any page may frame it.
+
 ## Playing a folder
 
 `lonely-chart serve` puts the same player in front of a folder while its documents are
@@ -899,6 +936,7 @@ style attributes and data pictures. The cost is its size, about 11 MiB, nearly a
 
 | Date | What changed |
 |---|---|
+| 2026-12-16 | "Inside another page": the state that waits, the side, and why the keys and the sizes are those of the player's box ([the note](../verification/2026-12-16-the-player-inside-a-page.md)). |
 | 2026-12-15 | "The line between two boxes": how a line and a box are drawn by hand ([design 14](designs/14-the-drawn-look.md)). |
 | 2026-12-14 | Hooks opened by hand: the exploration's callout and dives, the motion on the player's own clock, the marks and the breadcrumb as a layer of the player, and the sheet of a small stage (design 30, build step 5). |
 | 2026-12-13 | "The line between two boxes": the outline of each shape, the elbow from the facing sides, the gap before the end, `line`, `head` and `tail` of a canvas, and the ghosts of a frame for the editor ([the note](../verification/2026-12-13-usability-of-the-canvas.md)). |

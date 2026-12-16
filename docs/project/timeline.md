@@ -248,3 +248,7 @@ enters it when the tool is run.
 *   **Measured.** [The color picker, the edges and the opacity of the style panel](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)
 *   **Measured.** [The drawn look: hatching, lines by hand and the family of the font](../verification/2026-12-15-the-drawn-look.md)
 *   **Measured.** [The magnet of a connector](../verification/2026-12-15-the-magnet-of-a-connector.md)
+
+## 2026-12-16
+
+*   **Measured.** [The player inside a page](../verification/2026-12-16-the-player-inside-a-page.md)

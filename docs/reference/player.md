@@ -13,7 +13,7 @@ it reads, its controls, its keys and its messages, then the public functions of 
 packages that make it, `@lonely-chart/visual-runtime`, `@lonely-chart/renderer-svg` and
 `@lonely-chart/player`, and the page of timelines that plays the animation engine. The
 objects and animations of the engine have their own reference,
-[the animation engine](engine.md). The list is complete for the player of 2026-12-12. How to use the
+[the animation engine](engine.md). The list is complete for the player of 2026-12-16. How to use the
 player is in [Play a story](../guide/player/play-a-story.md), and why it is built this way
 is in [the runtime and the player](../architecture/runtime-and-player.md).
 
@@ -42,6 +42,23 @@ repository. Any other path answers 404. The server listens on this machine only 
 what it serves. The three pages, `index.html`, `play.html` and `timelines.html`, set a policy
 with `default-src 'self'`, `base-uri 'none'` and `form-action 'none'`: a plan's text cannot
 change where the page's relative addresses lead or send a form.
+
+### Inside another page
+
+| | |
+|---|---|
+| **Syntax** | `?embed` in the address of the offline file or of `play.html`, such as `osi-model.html?embed&theme=dark`. Its value is not read: `?embed=1` says the same |
+| **What it is** | The player for a frame of another page: `new Player(root, plan, theme, { reducedMotion, embedded: true })`. `root` has the class `lc-embedded` |
+| **Controls** | **Play**, **Previous**, **Next**, the time slider, the number of the scene, **Outline** (`aria-expanded`, O) and **Present**, on one line. No header, **Export frame**, **Edit**, **From this scene**, **Restart**, **Reverse**, speed menu, clock or **Reduce motion**; the keys of the controls still work |
+| **Before the first Play** | The canvas shows the first scene at its end, the slider and the words say 0, and no choice is offered. **Play** starts the scene from 0, also after exploring. Going to any scene or moment ends the wait |
+| **The side** | The panel of exploring, the outline and the list of scenes, hidden until **Outline**, O or exploring an entity opens it. In a frame of 640 pixels or wider, 300 pixels beside the stage; in a narrower one, over the stage. **Close** (Escape) hides it, returns to the story when the viewer explored, and gives the focus to **Outline** when it was in the side |
+| **Narrow frames** | Under 640 pixels without the number of the scene, under 480 with smaller buttons, under 400 without **Previous**. The sizes are those of `root`, not of the window |
+| **Keys** | Those typed inside `root` only. In the whole player they are those of the window |
+| **Default** | No `embed`: the whole player |
+| **Limits** | The page around chooses the size. A page of `lonely-chart serve` refuses to be framed (`frame-ancestors 'none'`). Tried in Google Chrome only |
+| **Since** | 2026-12-16 ([the note](../verification/2026-12-16-the-player-inside-a-page.md)) |
+
+How to write the frame is in [Put a story in a page](../guide/player/put-a-story-in-a-page.md).
 
 ### A plan dropped on the page
 
@@ -684,7 +701,8 @@ centered by those widths, that a faded node is one transparency group, and the r
 
 | Item | Signature | What it does |
 |---|---|---|
-| `Player` | `new Player(root, plan, theme, { reducedMotion, images? })` | Builds the page in `root` and draws the start of the first story; `images` are the pictures of the hooks by path, as `pageImages` gives them |
+| `Player` | `new Player(root, plan, theme, { reducedMotion, images?, embedded? })` | Builds the page in `root` and draws the start of the first story; `images` are the pictures of the hooks by path, as `pageImages` gives them; `embedded` builds the player [inside another page](#inside-another-page) |
+| `embeddedOfAddress` | `(search: string) => boolean` | Whether an address asks for the player inside another page: `embeddedOfAddress("?embed&theme=dark")` is true |
 | `pageImages` | `(document) => Map<string, string>` | The pictures a page carries, from `lc-images` and the `texts` of `lc-edit`, each kept only when `imageAddressOf` takes it |
 | `imageAddressOf` | `(address: string) => string \| undefined` | The `data:` address of a PNG, a JPEG or a WebP picture in base 64, with the type its first bytes say, whatever type the address named; undefined for anything else |
 | `play`, `pause`, `toggle` | `() => void` | Start and stop the one clock, driven by `requestAnimationFrame` |
@@ -701,7 +719,7 @@ centered by those widths, that a faded node is one transparency group, and the r
 | `current` | `PlayerState` | `{ story, path, timeMs, playing, reducedMotion, speed, reverse, exploring }`, `exploring` being the selected entity or null, also while a hook opened by hand is explored with no selection |
 | `cursor` | `CanvasObject \| null` | The object the keyboard is on, or null before an arrow reached one or when its object is gone |
 | `moveCursor` | `(direction) => CanvasObject \| null` | Moves the cursor as an arrow key on the canvas does and says where it is; from no object, to the first |
-| `openOutline` | `() => void` | Moves the focus to the outline, as O does |
+| `openOutline` | `() => void` | Moves the focus to the outline, as O does, opening the side of an embedded player |
 | `explore` | `(entity: string) => boolean` | Leaves the story to explore an entity, or selects another one while exploring; false for a key that names no entity |
 | `showIn` | `(view: string) => void` | While exploring, shows the selection in another view |
 | `back` | `() => void` | While exploring, returns to the step before; at the first one, nothing |
@@ -878,6 +896,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-16 | "Inside another page": `?embed`, the option `embedded` of `Player` and `embeddedOfAddress`. Corrected: the time slider was 16 pixels high and is 24, and the line of the choices kept 12 pixels of room while it offered none ([the note](../verification/2026-12-16-the-player-inside-a-page.md)). |
 | 2026-12-15 | `outlineOf`, `roughPath`, `hatchPath`, `hatchOf`, `letterWidth`, `Theme.handFamily`, and `hatch`, `hand` and `font` of a `NodeFrame` ([design 14](../architecture/designs/14-the-drawn-look.md)). |
 | 2026-12-15 | `labelRegion`, where the words of a node stand, for the picture the studio exports ([the note](../verification/2026-12-15-out-of-the-studio.md)). |
 | 2026-12-14 | `connect` takes `ConnectOptions`: bends, fixed sides, and the boxes an elbow goes around; `throughBends`, `routeAround`, `crosses`, the sides and `NodeFrame.bends`; `HandleKinds.route` and `routeHandles` ([the note](../verification/2026-12-14-the-route-of-a-connector.md)). |

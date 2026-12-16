@@ -84,6 +84,14 @@ still of "Down the sender", and does not answer the pointer. Go to it with
 `#story-slide-show`; to present a story for real, open it and press **Present**
 ([Present a story](present-a-story.md)).
 
+## See a story inside another page
+
+The next tile, A story inside another page, shows the player as a page of text frames it: waiting
+and exploring in a column of 720 pixels, and waiting and with its outline open on a phone of
+390, each in both themes. Each frame is the player itself, drawn at two thirds of its size, and
+does not answer the pointer. Go to it with `#story-embedded`; to do it in a page of your own,
+read [Put a story in a page](put-a-story-in-a-page.md).
+
 ## Start from a reference of the gallery
 
 The section Diagram gallery shows each reference of `libraries/diagrams/` at the end of its
@@ -317,6 +325,7 @@ a visible scope leave the showroom as it was.
 
 | Date | What changed |
 |---|---|
+| 2026-12-16 | The tile A story inside another page, in four states and both themes ([the note](../../verification/2026-12-16-the-player-inside-a-page.md)). |
 | 2026-12-14 | "See the hooks of a drawing": the section Hooks, its tile of hooks opened by hand with what the outline says, and a third golden presentation, the refund journey; the page has thirteen sections. |
 | 2026-12-13 | The states show the tools over the canvas; "Words aligned, Text chosen". |
 | 2026-12-13 | The section Repositories shows a third story, fixture 118, whose captures show their picture in the panel. |

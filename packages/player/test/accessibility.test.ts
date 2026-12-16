@@ -194,6 +194,15 @@ describe("the accessibility checks", () => {
     expect(audit(document), "offering choices").toEqual([]);
   });
 
+  test("pass on the player inside another page in each of its states", () => {
+    player = new Player(root(), plan("osi-model"), theme, { reducedMotion: false, embedded: true });
+    expect(audit(document), "waiting").toEqual([]);
+    player.openOutline();
+    expect(audit(document), "with the outline open").toEqual([]);
+    player.explore("transport");
+    expect(audit(document), "exploring").toEqual([]);
+  });
+
   test("pass on the slide show in each of its states", () => {
     player = new Player(root(), plan("osi-model"), theme, { reducedMotion: false });
     const key = (name: string) => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));

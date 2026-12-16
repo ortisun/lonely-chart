@@ -4,7 +4,8 @@
 // says how to make one. It draws with the light theme, or the dark one when the system asks
 // for it, and follows a change at once, unless the address names a theme with `?theme=`. A page
 // that says what its editor edits offers Edit, which opens the source of the story beside it
-// (design 28).
+// (design 28). With `?embed` in its address it is the player that goes inside another page: the
+// stage over one line of controls, with no header and no editor.
 import { createCompiler } from "@lonely-chart/compiler";
 import type { Plan } from "@lonely-chart/contracts";
 
@@ -15,13 +16,15 @@ import { saveFile } from "./export-menu.ts";
 import { pageImages } from "./images.ts";
 import { EMBEDDED_EDIT, EMBEDDED_PICTURES, EMBEDDED_PLAN, type EditSource } from "./offline.ts";
 import { Player } from "./player.ts";
-import { DARK_QUERY, type ThemeName, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
+import { DARK_QUERY, type ThemeName, embeddedOfAddress, pageStyle, preferredTheme, rendererTheme, themeOfAddress } from "./theme.ts";
 import "./styles.css";
 
 const root = document.getElementById("app") as HTMLElement;
 // A theme named in the address, `?theme=light` or `?theme=dark`, wins over the system's.
 const named = themeOfAddress(location.search);
 let themeName: ThemeName = named ?? preferredTheme(matchMedia);
+/** Whether the page is a frame of another page, which asks for it with `?embed`. */
+const inAnotherPage = embeddedOfAddress(location.search);
 let player: Player | null = null;
 // Each request for a plan takes the next number; a slower one that finds a later number gives
 // way, so a plan dropped while the address loads is not replaced when the load ends.
@@ -38,7 +41,7 @@ const embedded = document.getElementById(EMBEDDED_PLAN);
 // The pictures of the hooks that the page carries, checked once (design 30, decision 18).
 const images = pageImages(document);
 const address = new URLSearchParams(location.search).get("plan");
-const storage = editStorage();
+const storage = inAnotherPage ? null : editStorage();
 let editor: EditPanel | null = null;
 if (embedded) {
   try {
@@ -85,7 +88,7 @@ async function load(url: string): Promise<void> {
 function start(plan: Plan): void {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // The new player is made before the old one goes, so a plan it refuses leaves the story on screen.
-  const next = new Player(root, plan, rendererTheme(themeName), { reducedMotion, pictures: embeddedPictures(), images });
+  const next = new Player(root, plan, rendererTheme(themeName), { reducedMotion, pictures: embeddedPictures(), images, embedded: inAnotherPage });
   player?.dispose();
   player = next;
   document.title = `${plan.document.title} · lonely-chart`;

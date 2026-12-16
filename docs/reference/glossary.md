@@ -68,6 +68,7 @@ synonyms for them. The entries are in alphabetical order.
 | Drill-down | A change of view that comes closer to one thing: in a story, a morph into a view that shows it larger with its parts, as Kubernetes Internals goes from the cluster to a node and to a Pod, or a [dive](#dive) through a hook; in the player, exploring an entity across the views that show it. In a BPMN view, a collapsed subprocess whose file has a diagram of its own, as a modeler writes when you drill into it: a hook that no line writes, named by the subprocess's `id`, which dives into a view of that diagram named `<view>.<subprocess id>` ([Draw a view from a BPMN file](../guide/language/draw-a-view-from-a-bpmn-file.md#dive-into-a-subprocess)). |
 | Drag threshold | How far, 3 pixels on screen, a press on the studio's canvas travels before it is a drag that moves and not a click that selects (`DRAG_THRESHOLD_PIXELS`, [the studio](studio.md#the-move)). |
 | Elbow | The route of a connector that leaves and reaches the sides of its two boxes that face each other, turning halfway between them, also when its ends are fixed to those sides, or straight when the boxes overlap across, and that goes around another box in its way; `connector: elbow`, what the studio writes when it connects two boxes ([the studio](studio.md#the-connection)). |
+| Embedded player | The player inside another page, with `?embed` in its address: the stage over one line of controls, the outline behind a button, and the first scene drawn until the story plays ([Put a story in a page](../guide/player/put-a-story-in-a-page.md)). |
 | Entity | A thing the model describes: a service, a step, a packet, a variable. It has one identifier. |
 | Entry point | A place where something enters a system that the code declares: a route, a branch of a dispatch, a command, a consumer of a topic, a scheduled job. A flow starts at one. Discovery finds the routes a framework registers, the servers, and the operations of an interface description, which the tracer matches to the code by method and path ([the flows](flows.md#matches)). |
 | Eraser | The tool of the studio, E or 0, that deletes the node under a click and every node a drag passes over, drawn faint until the release ([the studio](studio.md#the-tools)). |
@@ -252,6 +253,7 @@ synonyms for them. The entries are in alphabetical order.
 
 | Date | What changed |
 |---|---|
+| 2026-12-16 | Embedded player. |
 | 2026-12-15 | Fill style, Sloppiness and Font family. |
 | 2026-12-15 | Magnet of a connector; a connected copy by a drop or by Ctrl with an arrow. |
 | 2026-12-15 | Export image, View only and Without panels. |
