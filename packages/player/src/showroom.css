@@ -528,6 +528,20 @@ button:focus-visible {
   min-width: 0;
 }
 
+/* A frame of a page of text with the player in it, at two thirds of its size. */
+.sr-embedded-frame {
+  overflow: hidden;
+  border: 1px solid var(--lc-border);
+  background: var(--lc-panel);
+  color: var(--lc-text);
+  zoom: 0.66;
+}
+
+.sr-embedded-frame h2 {
+  padding-top: 0;
+  border-top: 0;
+}
+
 /* The page's own headings and tables keep out of the overlay. */
 .sr-show-frame .lc-show-help h2 {
   padding-top: 0;

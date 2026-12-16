@@ -17,6 +17,7 @@ and the usability sessions.
 
 | Day | Note | Result |
 |---|---|---|
+| 2026-12-16 | [The player inside a page](2026-12-16-the-player-inside-a-page.md) | In a frame of 720 by 480 the whole player gave the stage 298 pixels of height and cut its controls; with `?embed` the stage has 421, every control fits at four sizes down to 320 by 260, and the first scene is drawn before Play |
 | 2026-12-15 | [The drawn look](2026-12-15-the-drawn-look.md) | A session in Chrome hatched two boxes, drew their lines by hand and wrote their words in handwriting, each checked in the file and undone to its first bytes; a choice reaches the canvas in 18.7 ms (median of 10); two defects of the corners corrected |
 | 2026-12-15 | [The magnet of a connector](2026-12-15-the-magnet-of-a-connector.md) | The same drags in Excalidraw, draw.io and the studio; a box now pulls a connector from 24 pixels, the line drawn is its route, a drop on no box adds a connected box, and Cmd with an arrow the next one, each checked in the file |
 | 2026-12-15 | [Out of the studio](2026-12-15-out-of-the-studio.md) | Sessions in Chrome saved two layers, a container and a drawing as PNG and SVG, edited with the panels hidden, and changed nothing while only viewing; the dialog Export image is drawn 8.2 ms after its key (median of 5); seven defects it found were corrected |

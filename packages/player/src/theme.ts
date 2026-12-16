@@ -80,6 +80,18 @@ export function themeOfAddress(search: string): ThemeName | null {
   return named === "light" || named === "dark" ? named : null;
 }
 
+/**
+ * Whether an address asks for the player that goes inside another page, with `?embed`. The
+ * value is not read, so `?embed` and `?embed=1` say the same.
+ *
+ * @example
+ * embeddedOfAddress("?embed&theme=dark"); // true
+ * embeddedOfAddress("?theme=dark"); // false
+ */
+export function embeddedOfAddress(search: string): boolean {
+  return new URLSearchParams(search).has("embed");
+}
+
 /** The theme the renderer draws the canvas with. */
 export function rendererTheme(name: ThemeName): Theme {
   return themeFromTokens(TOKENS[name]);

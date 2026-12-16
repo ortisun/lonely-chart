@@ -131,6 +131,17 @@ export class Player {
   private crumbsKey = "";
   /** True while the player itself moves the focus to the canvas, which keeps its cursor. */
   private focusing = false;
+  /** Whether the player is inside another page, with the stage over one line of controls. */
+  private readonly embedded: boolean;
+  /** The element the player fills. */
+  private readonly root: HTMLElement;
+  /**
+   * Whether an embedded player still waits: it shows its first scene done, since an empty
+   * stage in a page of text reads as a picture that failed, and the story is at its start.
+   */
+  private waiting = false;
+  /** Whether the viewer opened the side of an embedded player, which exploring opens by itself. */
+  private sideOpen = false;
 
   /** The pictures of the plan's captures the page carries, by their path from the story's folder. */
   private readonly pictures: Readonly<Record<string, string>>;
@@ -140,31 +151,39 @@ export class Player {
    * @param options.images The pictures the page carries for the plan's hooks, by path, each a
    *   `data:` address the page checked ({@link pageImages}); none by default, and a callout
    *   then says its image is not with the plan.
+   * @param options.embedded Build the player that goes inside another page: no header, the
+   *   controls that follow a story, the outline behind a button, and the first scene drawn
+   *   until the story plays. It takes the keys typed in `root` only, and it fills `root`.
    */
   constructor(
     root: HTMLElement,
     plan: Plan,
     theme: Theme,
-    options: { reducedMotion: boolean; pictures?: Readonly<Record<string, string>>; images?: ReadonlyMap<string, string> },
+    options: { reducedMotion: boolean; pictures?: Readonly<Record<string, string>>; images?: ReadonlyMap<string, string>; embedded?: boolean },
   ) {
     const player = this;
+    this.root = root;
     this.pictures = options.pictures ?? {};
     this.index = new PlanIndex(plan, options.images ? { images: options.images } : {});
     const story = plan.stories[0];
     if (!story || story.scenes.length === 0) {
       throw new Error("This plan has no story to play. Add a story with a scene to the document.");
     }
+    const first = story.scenes[0] as Scene;
+    this.embedded = options.embedded ?? false;
+    this.waiting = this.embedded;
     this.state = {
       story: story.id,
-      path: [(story.scenes[0] as Scene).id],
-      timeMs: 0,
+      path: [first.id],
+      timeMs: this.waiting ? first.durationMs : 0,
       playing: false,
       reducedMotion: options.reducedMotion,
       speed: 1,
       reverse: false,
       exploring: null,
     };
-    this.elements = build(root, plan, story);
+    root.classList.toggle("lc-embedded", this.embedded);
+    this.elements = build(root, plan, story, this.embedded);
     this.theme = theme;
     this.renderer = createRenderer(this.elements.canvas, theme);
     // Opening the menu pauses the story, so the frame chosen is the frame the viewer sees.
@@ -229,7 +248,22 @@ export class Player {
 
   /** Move the focus to the outline, which describes the whole scene in words. */
   openOutline(): void {
+    if (this.embedded) this.showSide(true);
     this.elements.outline.focus();
+  }
+
+  /** Open or close the side of an embedded player, where the outline and the scenes are. */
+  private showSide(open: boolean): void {
+    this.sideOpen = open;
+    this.draw();
+  }
+
+  /** Close the side of an embedded player: return to the story when it explores, and keep the keyboard. */
+  private closeSide(): void {
+    const inside = this.elements.side.contains(document.activeElement);
+    this.returnToStory();
+    this.showSide(false);
+    if (inside) this.elements.outlineToggle.focus();
   }
 
   /** Where the viewer explores, or null while they follow the story. */
@@ -432,7 +466,7 @@ export class Player {
     this.set({ exploring: null });
     // The panel hides: the keyboard goes on from the canvas, and what is said is the return.
     if (inPanel) this.elements.canvas.focus();
-    this.announce(`Back in the story: ${sceneTitle(this.scene)}, at ${(this.state.timeMs / 1000).toFixed(1)} seconds.`);
+    this.announce(`Back in the story: ${sceneTitle(this.scene)}, at ${(this.storyMs / 1000).toFixed(1)} seconds.`);
   }
 
   private afterExploring(): void {
@@ -504,6 +538,11 @@ export class Player {
     return this.index.story(this.state.story);
   }
 
+  /** The time of the story as the viewer is told it: 0 while an embedded player waits. */
+  private get storyMs(): number {
+    return this.waiting ? 0 : this.state.timeMs;
+  }
+
   private get scene(): Scene {
     return this.index.scene(this.story, this.state.path.at(-1) as string);
   }
@@ -515,6 +554,7 @@ export class Player {
   play(): void {
     this.returnToStory();
     if (this.state.playing) return;
+    if (this.waiting) this.set({ timeMs: 0 });
     if (this.state.reverse ? this.atStart() : this.atEnd() && !onlyNext(this.scene)) return;
     this.set({ playing: true });
     this.lastTick = null;
@@ -573,6 +613,7 @@ export class Player {
     this.returnToStory();
     this.pause();
     this.reverseBeforeShow = this.state.reverse;
+    this.waiting = false;
     // A show plays forward, and each scene waits at its end for the next press.
     this.state = { ...this.state, reverse: false, path: from === "start" ? [(this.story.scenes[0] as Scene).id] : this.state.path, timeMs: 0 };
     this.elements.canvas.setAttribute("aria-label", `The canvas of ${this.index.plan.document.title}, presented as a slide show.`);
@@ -624,7 +665,7 @@ export class Player {
       this.set({ timeMs: this.scene.durationMs });
       return "completed";
     }
-    if (!this.atEnd()) {
+    if (!this.atEnd() || this.waiting) {
       this.play();
       return "played";
     }
@@ -839,6 +880,8 @@ export class Player {
   }
 
   private set(change: Partial<PlayerState>): void {
+    // The story moved: what is on screen is where it is.
+    if (change.path !== undefined || change.timeMs !== undefined) this.waiting = false;
     this.state = { ...this.state, ...change };
     this.draw();
   }
@@ -922,7 +965,7 @@ export class Player {
     this.show.update();
     this.panel();
     const started = this.scene.steps.filter((step) => step.startMs <= this.state.timeMs).length;
-    const key = `${this.state.path.join(">")}|${started}|${this.atEnd()}|${this.state.playing}`;
+    const key = `${this.state.path.join(">")}|${started}|${this.atEnd()}|${this.state.playing}|${this.waiting}`;
     if (key !== this.outlineKey) {
       this.outlineKey = key;
       this.outline(outlineAt(this.index, this.position, options));
@@ -931,7 +974,8 @@ export class Player {
   }
 
   private controls(): void {
-    const { play, reverse, speed, time, clock, counter, chapters, reduce } = this.elements;
+    const { play, reverse, speed, time, clock, counter, chapters, reduce, side, outlineToggle } = this.elements;
+    const shownMs = this.storyMs;
     const scene = this.scene;
     const scenes = this.story.scenes;
     play.textContent = this.state.playing ? "Pause" : "Play";
@@ -939,16 +983,21 @@ export class Player {
     reverse.setAttribute("aria-pressed", String(this.state.reverse));
     speed.value = String(this.state.speed);
     time.max = String(scene.durationMs);
-    time.value = String(Math.round(this.state.timeMs));
+    time.value = String(Math.round(shownMs));
     const seconds = (ms: number) => (ms / 1000).toFixed(1);
-    time.setAttribute("aria-valuetext", `${seconds(this.state.timeMs)} of ${seconds(scene.durationMs)} seconds`);
-    clock.textContent = `${seconds(this.state.timeMs)} / ${seconds(scene.durationMs)} s`;
+    time.setAttribute("aria-valuetext", `${seconds(shownMs)} of ${seconds(scene.durationMs)} seconds`);
+    clock.textContent = `${seconds(shownMs)} / ${seconds(scene.durationMs)} s`;
     counter.textContent = `Scene ${scenes.indexOf(scene) + 1} of ${scenes.length}`;
     for (const item of chapters.querySelectorAll<HTMLButtonElement>("button[data-scene]")) {
       if (item.dataset["scene"] === scene.id) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     }
     reduce.checked = this.state.reducedMotion;
+    if (this.embedded) {
+      const open = this.sideOpen || (this.exploration !== null && this.exploration.entity !== null);
+      side.hidden = !open;
+      outlineToggle.setAttribute("aria-expanded", String(open));
+    }
   }
 
   /** The panel of exploring: what the selected entity is, its relations and its views. */
@@ -966,7 +1015,7 @@ export class Player {
     this.detailsKey = key;
     const details = this.details(exploration.entity);
     exploreTitle.textContent = details.title;
-    const seconds = (this.state.timeMs / 1000).toFixed(1);
+    const seconds = (this.storyMs / 1000).toFixed(1);
     exploreWhere.textContent = `The story waits at ${sceneTitle(this.scene)}, ${seconds} s.`;
     exploreDescription.textContent = details.description ?? "";
     exploreDescription.hidden = details.description === null;
@@ -1114,7 +1163,7 @@ export class Player {
     const { choices } = this.elements;
     const scene = this.scene;
     // A choice is offered where playing stopped, not while the story passes through it backward.
-    const offered = this.atEnd() && !this.state.playing ? scene.choices : [];
+    const offered = this.atEnd() && !this.state.playing && !this.waiting ? scene.choices : [];
     choices.hidden = offered.length === 0;
     choices.replaceChildren(
       ...offered.map((choice) => {
@@ -1172,6 +1221,11 @@ export class Player {
       target.addEventListener(type, handler as EventListener);
       this.listeners.push(() => target.removeEventListener(type, handler as EventListener));
     };
+    on(this.elements.outlineToggle, "click", () => {
+      if (this.elements.side.hidden) this.openOutline();
+      else this.closeSide();
+    });
+    on(this.elements.sideClose, "click", () => this.closeSide());
     on(present, "click", () => this.present("start"));
     on(presentHere, "click", () => this.present("current"));
     on(play, "click", () => this.toggle());
@@ -1253,7 +1307,8 @@ export class Player {
       this.pointerFocus = false;
       this.draw();
     });
-    on(window, "keydown", (event) => {
+    // Inside another page the keys of that page are its own: only those typed in the player count.
+    on(this.embedded ? this.root : window, "keydown", (event) => {
       // A key typed in a field, in the code of the editor or anywhere in its panel belongs there.
       const target = event.target instanceof Element ? event.target : null;
       // During a slide show its keys win over the player's (PowerPoint's map).
@@ -1285,6 +1340,11 @@ export class Player {
       if (event.key === "Escape" && this.exploration) {
         event.preventDefault();
         this.closeInnermost();
+        return;
+      }
+      if (event.key === "Escape" && this.embedded && this.sideOpen) {
+        event.preventDefault();
+        this.closeSide();
         return;
       }
       if (event.key === "Backspace" && this.exploration) {
@@ -1327,6 +1387,11 @@ export class Player {
 
 interface Elements {
   header: HTMLElement;
+  side: HTMLElement;
+  /** **Outline**, which opens the side of an embedded player; in no other page. */
+  outlineToggle: HTMLButtonElement;
+  /** **Close**, at the head of the side of an embedded player; in no other page. */
+  sideClose: HTMLButtonElement;
   present: HTMLButtonElement;
   presentHere: HTMLButtonElement;
   stage: HTMLElement;
@@ -1528,8 +1593,13 @@ function captureFigure(capture: CaptureLine, address: string): HTMLElement {
   return figure;
 }
 
-/** The structure of the player, built with the DOM: every text is set as text. */
-function build(root: HTMLElement, plan: Plan, story: Story): Elements {
+/**
+ * The structure of the player, built with the DOM: every text is set as text. An embedded
+ * player is the same parts, of which the page gets fewer: the header and the controls that
+ * change how the clock runs stay out of it, and the side opens between the stage and the
+ * controls.
+ */
+function build(root: HTMLElement, plan: Plan, story: Story, embedded: boolean): Elements {
   const element = <K extends keyof HTMLElementTagNameMap>(
     name: K,
     properties: Partial<Record<string, string>> = {},
@@ -1592,7 +1662,9 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
   const controls = element("div", { class: "lc-controls", role: "toolbar", "aria-label": "Playback" });
   const toggles = element("span", { class: "lc-toggle" });
   toggles.append(reduce, reduceLabel);
-  controls.append(restart, previous, play, next, reverse, time, clock, counter, speed, toggles);
+  const outlineToggle = element("button", { type: "button", "aria-expanded": "false", "aria-keyshortcuts": "O", title: "Outline (O)" }, "Outline");
+  if (embedded) controls.append(play, previous, next, time, counter, outlineToggle, present);
+  else controls.append(restart, previous, play, next, reverse, time, clock, counter, speed, toggles);
 
   const chapters = element("nav", { class: "lc-chapters", "aria-label": "Scenes" });
   const list = element("ol");
@@ -1662,13 +1734,26 @@ function build(root: HTMLElement, plan: Plan, story: Story): Elements {
 
   const main = element("main", { class: "lc-main" });
   const viewer = element("div", { class: "lc-viewer" });
-  viewer.append(stage, choices, controls);
   const side = element("aside", { class: "lc-side" });
-  side.append(explore, outline, chapters);
-  main.append(viewer, side);
-  root.replaceChildren(header, main);
+  const sideClose = element("button", { type: "button", class: "lc-side-close", "aria-keyshortcuts": "Escape", title: "Close (Escape)" }, "Close");
+  if (embedded) {
+    side.hidden = true;
+    present.classList.remove("lc-primary");
+    side.append(sideClose, explore, outline, chapters);
+    viewer.append(stage, side, choices, controls);
+    main.append(viewer);
+    root.replaceChildren(element("h1", { class: "lc-visually-hidden" }, plan.document.title), main);
+  } else {
+    side.append(explore, outline, chapters);
+    viewer.append(stage, choices, controls);
+    main.append(viewer, side);
+    root.replaceChildren(header, main);
+  }
   return {
     header,
+    side,
+    outlineToggle,
+    sideClose,
     present,
     presentHere,
     stage,

@@ -280,6 +280,8 @@ body {
 .lc-controls input[type="range"] {
   flex: 1;
   min-width: 160px;
+  /* A target of 24 pixels (WCAG 2.5.8): a browser draws the slider 16 high. */
+  height: 24px;
   accent-color: var(--lc-accent);
 }
 
@@ -338,6 +340,10 @@ button[aria-pressed="true"]:not(.lc-primary) {
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px 24px 0;
+}
+
+.lc-choices[hidden] {
+  display: none;
 }
 
 .lc-side {
@@ -770,6 +776,126 @@ button[aria-pressed="true"]:not(.lc-primary) {
   }
 }
 
+/* Inside another page (`?embed`): the stage over one line of controls, in whatever box the page
+   gives. The sizes are asked of that box, not of the window, so two players of one page each
+   get their own. The page around scrolls; the player does not. */
+.lc-embedded {
+  position: relative;
+  container: lc-embedded / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* The focus goes to the outline when it opens, and its margin stays in view. */
+.lc-embedded .lc-outline {
+  scroll-margin-top: 16px;
+}
+
+.lc-embedded .lc-main {
+  display: flex;
+  overflow: hidden;
+}
+
+.lc-embedded .lc-viewer {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+
+.lc-embedded .lc-stage {
+  grid-area: 1 / 1;
+  height: auto;
+}
+
+.lc-embedded .lc-side {
+  grid-area: 1 / 2;
+  box-sizing: border-box;
+  width: 300px;
+  border-top: 0;
+}
+
+.lc-embedded .lc-side[hidden] {
+  display: none;
+}
+
+/* Close stays at the corner while the side scrolls under it. */
+.lc-side-close {
+  position: sticky;
+  top: 0;
+  float: right;
+  margin: 0 0 8px 8px;
+}
+
+/* The side opens for what is explored, so nothing is beside the panel to set it apart from. */
+.lc-embedded .lc-explore {
+  padding: 0;
+  border: 0;
+}
+
+.lc-embedded .lc-choices {
+  grid-area: 2 / 1 / auto / -1;
+  padding: 8px 12px 0;
+}
+
+.lc-embedded .lc-controls {
+  grid-area: 3 / 1 / auto / -1;
+  flex-wrap: nowrap;
+  padding: 8px 12px;
+}
+
+.lc-embedded .lc-controls button {
+  flex: none;
+}
+
+.lc-embedded .lc-controls input[type="range"] {
+  min-width: 0;
+}
+
+.lc-embedded .lc-controls .lc-muted {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* A column of text: the side has no room beside the stage, so it opens over the whole of it. */
+@container lc-embedded (max-width: 639px) {
+  .lc-embedded .lc-side {
+    z-index: 1;
+    grid-area: 1 / 1 / auto / -1;
+    width: auto;
+    border-left: 0;
+    background: var(--lc-canvas);
+  }
+
+  .lc-embedded .lc-controls .lc-muted {
+    display: none;
+  }
+}
+
+/* A phone: the arrow keys, the list of scenes and the slider still move between the scenes. */
+@container lc-embedded (max-width: 479px) {
+  .lc-embedded .lc-controls {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .lc-embedded .lc-controls button {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  .lc-embedded .lc-controls input[type="range"] {
+    min-width: 40px;
+  }
+}
+
+@container lc-embedded (max-width: 399px) {
+  .lc-embedded .lc-controls button[aria-keyshortcuts="ArrowLeft"] {
+    display: none;
+  }
+}
+
 /* Present: the two ways into a slide show, before Export frame. */
 .lc-present {
   display: flex;
@@ -805,6 +931,20 @@ button[aria-pressed="true"]:not(.lc-primary) {
 
 .lc-presenting .lc-viewer {
   flex: 1;
+}
+
+/* A show of an embedded player fills the screen, or the frame when full screen is refused. */
+.lc-presenting.lc-embedded {
+  position: fixed;
+}
+
+.lc-presenting.lc-embedded .lc-viewer {
+  display: flex;
+}
+
+.lc-presenting.lc-embedded .lc-side,
+.lc-presenting.lc-embedded .lc-controls {
+  display: none;
 }
 
 /* The canvas is sized by the player to the camera of the frame; the black shows around it. */

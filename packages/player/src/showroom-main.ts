@@ -36,6 +36,7 @@ import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
 import { handTour, hasDive } from "./showroom/hooks.ts";
+import { embeddedTile } from "./showroom/embedded.ts";
 import { EDITED_SCENE, type EditorState } from "./showroom/presentation-edit.ts";
 import { slideShowTile } from "./showroom/presentation.ts";
 import { DIAGRAM_GALLERY, REPOSITORY_DOCUMENTS, didacticLines, storyFeatures } from "./showroom/stories.ts";
@@ -229,9 +230,9 @@ function build(): void {
   const stories = section(
     "stories",
     "Stories",
-    "The golden presentations, compiled from examples/golden/ when this page was built, and played by the player of a story. Its Export frame saves the frame on screen as SVG, PNG or PDF, and its Present plays the story as a slide show, in full screen, shown in its states after the stories.",
+    "The golden presentations, compiled from examples/golden/ when this page was built, and played by the player of a story. Its Export frame saves the frame on screen as SVG, PNG or PDF, and its Present plays the story as a slide show, in full screen, shown in its states after the stories, with the player inside another page.",
     grid(STORIES.map((story) => storyTile(story))),
-    element("div", { class: "sr-controls-grid" }, slideShowTile(drawShowStill)),
+    element("div", { class: "sr-controls-grid" }, slideShowTile(drawShowStill), embeddedTile(mountEmbedded)),
   );
   const layout = section(
     "layout",
@@ -423,6 +424,12 @@ function drawShowStill(stage: HTMLElement, theme: ThemeName): void {
     renderer.setViewport(fitted[0], fitted[1]);
     renderer.render(frame);
   });
+}
+
+/** Build the player of a golden presentation, as another page embeds it, in a frame of the tile. */
+function mountEmbedded(host: HTMLElement, theme: ThemeName): Player {
+  const story = STORIES.find((each) => each.id === "osi-model") ?? STORIES[0];
+  return new Player(host, story?.plan as Plan, rendererTheme(theme), { reducedMotion, embedded: true });
 }
 
 /** Draw the text of a state of the shell into its code region, read only, with its selection. */

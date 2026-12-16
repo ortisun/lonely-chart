@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, inject, test } from "vitest";
 
-import { Chrome, type Page, findChrome } from "./chrome.ts";
+import { Chrome, Page, findChrome } from "./chrome.ts";
 
 /** The size of the window the page opens in, a common laptop screen. */
 const WIDTH = 1280;
@@ -162,6 +162,21 @@ describe.skipIf(chromePath === undefined && !required)("the OSI model in Google 
     return page;
   }
 
+  /** The frame inside the page at `url`: a sandboxed frame is a target of its own. */
+  async function frameOf(page: Page, url: string): Promise<Page> {
+    await page.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+    await page.open(url);
+    const end = Date.now() + 20_000;
+    for (;;) {
+      const attached = page.events.find((event) => event.method === "Target.attachedToTarget")?.params as
+        | { sessionId: string; targetInfo: { targetId: string } }
+        | undefined;
+      if (attached) return new Page(chrome, attached.sessionId, attached.targetInfo.targetId);
+      if (Date.now() > end) throw new Error("the frame never became a target of its own");
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  }
+
   beforeAll(async () => {
     if (chromePath === undefined) throw new Error("Chrome is required here: install it, or name it in LONELY_CHART_CHROME.");
     chrome = await Chrome.launch(chromePath);
@@ -284,6 +299,68 @@ describe.skipIf(chromePath === undefined && !required)("the OSI model in Google 
     expect(refused).toEqual([]);
     await page.close();
   });
+
+  // The sizes of a frame inside a page of text: a wide column, a common column and a phone.
+  for (const [width, height] of [[1120, 700], [720, 480], [390, 300], [320, 260]] as const) {
+    test(`plays inside a frame of ${width} by ${height}, sandboxed, with its stage in view and no control over another`, async () => {
+      const page = await chrome.page(WIDTH, HEIGHT);
+      const folder = mkdtempSync(join(tmpdir(), "lonely-chart-embed-"));
+      const host = join(folder, "host.html");
+      writeFileSync(
+        host,
+        `<!doctype html><title>A page</title><body style="margin:0"><iframe sandbox="allow-scripts" allow="fullscreen" style="border:0;width:${width}px;height:${height}px" src="${file()}?embed&theme=light"></iframe>`,
+      );
+      const frame = await frameOf(page, `file://${host}`);
+      await frame.until("document.querySelectorAll('.lc-stage svg [data-key]').length > 0", 20_000);
+      type Box = { left: number; top: number; right: number; bottom: number };
+      type Measured = { stage: Box; side: Box | null; drawn: number; controls: Array<Box & { name: string }>; scrolls: boolean[] };
+      const measure = () =>
+        frame.evaluate<Measured>(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
+          const box = (element) => { const { left, top, right, bottom } = element.getBoundingClientRect(); return { left, top, right, bottom }; };
+          const side = document.querySelector(".lc-side");
+          resolve({
+            stage: box(document.querySelector(".lc-stage svg")),
+            side: side.hidden ? null : box(side),
+            drawn: document.querySelectorAll(".lc-stage svg [data-key]").length,
+            controls: [...document.querySelectorAll(".lc-controls > *")]
+              .filter((each) => each.getClientRects().length > 0)
+              .map((each) => ({ name: each.textContent || each.getAttribute("aria-label"), ...box(each) })),
+            scrolls: [document.documentElement.scrollWidth > innerWidth, document.documentElement.scrollHeight > innerHeight],
+          });
+        })))`);
+      const waiting = await measure();
+      await frame.evaluate(`[...document.querySelectorAll(".lc-controls button")].find((each) => each.textContent === "Outline").click()`);
+      const outline = await measure();
+      const overlap = (a: Box, b: Box) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+      for (const [state, { stage, side, controls, scrolls, drawn }] of [["waiting", waiting], ["outline", outline]] as const) {
+        expect(drawn, state).toBeGreaterThan(0);
+        expect(scrolls, state).toEqual([false, false]);
+        for (const control of controls) {
+          expect(control.left, `${state}: ${control.name}`).toBeGreaterThanOrEqual(0);
+          expect(control.right, `${state}: ${control.name}`).toBeLessThanOrEqual(width);
+          expect(control.bottom, `${state}: ${control.name}`).toBeLessThanOrEqual(height);
+          expect(control.bottom - control.top, `${state}: ${control.name}`).toBeGreaterThanOrEqual(24);
+          for (const other of controls) if (other !== control) expect(overlap(control, other), `${state}: ${control.name} and ${other.name}`).toBe(false);
+          if (side) expect(overlap(control, side), `${state}: ${control.name} and the side`).toBe(false);
+        }
+        // The stage keeps at least three fifths of the height, the controls the rest.
+        expect((stage.bottom - stage.top) / height, state).toBeGreaterThanOrEqual(0.6);
+      }
+      expect(waiting.side).toBeNull();
+      expect(waiting.stage.right).toBe(width);
+      // Beside the stage when there is room, over it when there is not.
+      expect(outline.side).not.toBeNull();
+      if (width >= 640) expect(outline.stage.right).toBeLessThanOrEqual((outline.side?.left ?? 0) + 0.5);
+      else expect(outline.side?.left).toBe(0);
+      // It presents inside the frame too: only the stage stays, on the whole of it.
+      await frame.evaluate(`[...document.querySelectorAll(".lc-controls button")].find((each) => each.textContent === "Present").click()`);
+      await frame.until("lonelyChart.presentation !== null", 20_000);
+      const shown = await measure();
+      expect(shown.controls).toEqual([]);
+      expect(shown.stage.right - shown.stage.left).toBeGreaterThan(0);
+      await page.close();
+    });
+  }
 
   test("edits its own source, shows the change where the story was, and saves a copy that plays it", async () => {
     const page = await chrome.page(WIDTH, HEIGHT);

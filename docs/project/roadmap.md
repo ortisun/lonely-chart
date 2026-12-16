@@ -583,7 +583,10 @@ YAML ([the expressions](../reference/expressions.md)).
 *   Payment Lifecycle gains its BPMN view.
 *   The tools' hosted editors open inside the studio, if the usability sessions ask for it
     (design 30, question 1).
-*   Documentation mode shows text with embedded live scenes.
+*   Documentation mode shows text with embedded live scenes. A page of any tool can frame a
+    story today, with `?embed` in its address
+    ([Put a story in a page](../guide/player/put-a-story-in-a-page.md), 2026-12-16); the text
+    beside live scenes written in a document of lonely-chart is not built.
 *   A story exports to video from the deterministic clock.
 
 ## Phase 4: teams
@@ -608,6 +611,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-16 | A story goes inside another page with `?embed`, ahead of the documentation mode of milestone 7. |
 | 2026-12-15 | The drawn look, the second half of the style menu, is built: the rows Fill, Sloppiness and Font family. |
 | 2026-12-15 | Connectors pulled by the boxes they come near, a drop on the empty canvas and Ctrl with an arrow, at the owner's request ([the brief](briefs/2026-12-15-the-owner-asks-for-the-feel-of-excalidraw-and-draw-io.md)). |
 | 2026-12-15 | The eighth and last wave, out of the studio, is built: Export image, the mode without panels and the mode to only view. |

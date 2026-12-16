@@ -154,6 +154,7 @@ when the viewer clicks it, opens in a new tab and sends no referrer
 
 *   [The commands](../../reference/commands.md#build): `build` and its options `--html` and
     `--play-only`.
+*   [Put a story in a page](put-a-story-in-a-page.md): show the file inside another page.
 *   [Edit a presentation](edit-a-presentation.md): edit the file's story and save a copy.
 *   [The player](../../reference/player.md#the-offline-file): what the page holds and its policy.
 *   [The runtime and the player](../../architecture/runtime-and-player.md#the-offline-file):
@@ -165,6 +166,7 @@ when the viewer clicks it, opens in a new tab and sends no referrer
 
 | Date | What changed |
 |---|---|
+| 2026-12-16 | A link to [Put a story in a page](put-a-story-in-a-page.md). |
 | 2026-12-12 | The limit "Tried in Chrome only": the slide show of the file ran in Firefox and WebKit ([the note](../../verification/2026-12-12-the-slide-show-in-firefox-and-webkit.md)). |
 | 2026-12-12 | The file carries the text of its document and the compiler, to edit it and save a copy; `--play-only` leaves them out ([decision record 37](../../architecture/decisions/0037-an-offline-file-carries-its-source-and-the-compiler.md)). |
 | 2026-12-12 | A story that cites evidence carries and shows its repository's address and paths; its links open only on a click, with no referrer. |
