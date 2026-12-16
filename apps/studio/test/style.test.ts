@@ -45,8 +45,20 @@ describe("the style panel reads", () => {
       ["queue-to-worker", "connector"],
       ["title", "text"],
     ]);
-    expect(keysOf(targets)).toEqual(["stroke", "fill", "stroke-width", "line", "edges", "connector", "head", "tail", "font-size", "text-align", "vertical-align", "opacity"]);
-    expect(keysOf(styledOf(plan, [path("queue-to-worker")]))).toEqual(["stroke", "stroke-width", "line", "connector", "head", "tail", "opacity"]);
+    expect(keysOf(targets)).toEqual(["stroke", "fill", "stroke-width", "line", "sloppiness", "edges", "connector", "head", "tail", "font-family", "font-size", "text-align", "vertical-align", "opacity"]);
+    expect(keysOf(styledOf(plan, [path("queue-to-worker")]))).toEqual(["stroke", "stroke-width", "line", "sloppiness", "connector", "head", "tail", "font-family", "opacity"]);
+  });
+
+  test("the style of a fill only where one is written, and the font of a connector only where it has a label", () => {
+    const plan = planOf(STYLED);
+    const keys = (name: string) => keysOf(styledOf(plan, [path(name)]));
+    expect(keys("queue")).toContain("fill-style");
+    expect(keys("zone")).not.toContain("fill-style");
+    const relation = plan.model.relations.find((each) => each.id === "queue-to-worker");
+    Object.assign(relation as object, { label: null });
+    expect(keys("queue-to-worker")).not.toContain("font-family");
+    Object.assign(relation as object, { label: "hands over" });
+    expect(keys("queue-to-worker")).toContain("font-family");
   });
 
   test("the word the things selected share, their default when none writes it, and null when they differ", () => {

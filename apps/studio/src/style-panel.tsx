@@ -1,7 +1,7 @@
 // The style panel: a floating panel over the left of the canvas while something is selected,
 // as Excalidraw shows the style of a selection at its left (the brief of 2026-12-13, wave 1).
 // Each row is a choice of one key, in the order of Excalidraw: stroke, background, stroke
-// width, stroke style, arrow type and arrowheads, font size, text align and position; then the
+// width, stroke style, sloppiness, edges, arrow type and arrowheads, font, text align and position; then the
 // layers, the alignment of two things or more, and the actions. Every choice is one edit of
 // the document, written in `style.ts`; this module only shows and asks.
 import { ChoiceGroup, type ChoiceOption, ColorChoice, IconButton, QuickChoice, ValueSlider } from "@lonely-chart/design-system";
@@ -24,11 +24,14 @@ import {
   ArrowDown,
   ArrowUp,
   BringToFront,
+  Code,
   Copy,
   Ellipsis,
   Group,
+  Pencil,
   SendToBack,
   Trash2,
+  Type,
   Ungroup,
 } from "lucide-react";
 
@@ -90,6 +93,35 @@ function cornerPicture(d: string): Picture {
     </svg>
   );
 }
+
+/** A picture of a fill: a square with the lines of it, or plain, in a box of 20. */
+function fillPicture(lines: string, plain = false): Picture {
+  return ({ className }) => (
+    <svg viewBox="0 0 20 20" className={className} aria-hidden="true" focusable="false">
+      <rect x={3} y={3} width={14} height={14} rx={2} stroke="currentColor" strokeWidth={1.5} fill={plain ? "currentColor" : "none"} />
+      {plain ? null : <path d={lines} stroke="currentColor" strokeWidth={1.25} strokeLinecap="round" fill="none" />}
+    </svg>
+  );
+}
+
+const HACHURE = "M 3.5 9 L 9 3.5 M 3.5 14.5 L 14.5 3.5 M 6 16.5 L 16.5 6 M 11.5 16.5 L 16.5 11.5";
+const FILL_STYLES: readonly ChoiceOption[] = [
+  { value: "hachure", label: "Hachure", icon: fillPicture(HACHURE) },
+  { value: "cross-hatch", label: "Cross-hatch", icon: fillPicture(`${HACHURE} M 11 3.5 L 16.5 9 M 5.5 3.5 L 16.5 14.5 M 3.5 6 L 14 16.5 M 3.5 11.5 L 8.5 16.5`) },
+  { value: "solid", label: "Solid", icon: fillPicture("", true) },
+];
+
+const SLOPPINESS: readonly ChoiceOption[] = [
+  { value: "architect", label: "Architect", icon: routePicture("M 2.5 12 C 6 5 8 5 10 10 C 12 15 14 15 17.5 8") },
+  { value: "artist", label: "Artist", icon: routePicture("M 2.5 12 C 6 4 8 5 10 10 C 12 15 14 15 17.5 8 M 3 13 C 6 7 8 6 10 11 C 12 14 14.5 14 17 9.5") },
+  { value: "cartoonist", label: "Cartoonist", icon: routePicture("M 2.5 11 C 5 3 8 4 9.5 10 C 11 16 15 16 17.5 6 M 2.5 14 C 7 8 7.5 4 10.5 11 C 13 17 14 12 17 10.5") },
+];
+
+const FONTS: readonly ChoiceOption[] = [
+  { value: "hand-drawn", label: "Hand-drawn", icon: Pencil },
+  { value: "normal", label: "Normal", icon: Type },
+  { value: "code", label: "Code", icon: Code },
+];
 
 const EDGES: readonly ChoiceOption[] = [
   { value: "sharp", label: "Sharp", icon: cornerPicture("M 4 16 L 4 4 L 16 4") },
@@ -202,8 +234,10 @@ export function StylePanel({ targets, used = { stroke: [], fill: [] }, onStyle, 
       {keys.has("fill") ? (
         <ColorChoice label="Background" value={sharedWord(targets, "fill")} options={QUICK_FILLS} more={FILL_COLORS} custom={fillHex} used={used.fill} onChange={choose("fill", every(FILL_COLORS), "Background")} />
       ) : null}
+      {keys.has("fill-style") ? <ChoiceGroup label="Fill" value={sharedWord(targets, "fill-style")} options={FILL_STYLES} onChange={choose("fill-style", FILL_STYLES, "Fill")} /> : null}
       {keys.has("stroke-width") ? <ChoiceGroup label="Stroke width" value={sharedWord(targets, "stroke-width")} options={WEIGHTS} onChange={choose("stroke-width", WEIGHTS, "Stroke width")} /> : null}
       {keys.has("line") ? <ChoiceGroup label="Stroke style" value={sharedWord(targets, "line")} options={LINES} onChange={choose("line", LINES, "Stroke style")} /> : null}
+      {keys.has("sloppiness") ? <ChoiceGroup label="Sloppiness" value={sharedWord(targets, "sloppiness")} options={SLOPPINESS} onChange={choose("sloppiness", SLOPPINESS, "Sloppiness")} /> : null}
       {keys.has("edges") ? <ChoiceGroup label="Edges" value={sharedWord(targets, "edges")} options={EDGES} onChange={choose("edges", EDGES, "Edges")} /> : null}
       {keys.has("connector") ? <ChoiceGroup label="Arrow type" value={sharedWord(targets, "connector")} options={ROUTES} onChange={choose("connector", ROUTES, "Arrow type")} /> : null}
       {keys.has("tail") ? (
@@ -212,6 +246,7 @@ export function StylePanel({ targets, used = { stroke: [], fill: [] }, onStyle, 
       {keys.has("head") ? (
         <QuickChoice label="End" value={sharedWord(targets, "head")} options={heads(QUICK_HEADS, false)} more={heads(EVERY_HEAD, false)} moreLabel="More arrowheads for the end" moreIcon={Ellipsis} onChange={choose("head", heads(EVERY_HEAD, false), "End")} />
       ) : null}
+      {keys.has("font-family") ? <ChoiceGroup label="Font family" value={sharedWord(targets, "font-family")} options={FONTS} onChange={choose("font-family", FONTS, "Font family")} /> : null}
       {keys.has("font-size") ? <ChoiceGroup label="Font size" value={sharedWord(targets, "font-size")} options={SIZES} onChange={choose("font-size", SIZES, "Font size")} /> : null}
       {keys.has("text-align") ? <ChoiceGroup label="Text align" value={sharedWord(targets, "text-align")} options={ALIGNS} onChange={choose("text-align", ALIGNS, "Text align")} /> : null}
       {keys.has("vertical-align") ? <ChoiceGroup label="Text position" value={sharedWord(targets, "vertical-align")} options={POSITIONS} onChange={choose("vertical-align", POSITIONS, "Text position")} /> : null}

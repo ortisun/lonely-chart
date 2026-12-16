@@ -17,18 +17,20 @@ export interface Styled {
   readonly kind: StyleKind;
   /** The values its canvas writes, as the plan holds them. */
   readonly properties: Readonly<Record<string, unknown>>;
+  /** True for a connector whose relation has a label, whose words take a font. */
+  readonly labeled?: boolean;
 }
 
 /** A key the panel writes. */
-export type StyleKey = "stroke" | "fill" | "stroke-width" | "line" | "edges" | "font-size" | "text-align" | "vertical-align" | "connector" | "head" | "tail" | "opacity";
+export type StyleKey = "stroke" | "fill" | "fill-style" | "stroke-width" | "line" | "sloppiness" | "edges" | "font-family" | "font-size" | "text-align" | "vertical-align" | "connector" | "head" | "tail" | "opacity";
 
 /** The keys each kind takes, in the order of the panel, as the panel of Excalidraw orders them. */
 export const STYLE_KEYS: Readonly<Record<StyleKind, readonly StyleKey[]>> = {
-  box: ["stroke", "fill", "stroke-width", "line", "edges", "font-size", "text-align", "vertical-align", "opacity"],
-  text: ["stroke", "font-size", "text-align", "vertical-align", "opacity"],
-  connector: ["stroke", "stroke-width", "line", "connector", "head", "tail", "opacity"],
-  line: ["stroke", "stroke-width", "line", "head", "tail", "opacity"],
-  asset: ["stroke", "opacity"],
+  box: ["stroke", "fill", "fill-style", "stroke-width", "line", "sloppiness", "edges", "font-family", "font-size", "text-align", "vertical-align", "opacity"],
+  text: ["stroke", "font-family", "font-size", "text-align", "vertical-align", "opacity"],
+  connector: ["stroke", "stroke-width", "line", "sloppiness", "connector", "head", "tail", "font-family", "opacity"],
+  line: ["stroke", "stroke-width", "line", "sloppiness", "head", "tail", "opacity"],
+  asset: ["stroke", "font-family", "opacity"],
   group: ["stroke", "fill", "stroke-width"],
 };
 
@@ -55,6 +57,9 @@ export type FontWord = "s" | "m" | "l" | "xl";
 const DEFAULTS: Readonly<Partial<Record<StyleKey, Readonly<Partial<Record<StyleKind, string>>>>>> = {
   "stroke-width": { box: "thin", group: "thin", connector: "thin", line: "thin" },
   line: { box: "solid", connector: "solid", line: "solid" },
+  "fill-style": { box: "solid" },
+  sloppiness: { box: "architect", connector: "architect", line: "architect" },
+  "font-family": { box: "normal", text: "normal", connector: "normal", asset: "normal" },
   edges: { box: "round" },
   opacity: { box: "100", text: "100", connector: "100", line: "100", asset: "100" },
   "text-align": { box: "center", text: "center" },
@@ -94,17 +99,22 @@ export function styledOf(plan: Plan, paths: readonly string[]): Styled[] {
     if (!view || view.kind !== "canvas") continue;
     const appearance = view.appearances.find((each) => each.name === name);
     if (!appearance || appearance.part) continue;
-    found.push({ path, view: viewId, name, kind: kindOf(appearance), properties: appearance.properties as Readonly<Record<string, unknown>> });
+    const relation = appearance.relation ? plan.model.relations.find((each) => each.id === appearance.relation) : undefined;
+    found.push({ path, view: viewId, name, kind: kindOf(appearance), properties: appearance.properties as Readonly<Record<string, unknown>>, ...(relation?.label ? { labeled: true } : {}) });
   }
   return found;
 }
 
 /**
  * True when `target` takes `key`: the keys of its kind, the edges only for a rectangle or a
- * diamond, whose corners they are, as Excalidraw offers Edges for those alone.
+ * diamond, whose corners they are, as Excalidraw offers Edges for those alone; the style of a
+ * fill only where one is written, and the font of a connector only where it has a label, since
+ * neither would change anything otherwise.
  */
 export function takes(target: Styled, key: StyleKey): boolean {
   if (!STYLE_KEYS[target.kind].includes(key)) return false;
+  if (key === "fill-style") return target.properties["fill"] !== undefined && target.properties["fill"] !== null;
+  if (key === "font-family" && target.kind === "connector") return target.labeled === true;
   if (key !== "edges") return true;
   const shape = target.properties["shape"];
   return shape === undefined || shape === null || shape === "rectangle" || shape === "diamond";
@@ -113,7 +123,7 @@ export function takes(target: Styled, key: StyleKey): boolean {
 /** The keys any of the things selected takes, in the order of the panel, as Excalidraw orders them. */
 export function keysOf(targets: readonly Styled[]): StyleKey[] {
   const taken = new Set(targets.flatMap((target) => STYLE_KEYS[target.kind].filter((key) => takes(target, key))));
-  const order: StyleKey[] = ["stroke", "fill", "stroke-width", "line", "edges", "connector", "head", "tail", "font-size", "text-align", "vertical-align", "opacity"];
+  const order: StyleKey[] = ["stroke", "fill", "fill-style", "stroke-width", "line", "sloppiness", "edges", "connector", "head", "tail", "font-family", "font-size", "text-align", "vertical-align", "opacity"];
   return order.filter((key) => taken.has(key));
 }
 
