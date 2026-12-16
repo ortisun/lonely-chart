@@ -285,7 +285,10 @@ sessions; the sessions are run on the built studio, and their findings enter as 
     ([the note](../verification/2026-12-14-the-tools-of-drawing.md)); (4) arrows bound to their boxes, with labels,
     bends and fixed points, built on 2026-12-14 with the keys `via`, `from-side` and
     `to-side`, ends dragged to another box, and an elbow that goes around the boxes in its
-    way ([the note](../verification/2026-12-14-the-route-of-a-connector.md)); (5) zoom and undo in a corner, a minimap, find, the keys and the
+    way ([the note](../verification/2026-12-14-the-route-of-a-connector.md)), and pulled from
+    24 pixels by the box they come near since 2026-12-15, when a connector dropped on the empty
+    canvas and Ctrl with an arrow began to add a connected box
+    ([the note](../verification/2026-12-15-the-magnet-of-a-connector.md)); (5) zoom and undo in a corner, a minimap, find, the keys and the
     command palette, built on 2026-12-14 with **Search** in the top bar and **Keys** in the
     main menu ([the note](../verification/2026-12-14-finding-the-way.md)); (6) containers, lanes, locks, layers and a space tool,
     built on 2026-12-15 with a group that writes its place and size and the key `locked` in
@@ -604,6 +607,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | Connectors pulled by the boxes they come near, a drop on the empty canvas and Ctrl with an arrow, at the owner's request ([the brief](briefs/2026-12-15-the-owner-asks-for-the-feel-of-excalidraw-and-draw-io.md)). |
 | 2026-12-15 | The eighth and last wave, out of the studio, is built: Export image, the mode without panels and the mode to only view. |
 | 2026-12-15 | The seventh wave, a library and a replaced shape, is built: Add to library, Your library in the asset drawer, and Replace with an asset…. |
 | 2026-12-15 | The sixth wave, structure, is built: containers and lanes, the tools Frame and Space, the lock and the panel of the layers. |

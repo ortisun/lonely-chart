@@ -60,7 +60,7 @@ describe("the states of the shell in the showroom", () => {
       ["Moving a scene", 0, true],
       ["A moment of the scene", 0, true],
       ["Moved by its move", 3, true],
-      ["Connecting", 0, true],
+      ["Connecting", 0, false],
       ["Making from a box", 0, true],
       ["The menu of the right button", 0, true],
       ["Finding on the canvas", 0, true],
@@ -80,13 +80,14 @@ describe("the states of the shell in the showroom", () => {
       ["First steps, all done", 0, true],
       ["Your library", 0, true],
       ["Replace with an asset", 0, true],
+      ["A connector over no box", 0, false],
       ["Export image", 0, true],
       ["Only viewing", 0, true],
       ["Without panels", 0, true],
       ["Proposals of an agent", 0, true],
       ["Proposals, reviewed", 0, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(31);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(32);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(broken(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -164,7 +165,7 @@ describe("the states of the shell in the showroom", () => {
     expect(rotatable(plan, "stack", "transport")).not.toHaveProperty("refused");
     expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
     expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
-    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Finding on the canvas", "The command palette", "Snapping", "Zoomed in", "Replace with an asset", "Export image"]);
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Finding on the canvas", "The command palette", "Snapping", "Zoomed in", "Replace with an asset", "A connector over no box", "Export image"]);
     // The pad stands beside Transport, with its four buttons; the menu, on Transport.
     const html = (name: string) => states.find((state) => state.name === name)?.html ?? "";
     expect(html("Making from a box")).toContain('aria-label="Make from Transport"');

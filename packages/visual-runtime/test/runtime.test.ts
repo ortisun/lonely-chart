@@ -70,6 +70,16 @@ describe("a connector between two boxes", () => {
     expect(Math.abs(end[0] - 500) / 100 + Math.abs(end[1] - 400) / 100).toBeLessThan(1.1);
   });
 
+  test("an elbow fixed to the sides it takes by itself turns halfway all the same", () => {
+    const [from, to] = [shape("rectangle", 0, 0, 100, 60), shape("rectangle", 300, 200, 100, 60)];
+    const free = connect(from, to, true);
+    expect(connect(from, to, true, { toSide: "left" })).toEqual(free);
+    expect(connect(from, to, true, { fromSide: "right", toSide: "left" })).toEqual(free);
+    // Another side, or a box in the way, still takes the way around.
+    expect(connect(from, to, true, { toSide: "top" }).at(-1)).toEqual([350, 194]);
+    expect(connect(from, to, true, { toSide: "left", around: [{ x: 180, y: 80, width: 40, height: 40 }] })).not.toEqual(free);
+  });
+
   test("runs as an elbow from the facing sides: straight through what the boxes share, otherwise turning halfway", () => {
     // Side by side, sharing all of their height: one straight segment.
     expect(connect(shape("rectangle", 0, 0, 200, 100), shape("rectangle", 400, 20, 200, 100), true)).toEqual([

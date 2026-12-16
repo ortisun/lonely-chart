@@ -17,7 +17,7 @@
 import type { Plan } from "@lonely-chart/contracts";
 import { ContextMenu, MenuList } from "@lonely-chart/design-system";
 import { type Connecting, type Handle, labelSize, type HandleKinds, HANDLES, PORT_OFFSET_HANDLED_PIXELS, PORT_OFFSET_PIXELS, PORT_TARGET_PIXELS, PORTS, type Port, type Renderer, SELECTION_GAP_PIXELS, createRenderer, themeFromTokens, wordsAt } from "@lonely-chart/renderer-svg";
-import { type Frame, type NodeFrame, PlanIndex, frameAt, objectsAt, pathTo } from "@lonely-chart/visual-runtime";
+import { type Frame, type NodeFrame, PlanIndex, type Side as RuntimeSide, frameAt, objectsAt, pathTo } from "@lonely-chart/visual-runtime";
 
 import { ARRANGE_KEYS, type Arrangement, DISTRIBUTE_KEYS, type Placed } from "./align.ts";
 import type { Layering } from "./style.ts";
@@ -35,7 +35,8 @@ import { findThings, foundWords, nextFound } from "./find.ts";
 import { type Box, boundsOf, GRID, SNAP_PIXELS, type Snapped, snapMove } from "./snap.ts";
 import { LOCK_KEY, shapeOfTool, type Tool, toolOfKey } from "./tools.ts";
 import { simplified, snapAngle } from "./drawn.ts";
-import type { Grip, RouteTarget } from "./route.ts";
+import { COPY_LEVEL_PIXELS, copyAt, type Joinable, MAGNET_PIXELS, portToward, previewRoute, pullAt, pulling } from "./magnet.ts";
+import { type Grip, type RouteTarget, SIDE_SNAP_PIXELS, sideNear } from "./route.ts";
 import { type MutableRefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /** How far, in pixels on screen, a press must travel before it is a drag and not a click. */
@@ -127,7 +128,7 @@ export interface CanvasProps {
   /** The keys of the boxes that can be connected, which show their ports under the pointer. */
   readonly connectables?: ReadonlySet<string>;
   /** Asked to connect the box `from` to the box `to`, by a drag from a port dropped on a box or by the list of A. */
-  readonly onConnect?: (from: string, to: string, view: string | null) => void;
+  readonly onConnect?: (from: string, to: string, view: string | null, toSide?: RuntimeSide | null) => void;
   /** The list that A opens: the box it connects from, and the boxes it can connect to, by key and title. */
   readonly connectList?: { readonly from: string; readonly title: string; readonly targets: readonly { readonly key: string; readonly title: string }[] } | null;
   /** Asked to open the list of A for the one box selected, or to close it with null. */
@@ -175,9 +176,11 @@ export interface CanvasProps {
   readonly onLayer?: (how: Layering) => void;
   /**
    * Asked to add a copy of the box `from` on `side` of it, connected from it: by a click on a
-   * port, as the arrows of draw.io, or by **Add a connected box** of the pad and of the menu.
+   * port, as the arrows of draw.io, by **Add a connected box** of the pad and of the menu, by
+   * Ctrl or Cmd with an arrow, as Excalidraw's flowchart, or by a connector dragged from the
+   * box and dropped on no box, which gives `at`, the corner of the copy.
    */
-  readonly onAddConnected?: (from: string, side: Port, view: string | null) => void;
+  readonly onAddConnected?: (from: string, side: Port, view: string | null, at?: readonly [number, number]) => void;
   /** Asked to give the box `key` the shape `shape`, from the pad's **Change the shape**. */
   readonly onShape?: (key: string, shape: string, view: string | null) => void;
   /** How the canvas looks at the scene when it opens: the whole scene by default. */
@@ -253,6 +256,9 @@ interface Press {
   /** For a connection: the port pressed, and the box under the pointer that it would join. */
   readonly port?: Port | null;
   target?: string | null;
+  /** For a connection: the side of the target the end is fixed to, and the copy a drop on no box adds. */
+  side?: RuntimeSide | null;
+  ghost?: Box | null;
   resizing: ResizeSession | null;
   rotating: RotateSession | null;
   /** For a turn: the center of the box, in scene units, and the angle of the press around it. */
@@ -432,9 +438,11 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     if (!drawing.current || !shown.current) return;
     drawing.current.renderer.setSelection(selected);
     drawing.current.renderer.setHandles(handles, handleKinds);
+    // Only viewing offers no edit, so the box under the pointer gives up its ports.
+    if (modes.viewing) hovered.current = null;
     connecting(null);
     paint(shown.current.frame);
-  }, [selected, handles, handleKinds, connectList]);
+  }, [selected, handles, handleKinds, connectList, modes.viewing]);
 
   // Ctrl A and Select all of the menu: every object of the scene on screen.
   const selectAll = () => {
@@ -634,24 +642,30 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (!done.center) return 0;
       return angleOf(done.center, clientX, clientY) - angleOf(done.center, done.x, done.y);
     };
-    // The topmost box that can be connected under a point of the scene, apart from `except`.
-    const boxAt = (point: readonly [number, number], except: string | null, margin = 0): string | null => {
+    // The topmost box that can be connected under a point of the scene.
+    const boxAt = (point: readonly [number, number]): string | null => {
       const nodes = shown.current?.frame.nodes ?? [];
       const away = untouchable();
       for (let at = nodes.length - 1; at >= 0; at -= 1) {
         const node = nodes[at];
-        if (!node || node.key === except || node.points.length > 0 || !latest.current.connectables.has(node.key) || away.has(node.key)) continue;
-        if (point[0] >= node.x - margin && point[0] <= node.x + node.width + margin && point[1] >= node.y - margin && point[1] <= node.y + node.height + margin) return node.key;
+        if (!node || node.points.length > 0 || !latest.current.connectables.has(node.key) || away.has(node.key)) continue;
+        if (point[0] >= node.x && point[0] <= node.x + node.width && point[1] >= node.y && point[1] <= node.y + node.height) return node.key;
       }
       return null;
     };
-    // The box an end of a connector dragged to a point would join: the topmost box that can be
-    // connected, reached a little beyond its outline, where its ports stand.
-    const targetAt = (point: readonly [number, number]): RouteTarget | null => {
-      const key = boxAt(point, null, (SELECTION_GAP_PIXELS + PORT_OFFSET_PIXELS + PORT_TARGET_PIXELS / 2) * scaleOf());
-      const node = key ? shown.current?.frame.nodes.find((each) => each.key === key) : undefined;
-      return key && node ? { key, box: { x: node.x, y: node.y, width: node.width, height: node.height } } : null;
+    // The boxes a connection from `except` can join, bottom first, where they stand.
+    const joinables = (except: string | null): Joinable[] => {
+      const away = untouchable();
+      return (shown.current?.frame.nodes ?? []).flatMap((node) =>
+        node.key === except || node.points.length > 0 || !latest.current.connectables.has(node.key) || away.has(node.key) ? [] : [{ key: node.key, box: { x: node.x, y: node.y, width: node.width, height: node.height } }],
+      );
     };
+    const boxOfKey = (key: string | null): Box | null => {
+      const node = key ? shown.current?.frame.nodes.find((each) => each.key === key) : undefined;
+      return node ? { x: node.x, y: node.y, width: node.width, height: node.height } : null;
+    };
+    // The box an end of a connector dragged to a point would join, pulled as a new connection is.
+    const targetAt = (point: readonly [number, number]): RouteTarget | null => pulling(joinables(null), point, MAGNET_PIXELS * scaleOf());
     // Under the pointer, a box that can be connected shows its ports, and keeps them while the
     // pointer goes out to one of them.
     const hover = (event: PointerEvent) => {
@@ -667,7 +681,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         point[0] <= current.x + current.width + reach &&
         point[1] >= current.y - reach &&
         point[1] <= current.y + current.height + reach;
-      const next = boxAt(point, null) ?? (near ? (hovered.current ?? null) : null);
+      const next = boxAt(point) ?? (near ? (hovered.current ?? null) : null);
       if (next === hovered.current) return;
       hovered.current = next;
       connecting(null);
@@ -741,7 +755,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       }
       if (tool === "arrow") {
         event.preventDefault();
-        const from = boxAt(toScene(event.clientX, event.clientY), null);
+        const from = boxAt(toScene(event.clientX, event.clientY));
         if (!from) {
           latest.current.onSay?.("Drag from a box to another box to connect them. A box of a drawing made from a source does not connect.");
           return;
@@ -913,7 +927,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         frameRequest = requestAnimationFrame(() => {
           if (!position) return;
           const previewed = frameAt(new PlanIndex(session.preview(at, over, scale)), position, EDITING);
-          connecting(over ? { from: over.key, target: over.key } : null);
+          connecting(over ? { from: over.key, target: over.key, side: sideNear(over.box, at, SIDE_SNAP_PIXELS * scale) } : null);
           // An end over no box is drawn at the pointer, as a rubber band.
           const loose = grip.kind === "end" && !over;
           paint(loose ? { ...previewed, nodes: previewed.nodes.map((node) => (node.key === key && node.points.length >= 2 ? { ...node, points: grip.end === "to" ? [...node.points.slice(0, -1), at] : [at, ...node.points.slice(1)] } : node)) } : previewed);
@@ -925,8 +939,20 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         if (!press.dragged && pixels < DRAG_THRESHOLD_PIXELS) return;
         press.dragged = true;
         const to = toScene(event.clientX, event.clientY);
-        press.target = boxAt(to, press.key);
-        const state = { from: press.key, port: press.port ?? null, to, target: press.target };
+        // The box near the end pulls it, and the middle of a side fixes it there; over no box,
+        // and out of the box it comes from, the end shows the copy a drop adds. The line is the
+        // connector as it will be drawn.
+        const unit = scaleOf();
+        const pull = pullAt(joinables(press.key), to, MAGNET_PIXELS * unit, SIDE_SNAP_PIXELS * unit);
+        const fromBox = boxOfKey(press.key);
+        const ghost = !pull && fromBox && latest.current.onAddConnected && !pullAt([{ key: press.key ?? "", box: fromBox }], to, MAGNET_PIXELS * unit, 0) ? copyAt(fromBox, to, COPY_LEVEL_PIXELS * unit) : null;
+        press.target = pull?.key ?? null;
+        press.side = pull?.side ?? null;
+        press.ghost = ghost;
+        const end = pull?.box ?? ghost;
+        const around = end ? joinables(press.key).flatMap((each) => (each.key === pull?.key ? [] : [each.box])) : [];
+        const route = fromBox && end ? previewRoute(fromBox, end, pull?.side ?? null, around) : null;
+        const state = { from: press.key, port: press.port ?? null, to, target: press.target, route, side: press.side, ghost };
         cancelAnimationFrame(frameRequest);
         frameRequest = requestAnimationFrame(() => {
           connecting(state);
@@ -1062,7 +1088,11 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (done.handle === "port") {
         connecting(null);
         if (shown.current) paint(shown.current.frame);
-        if (done.dragged && done.target && done.key) latest.current.onConnect?.(done.key, done.target, view());
+        if (done.dragged && done.target && done.key) latest.current.onConnect?.(done.key, done.target, view(), done.side ?? null);
+        // Dropped on no box, the connector brings a copy of its box there, connected, as draw.io
+        // clones a shape where its arrow is dropped.
+        const fromBox = boxOfKey(done.key);
+        if (done.dragged && !done.target && done.ghost && done.key && fromBox) latest.current.onAddConnected?.(done.key, portToward(fromBox, done.ghost), view(), [done.ghost.x, done.ghost.y]);
         // A click on a port, with no drag, adds a connected copy on its side, as draw.io's arrows do.
         if (!done.dragged && done.port && done.key && latest.current.tool !== "arrow") latest.current.onAddConnected?.(done.key, done.port, view());
         // The tool Arrow is used once a drag ends, joined or not, as in Excalidraw.
@@ -1323,6 +1353,18 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         if (verb !== "paste" && now.length === 0) return;
         event.preventDefault();
         latest.current.onClipboard?.(verb, now, view());
+        return;
+      }
+      // Ctrl or Cmd with an arrow adds the next box that way, connected from the one box
+      // selected, and selects it, so the next press goes on from it, as Excalidraw's flowchart.
+      const flow = { ArrowUp: "n", ArrowRight: "e", ArrowDown: "s", ArrowLeft: "w" } as const;
+      const toward = flow[event.key as keyof typeof flow];
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && toward && !event.defaultPrevented && shown.current) {
+        if (event.target !== region && !stage.current?.contains(event.target as Node)) return;
+        const [one, ...more] = latest.current.selected;
+        if (one === undefined || more.length > 0 || !latest.current.connectables.has(one) || !latest.current.onAddConnected) return;
+        event.preventDefault();
+        latest.current.onAddConnected(one, toward, view());
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || !shown.current) return;

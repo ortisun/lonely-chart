@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, DASH, DOTS, HANDLES, INSERT_HANDLE_OPACITY, ROUTE_HANDLE_PIXELS, routeHandles, roundDiamond, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, portArrow, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, cylinderPath, fitted, labelSize, textWidth, themeFromTokens, wordsAt, wrappedLabel } from "../src/index.ts";
+import { CURSOR_GAP, DASH, DOTS, HANDLES, INSERT_HANDLE_OPACITY, ROUTE_HANDLE_PIXELS, routeHandles, roundDiamond, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, portArrow, ROTATE_HANDLE_PIXELS, SIDE_POINT_CHOSEN_PIXELS, SIDE_POINT_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, cylinderPath, fitted, labelSize, textWidth, themeFromTokens, wordsAt, wrappedLabel } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -522,6 +522,41 @@ describe("the SVG renderer", () => {
     renderer.setConnecting({ from: "b" });
     renderer.render(frame([box("b", 600), box("c", 1200)]));
     expect(element.querySelector("[data-connect] circle[data-port='n']")?.getAttribute("cy")).toBe("64");
+  });
+
+  test("draws the route a connection will take, the middles of the target's sides, and the copy a drop on no box adds", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    renderer.setViewport(960, 540);
+    // Over Box c, fixed to its left side: the route in place of the straight line, and four
+    // points, the left one filled and larger.
+    renderer.setConnecting({ from: "b", port: "e", to: [1190, 150], target: "c", side: "left", route: [[1000, 150], [1194, 150]] });
+    renderer.render(frame([box("b", 600), box("c", 1200)]));
+    expect(element.querySelector("[data-connect-line]")?.getAttribute("display")).toBe("none");
+    const route = element.querySelector("[data-connect-route]");
+    expect([route?.getAttribute("points"), route?.getAttribute("display"), route?.getAttribute("stroke-dasharray")]).toEqual(["1000,150 1194,150", "inline", "6 4"]);
+    const points = [...element.querySelectorAll<SVGCircleElement>("[data-side-point]")];
+    expect(points.map((point) => [point.getAttribute("data-side-point"), point.getAttribute("cx"), point.getAttribute("cy"), point.getAttribute("data-chosen")])).toEqual([
+      ["top", "1400", "100", "false"],
+      ["right", "1600", "150", "false"],
+      ["bottom", "1400", "200", "false"],
+      ["left", "1200", "150", "true"],
+    ]);
+    // Two units a pixel: the chosen point is 12 pixels across, the others 8.
+    expect([points[3]?.getAttribute("r"), points[0]?.getAttribute("r")]).toEqual([String(SIDE_POINT_CHOSEN_PIXELS), String(SIDE_POINT_PIXELS)]);
+    expect(element.querySelector("[data-drop-ghost]")?.getAttribute("display")).toBe("none");
+    // Over no box: the copy a drop adds, dashed, and no target.
+    renderer.setConnecting({ from: "b", port: "s", to: [800, 500], target: null, route: [[800, 200], [800, 444]], ghost: { x: 600, y: 450, width: 400, height: 100 } });
+    renderer.render(frame([box("b", 600), box("c", 1200)]));
+    const ghost = element.querySelector("[data-drop-ghost]");
+    expect(["x", "y", "width", "height", "display", "stroke-dasharray"].map((name) => ghost?.getAttribute(name))).toEqual(["600", "450", "400", "100", "inline", "6 4"]);
+    expect(element.querySelector("[data-drop-target]")?.getAttribute("display")).toBe("none");
+    expect([...element.querySelectorAll("[data-side-point]")].map((point) => point.getAttribute("display"))).toEqual(["none", "none", "none", "none"]);
+    // An end of a connector dragged onto Box c: its sides, with no port over the tip.
+    renderer.setConnecting({ from: "c", target: "c", side: null });
+    renderer.render(frame([box("b", 600), box("c", 1200)]));
+    expect(element.querySelector("[data-connect] circle[data-port]")?.parentElement?.getAttribute("display")).toBe("none");
+    expect(element.querySelector("[data-side-point='top']")?.getAttribute("display")).toBe("inline");
   });
 
   test("draws the grid of a drag behind the nodes and its guides over them, in the guide color", () => {

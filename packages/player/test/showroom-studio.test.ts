@@ -81,10 +81,11 @@ describe("the shell of the studio in the showroom", () => {
       },
     });
     const rows = [...tile.querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Finding on the canvas", "The command palette", "The keys", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A list of parts", "A list of parts as text", "A Mermaid view", "Lanes of a choice", "Asset drawer", "Asset drawer, searched", "Asset drawer, a set that did not arrive", "First steps", "First steps, all done", "Drawing with the tools", "The style of a diamond", "Changing the route of a connector", "Containers, lanes and layers", "Your library", "Replace with an asset", "Export image", "Only viewing", "Without panels", "Proposals of an agent", "Proposals, reviewed"]);
-    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 6", "dark 6", "light 6", "dark 6", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 3", "dark 3", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1", "light 4", "dark 4", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 5", "dark 5", "light 0", "dark 0", "light 7", "dark 7", "light 7", "dark 7", "light 8", "dark 8", "light 9", "dark 9", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0"]);
-    // Every state with a document shows its code, in both themes: forty-two states.
-    expect(coded).toHaveLength(84);
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual(["No document", "Opening, after 300 ms", "Could not be opened", "Does not compile", "On the canvas", "A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moving a scene", "A moment of the scene", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Finding on the canvas", "The command palette", "The keys", "Snapping", "Zoomed in", "Last plan kept", "Not saved", "Changed on disk", "A list of parts", "A list of parts as text", "A Mermaid view", "Lanes of a choice", "Asset drawer", "Asset drawer, searched", "Asset drawer, a set that did not arrive", "First steps", "First steps, all done", "Drawing with the tools", "The style of a diamond", "Changing the route of a connector", "Containers, lanes and layers", "Your library", "Replace with an asset", "A connector over no box", "Export image", "Only viewing", "Without panels", "Proposals of an agent", "Proposals, reviewed"]);
+    expect(drawn).toEqual(["light 0", "dark 0", "light 0", "dark 0", "light 2", "dark 2", "light 0", "dark 0", "light 6", "dark 6", "light 6", "dark 6", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 3", "dark 3", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 1", "dark 1", "light 4", "dark 4", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 5", "dark 5", "light 0", "dark 0", "light 7", "dark 7", "light 7", "dark 7", "light 8", "dark 8", "light 9", "dark 9", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0", "light 0", "dark 0"]);
+    // Every state with a document shows its code, in both themes, but the two drags of a
+    // connector, which keep it folded: forty-one states.
+    expect(coded).toHaveLength(82);
     // "Export image" pictures Transport and Session alone, 400 units wide with 16 on each side.
     expect(pictured).toEqual(["light 0 session transport 432", "dark 0 session transport 432"]);
     // Every canvas draws what the moment does not show faint, as the studio does; the selection
@@ -97,14 +98,15 @@ describe("the shell of the studio in the showroom", () => {
     expect(times).toEqual([2100, 2100, 1500, 1500]);
     expect(scenes).toEqual(["what-tcp-ip-implements", "what-tcp-ip-implements", "what-tcp-ip-implements", "what-tcp-ip-implements", "down-the-sender", "down-the-sender", "down-the-sender", "down-the-sender", "into-a-pod", "into-a-pod", "two-hosts", "two-hosts", "two-hosts", "two-hosts", "two-hosts", "two-hosts"]);
     // The selection, in both themes: Transport outlined, and its text selected; then Transport and Session moved, Session and Transport taken by area, the styled connector, and the box whose words stand at its top left.
-    expect(outlined).toEqual(["transport", "transport", "transport", "session", "transport", "session", "session", "transport", "session", "transport", "covers-transport", "covers-transport", "tcp-ip-application", "tcp-ip-application", "transport", "transport", "message", "message", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "hosts/same-layer", "hosts/same-layer", "carried-by", "carried-by", "process/shop", "process/shop", "transport", "transport", "transport", "session", "transport", "session"]);
+    expect(outlined).toEqual(["transport", "transport", "transport", "session", "transport", "session", "session", "transport", "session", "transport", "covers-transport", "covers-transport", "tcp-ip-application", "tcp-ip-application", "transport", "transport", "message", "message", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "hosts/same-layer", "hosts/same-layer", "carried-by", "carried-by", "process/shop", "process/shop", "transport", "transport", "transport", "session", "transport", "session"]);
     // One box selected shows its handles; two moved together show none; a drag from a port
-    // of Transport, whose ports take the place of its handles, joins it to Network.
-    expect(handled).toEqual(["transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "hosts/same-layer", "hosts/same-layer", "carried-by", "carried-by", "process/shop", "process/shop", "transport", "transport"]);
+    // of Transport, whose ports take the place of its handles, joins it to Physical, and one
+    // over no box shows the copy it would add.
+    expect(handled).toEqual(["transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "transport", "hosts/same-layer", "hosts/same-layer", "carried-by", "carried-by", "process/shop", "process/shop", "transport", "transport"]);
     // "Changing the route of a connector" draws the handles of the route of the connector from Transport to the cable.
     expect(routed).toEqual(["carried-by", "carried-by"]);
     // "Making from a box" shows the ports of Transport, with their arrows, and no drag.
-    expect(joined).toEqual(["transport network", "transport network", "transport undefined", "transport undefined"]);
+    expect(joined).toEqual(["transport physical", "transport physical", "transport undefined", "transport undefined", "transport null", "transport null"]);
     // Transport held over its column draws the grid and its guides, in both themes.
     expect(guided).toHaveLength(2);
     expect(guided[0]).toBeGreaterThan(3);
@@ -118,7 +120,7 @@ describe("the shell of the studio in the showroom", () => {
       ...Array(2).fill('<appearance entity="tcp-ip-application" shape="rectangle" at="1200, 100" size="460, 360" text="Application: HTTP, DNS, TLS" text-align="left" vertical-align="top"/>'),
       ...Array(2).fill('<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport"/>'),
       ...Array(2).fill('<move target="message" to="720, 270" duration="500ms"/>'),
-      ...Array(14).fill('<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport"/>'),
+      ...Array(12).fill('<appearance entity="transport" shape="rectangle" at="760, 490" size="400, 100" text="4 Transport"/>'),
       ...Array(2).fill('<appearance id="same-layer" shape="diamond" at="760, 400" size="400, 240" text="Same layer?" fill="pale-yellow"/>'),
       ...Array(2).fill('<appearance relation="carried-by" connector="elbow"/>'),
       ...Array(2).fill('<appearance id="shop" members="order pay" shape="rectangle" at="160, 180" size="1600, 300" text="The shop"/>'),
@@ -203,11 +205,11 @@ describe("the shell of the studio in the showroom", () => {
     expect(tile.querySelector("tbody tr:nth-child(40) #studio-drawer [aria-label='Your library']")).toBeNull();
     // "Export image" draws its picture in the dialog; "Only viewing" has no tool and hides the
     // inspector, and "Without panels" hides the top bar and keeps the tools.
-    expect(tile.querySelector<HTMLElement>("tbody tr:nth-child(41) td.lc-dark .studio-export-preview")?.dataset.drawn).toBe("dark");
-    expect(tile.querySelector("tbody tr:nth-child(42) .studio-tools")).toBeNull();
-    expect(tile.querySelector("tbody tr:nth-child(42) #studio-inspector")?.hasAttribute("hidden")).toBe(true);
-    expect(tile.querySelector("tbody tr:nth-child(43) .studio-top")?.hasAttribute("hidden")).toBe(true);
-    expect(tile.querySelector("tbody tr:nth-child(43) .studio-tools")).not.toBeNull();
+    expect(tile.querySelector<HTMLElement>("tbody tr:nth-child(42) td.lc-dark .studio-export-preview")?.dataset.drawn).toBe("dark");
+    expect(tile.querySelector("tbody tr:nth-child(43) .studio-tools")).toBeNull();
+    expect(tile.querySelector("tbody tr:nth-child(43) #studio-inspector")?.hasAttribute("hidden")).toBe(true);
+    expect(tile.querySelector("tbody tr:nth-child(44) .studio-top")?.hasAttribute("hidden")).toBe(true);
+    expect(tile.querySelector("tbody tr:nth-child(44) .studio-tools")).not.toBeNull();
     const aligned = [...(tile.querySelector("tbody tr:nth-child(10) td.lc-light .studio-inspector")?.querySelectorAll(".ds-label") ?? [])].map((each) => each.textContent);
     expect(aligned).toEqual(expect.arrayContaining(["Text align", "Text position"]));
     expect(styled.views.find((view) => view.id === "models")?.appearances.find((each) => each.entity === "tcp-ip-application")?.properties).toMatchObject({ "text-align": "left", "vertical-align": "top" });

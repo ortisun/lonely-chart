@@ -125,6 +125,13 @@ describe("a connected copy", () => {
     expect((connectedCopy(plan, "v", "pod", "e", POD) as ConnectedCopy).at).toEqual([740, 100]);
   });
 
+  test("stands where it is dropped, inside the view, when a place is given", () => {
+    const plan = compiler.compile(LONE).plan as Plan;
+    expect((connectedCopy(plan, "v", "pod", "s", POD, undefined, [420, 600]) as ConnectedCopy).at).toEqual([420, 600]);
+    // Dropped past the edge of the view, 1920 by 1080, it comes back inside.
+    expect((connectedCopy(plan, "v", "pod", "e", POD, undefined, [1900, 1050]) as ConnectedCopy).at).toEqual([1720, 980]);
+  });
+
   test("gives a box with no thing of the model, and its copy, a thing each", () => {
     const plan = compiler.compile(LONE).plan as Plan;
     const made = connectedCopy(plan, "v", "v/note", "e", NOTE) as ConnectedCopy;
