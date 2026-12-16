@@ -1239,7 +1239,8 @@ export interface ConnectOptions {
  * joined by one turn. An elbow that this way would cross one of the boxes `around` goes
  * around them instead ({@link routeAround}). With bends, the connector passes through each
  * ({@link throughBends}); with a fixed side, it leaves or enters the middle of that side, an
- * elbow on the way of least length and turns. The end stops {@link CONNECTOR_END_GAP} short of
+ * elbow as it runs by itself when it already meets that middle, otherwise on the way of least
+ * length and turns. The end stops {@link CONNECTOR_END_GAP} short of
  * the outline.
  *
  * @example
@@ -1257,6 +1258,10 @@ export function connect(from: Box, to: Box, elbow: boolean, options: ConnectOpti
     return shortened([start ?? outline(from, end ?? b), end ?? outline(to, start ?? a)]);
   }
   if (fromSide || toSide) {
+    // Sides fixed where the elbow runs by itself change nothing: it still turns halfway, not
+    // close to the box, where its tip would have no room.
+    const plain = elbowBetween(from, to, a, b);
+    if (meets(plain[0], from, fromSide) && meets(plain.at(-1), to, toSide) && !crosses(plain, around)) return shortened(plain);
     const routed = routeAround(from, to, around, fromSide ? [fromSide] : undefined, toSide ? [toSide] : undefined);
     if (routed) return shortened(routed);
   }
@@ -1266,6 +1271,13 @@ export function connect(from: Box, to: Box, elbow: boolean, options: ConnectOpti
     if (routed) return shortened(routed);
   }
   return shortened(plain);
+}
+
+/** Whether an end of a route stands at the middle of the side fixed for it, or no side is. */
+function meets(end: Point | undefined, box: Box, side: Side | null): boolean {
+  if (!side) return true;
+  const middle = sideMiddle(box, side);
+  return end !== undefined && end[0] === middle[0] && end[1] === middle[1];
 }
 
 /** The elbow of {@link connect} between two boxes, before its end is shortened. */

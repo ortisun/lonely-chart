@@ -106,14 +106,29 @@ export const PORT_OFFSET_HANDLED_PIXELS = 28;
 /**
  * What {@link Renderer.setConnecting} draws: the ports of the box `from`, and while a drag
  * goes on, a line from its `port` to the point `to` and the box `target` outlined as the
- * place to drop.
+ * place to drop. Given a `route`, the line is that route, the connector as it will be drawn,
+ * in place of the straight line; the target shows the middles of its four sides, the one of
+ * `side` filled, as the end is fixed there; and a `ghost` is drawn as a dashed box, where a
+ * drop on no box adds a copy.
  */
 export interface Connecting {
   readonly from: string;
   readonly port?: Port | null;
   readonly to?: readonly [number, number] | null;
   readonly target?: string | null;
+  /** The points of the connector a drop would make, in scene units. */
+  readonly route?: readonly (readonly [number, number])[] | null;
+  /** The side of `target` the end is fixed to, or null when its route chooses; absent, the target shows no side. */
+  readonly side?: "top" | "right" | "bottom" | "left" | null;
+  /** Where a drop on no box would add a copy, in scene units. */
+  readonly ghost?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null;
 }
+
+/** The diameter, in pixels on screen, of the middle of a side of the box a connector is dragged to. */
+export const SIDE_POINT_PIXELS = 8;
+
+/** The diameter, in pixels on screen, of the middle of the side the end of a connector is fixed to. */
+export const SIDE_POINT_CHOSEN_PIXELS = 12;
 
 /**
  * A guide while something moves in the studio, in scene units: a `line` of alignment through
@@ -754,10 +769,36 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
         arrow.setAttribute("pointer-events", "none");
         ports.append(area, dot, arrow);
       }
-      connectLayer.append(target, line, ports);
+      const route = make("polyline");
+      route.dataset["connectRoute"] = "";
+      route.setAttribute("fill", "none");
+      route.setAttribute("stroke-width", "2");
+      route.setAttribute("stroke-dasharray", "6 4");
+      route.setAttribute("stroke-linejoin", "round");
+      route.setAttribute("vector-effect", "non-scaling-stroke");
+      route.setAttribute("pointer-events", "none");
+      const ghost = make("rect");
+      ghost.dataset["dropGhost"] = "";
+      ghost.setAttribute("stroke-width", "1.5");
+      ghost.setAttribute("stroke-dasharray", "6 4");
+      ghost.setAttribute("vector-effect", "non-scaling-stroke");
+      ghost.setAttribute("pointer-events", "none");
+      const sides = make("g");
+      for (const side of ["top", "right", "bottom", "left"] as const) {
+        const point = make("circle");
+        point.dataset["sidePoint"] = side;
+        point.setAttribute("stroke-width", "1.5");
+        point.setAttribute("vector-effect", "non-scaling-stroke");
+        point.setAttribute("pointer-events", "none");
+        sides.append(point);
+      }
+      // The route runs under the ports, so that their arrows stay clear.
+      connectLayer.append(target, line, route, ghost, ports, sides);
     }
-    const [targetBox, line, ports] = [...connectLayer.children] as [SVGRectElement, SVGLineElement, SVGGElement];
+    const [targetBox, line, routeLine, ghostBox, ports, sidePoints] = [...connectLayer.children] as [SVGRectElement, SVGLineElement, SVGPolylineElement, SVGRectElement, SVGGElement, SVGGElement];
     setAttribute(ports, "transform", turn(node));
+    // An end of a connector dragged onto this box: its ports would cover the tip.
+    setAttribute(ports, "display", connecting.target === connecting.from ? "none" : "inline");
     PORTS.forEach((port, at) => {
       const [x, y] = local[port];
       for (const [circle, radius] of [
@@ -782,7 +823,28 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     });
     // The line leaves the port where it stands on screen, the box turned or not.
     const pressed = connecting.port ? local[connecting.port] : null;
-    if (pressed && connecting.to) {
+    const route = connecting.route && connecting.route.length >= 2 ? connecting.route : null;
+    if (route) {
+      setAttribute(routeLine, "points", route.map(([x, y]) => `${round(x)},${round(y)}`).join(" "));
+      setAttribute(routeLine, "stroke", theme.selection);
+      setAttribute(routeLine, "display", "inline");
+    } else {
+      setAttribute(routeLine, "display", "none");
+    }
+    const ghost = connecting.ghost ?? null;
+    if (ghost) {
+      setAttribute(ghostBox, "x", String(round(ghost.x)));
+      setAttribute(ghostBox, "y", String(round(ghost.y)));
+      setAttribute(ghostBox, "width", String(round(ghost.width)));
+      setAttribute(ghostBox, "height", String(round(ghost.height)));
+      setAttribute(ghostBox, "stroke", theme.selection);
+      setAttribute(ghostBox, "fill", theme.selection);
+      setAttribute(ghostBox, "fill-opacity", "0.08");
+      setAttribute(ghostBox, "display", "inline");
+    } else {
+      setAttribute(ghostBox, "display", "none");
+    }
+    if (pressed && connecting.to && !route) {
       const [from] = turned([pressed], node);
       setAttribute(line, "x1", String(round(from?.[0] ?? 0)));
       setAttribute(line, "y1", String(round(from?.[1] ?? 0)));
@@ -806,6 +868,37 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     } else {
       setAttribute(targetBox, "display", "none");
     }
+    // While a connector is dragged to a box, the middles of its sides show where the end can be
+    // fixed, as draw.io shows its connection points; the one it is fixed to is filled.
+    const showSides = target !== undefined && target.points.length === 0 && connecting.side !== undefined;
+    const middles = target ? sideMiddles(boundsOf(target)) : null;
+    for (const point of [...sidePoints.children] as SVGCircleElement[]) {
+      const side = point.dataset["sidePoint"] as keyof NonNullable<typeof middles>;
+      const at = middles?.[side];
+      if (!showSides || !at) {
+        setAttribute(point, "display", "none");
+        continue;
+      }
+      const chosen = connecting.side === side;
+      setAttribute(point, "cx", String(round(at[0])));
+      setAttribute(point, "cy", String(round(at[1])));
+      setAttribute(point, "r", String(round(((chosen ? SIDE_POINT_CHOSEN_PIXELS : SIDE_POINT_PIXELS) / 2) * unit)));
+      setAttribute(point, "fill", chosen ? theme.selection : theme.canvas);
+      setAttribute(point, "stroke", theme.selection);
+      setAttribute(point, "data-chosen", chosen ? "true" : "false");
+      setAttribute(point, "display", "inline");
+    }
+    setAttribute(sidePoints, "transform", target ? turn(target) : "");
+  }
+
+  // The middles of the four sides of a box, in scene units.
+  function sideMiddles(box: { x: number; y: number; width: number; height: number }): Readonly<Record<"top" | "right" | "bottom" | "left", readonly [number, number]>> {
+    return {
+      top: [box.x + box.width / 2, box.y],
+      right: [box.x + box.width, box.y + box.height / 2],
+      bottom: [box.x + box.width / 2, box.y + box.height],
+      left: [box.x, box.y + box.height / 2],
+    };
   }
 
   // The handles of the route of a connector: each a transparent circle of the size of a target

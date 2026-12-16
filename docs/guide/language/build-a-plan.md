@@ -611,7 +611,9 @@ that, as an edge of draw.io takes waypoints and fixed points:
 | `from-side` | `top`, `right`, `bottom`, `left` | The connector leaves the middle of that side of the box it starts from |
 | `to-side` | `top`, `right`, `bottom`, `left` | The connector enters the middle of that side of the box it ends on |
 
-An elbow with no bends that would cross another box of its view goes around it instead. It
+An elbow whose ends are fixed to the sides it would take by itself keeps its route, turning
+halfway between the two boxes. Fixed to another side, or when it would cross another box of
+its view, an elbow with no bends goes around instead. It
 keeps 24 units from every box, runs 24 units straight out of the side it leaves, and takes the
 way of least length, each turn counting as 60 units of length. A box that overlaps one of its two ends,
 such as a frame drawn around them, is not gone around. An elbow with bends leaves and enters
@@ -895,6 +897,7 @@ OSI Model all conform to the schema, measured on 2026-12-11
 | Date | What changed |
 |---|---|
 | 2026-12-15 | "Draw a box by hand": `fill-style`, `sloppiness` and `font-family`, with fixture 149 ([the note](../../verification/2026-12-15-the-drawn-look.md)). |
+| 2026-12-15 | An elbow fixed to the sides it takes by itself turns halfway between its boxes, not close to the one it enters. |
 | 2026-12-15 | "Hold boxes in a container": a group with `at`, `size` and `text` is a container, `locked` on an appearance, and `LCL-S013` for `at` without `size`, with fixtures 147 and 148 ([design 11](../../architecture/designs/11-structure-on-the-canvas.md)). |
 | 2026-12-14 | "Fade a thing and square its corners": `opacity` and `edges`, with fixtures 145 and 146. |
 | 2026-12-14 | "Color an appearance": the five shades of each color of the palette, `faint-`, `pale-`, `soft-`, the hue and `deep-`, as the color picker offers them. |

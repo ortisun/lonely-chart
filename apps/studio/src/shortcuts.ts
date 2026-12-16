@@ -43,6 +43,7 @@ export const SHORTCUTS: readonly ShortcutGroup[] = [
       { keys: [["Mod", "A"]], does: "Select all" },
       { keys: [["Enter"]], does: "Edit the words of what is selected" },
       { keys: [["A"]], does: "Connect the box selected to another" },
+      { keys: [["Mod", "↑"], ["Mod", "→"], ["Mod", "↓"], ["Mod", "←"]], does: "Add the next box that way, connected" },
       { keys: [["Tab"]], does: "Select the next thing" },
       { keys: [["Escape"]], does: "Select nothing" },
       { keys: [["←"], ["→"], ["↑"], ["↓"]], does: "Nudge by 1 unit; with Shift, by 10" },
