@@ -7,19 +7,35 @@
 // dialog of a timeline uses the styles of the page of timelines.
 import type { Plan, Scene } from "@lonely-chart/contracts";
 import { type Connecting, type Guides, type HandleKinds, type Renderer, type Theme, createRenderer, exportSvg } from "@lonely-chart/renderer-svg";
-import { PlanIndex, type TexRenderer, type TextMeasure, type Timeline, badgeEdge, badgeInk, estimateText, frameAt, keptPlate, markPlate, pathTo, record } from "@lonely-chart/visual-runtime";
-import { BOUND, DIAGRAMS, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
+import {
+  PlanIndex,
+  type TexRenderer,
+  type TextMeasure,
+  type Timeline,
+  badgeEdge,
+  badgeInk,
+  estimateText,
+  exploreFrame,
+  frameAt,
+  keptPlate,
+  markPlate,
+  pathTo,
+  record,
+} from "@lonely-chart/visual-runtime";
+import { BOUND, DIAGRAMS, HOOKED, LAYOUTS, PLACED, REPOSITORIES, STORIES } from "virtual:golden-stories";
 import { drawCode } from "@lonely-chart/studio/code";
 import { CONTROLS, HOME, PRESENTATION_EDIT, SHELL } from "virtual:studio-controls";
 import { pictured } from "@lonely-chart/studio/picture";
 
 import { mountCode } from "./edit/code.ts";
 import { GALLERY, type GalleryEntry } from "./gallery/index.ts";
+import { imageAddressOf } from "./images.ts";
 import { Player } from "./player.ts";
 import { AREAS, ASSETS, BADGES, SPECIMENS, type Specimen } from "./showroom/index.ts";
 import { type ShownComponent, shownComponents } from "./showroom/components.ts";
 import { oneAtATime } from "./showroom/queue.ts";
 import { type ShownDrag, dragOfFirstBox } from "./showroom/edits.ts";
+import { handTour, hasDive } from "./showroom/hooks.ts";
 import { EDITED_SCENE, type EditorState } from "./showroom/presentation-edit.ts";
 import { slideShowTile } from "./showroom/presentation.ts";
 import { DIAGRAM_GALLERY, REPOSITORY_DOCUMENTS, didacticLines, storyFeatures } from "./showroom/stories.ts";
@@ -185,7 +201,7 @@ function build(): void {
     element(
       "p",
       { class: "sr-lead" },
-      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(DIAGRAMS.length, "reference")} of the diagram gallery, ${count(REPOSITORIES.length, "story")} whose claims cite their evidence, ${count(BOUND.length, "view")} bound to signals, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, the studio's shell in ${count(SHELL.states.length, "state")}, its home page in ${count(HOME.states.length, "state")} and ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
+      `Everything lonely-chart can show today: ${count(STORIES.length, "golden presentation")}, ${count(LAYOUTS.length, "view")} the compiler lays out, ${count(DIAGRAMS.length, "reference")} of the diagram gallery, ${count(REPOSITORIES.length, "story")} whose claims cite their evidence, ${count(BOUND.length, "view")} bound to signals, ${count(HOOKED.length, "drawing")} whose hooks open views, ${count(GALLERY.length, "timeline")} of the gallery, ${count(SPECIMENS.length, "specimen")} of the animation engine in ${AREAS.length} areas, ${count(COMPONENTS.length, "component")} with their states, the studio's shell in ${count(SHELL.states.length, "state")}, its home page in ${count(HOME.states.length, "state")} and ${count(new Set(CONTROLS.map((control) => control.component)).size, "control")} of the studio in both themes, ${count(ASSETS.length, "asset")} and the colors of both themes. Each timeline plays in place; Open plays it with the full player.`,
     ),
     element(
       "nav",
@@ -226,7 +242,7 @@ function build(): void {
   const diagrams = section(
     "diagrams",
     "Diagram gallery",
-    "One small, correct reference for each notation the compiler reads, from libraries/diagrams/: a document, its Mermaid file when it has one, and the fidelity report a test compares. An author copies a folder to start a story in that notation. Compiled when this page was built.",
+    "One small, correct reference for each notation the compiler reads, from libraries/diagrams/: a document, its Mermaid, Draw.io, Excalidraw or BPMN file when it has one, and the fidelity report a test compares. An author copies a folder to start a story in that notation. Compiled when this page was built.",
     grid(DIAGRAMS.map((story) => storyTile(story, "diagram", DIAGRAM_GALLERY))),
   );
   const repositories = section(
@@ -241,6 +257,18 @@ function build(): void {
     "A canvas whose places are expressions of signals: the end of the secant line of x² at x = 1 is bound to two derived signals of h, and a set animates h from 1 to 0.05, so the line turns toward the tangent while the scene plays. The tile shows the moment the set starts. The player works out every binding at the time of each frame, from the tree the compiler wrote into the plan. Compiled from a fixture of the language when this page was built.",
     // The moment the first set starts: at the end of the scene the secant has shrunk to a point.
     grid(BOUND.map((story) => storyTile(story, "binding", "tests/fixtures/valid", (scene) => scene.steps.find((step) => step.action === "set")?.startMs ?? scene.durationMs))),
+  );
+  const hooks = section(
+    "hooks",
+    "Hooks",
+    "A drawing whose tags pull in other views as the story moves over it. The tag #check of an Excalidraw sketch opens a canvas of the refund policy in a callout beside it, with the region outlined and a leader line; the tag #refund dives into a BPMN process, which grows out of its region while the camera zooms in, and close rises back. The tile shows the moment the first hook is open; Open plays the dive and the rise, and once the story is paused, the marks of its hooks show at the top-right corner of each region: a click, or the arrow keys and Enter, opens one, Escape closes the innermost thing, and the breadcrumb at the top-left rises back. The last tile shows a viewer two dives down by hand, with the breadcrumb and the marks of the first view; on a stage narrower than 600 pixels a callout is a sheet over its lower half. A second sketch opens a picture at each of its tags, a PNG of a form, a JPEG of a receipt and a WebP of a ledger, each with the metadata of its file removed and its caption under it. A third story is a BPMN process that writes no hook: its collapsed subprocess has a diagram of its own in the file, so it dives into it by itself, and that diagram's own collapsed subprocess dives one level deeper. Compiled from fixtures of the language when this page was built.",
+    grid([
+      ...HOOKED.map((story) => storyTile(story, "hook", "tests/fixtures/valid", undefined, firstHook(story.plan as Plan))),
+      ...HOOKED.flatMap((story) => {
+        const tile = byHandTile(story);
+        return tile ? [tile] : [];
+      }),
+    ]),
   );
   const edits = section(
     "edits",
@@ -286,7 +314,7 @@ function build(): void {
   );
   const themes = section("themes", "Themes", "Every color token of the light and dark themes, with the word a document writes for it and its contrast against the canvas. A line or a shape needs 3:1, and text 4.5:1.", element("div", { class: "sr-themes" }, themeTable("light"), themeTable("dark")));
 
-  const main = element("main", { class: "sr-main" }, stories, layout, diagrams, repositories, bindings, edits, timelines, capabilities, components, studio, assets, themes);
+  const main = element("main", { class: "sr-main" }, stories, layout, diagrams, repositories, bindings, hooks, edits, timelines, capabilities, components, studio, assets, themes);
   root.replaceChildren(header, main, dialog());
 }
 
@@ -419,24 +447,35 @@ function grid(tiles: HTMLElement[]): HTMLElement {
  * A tile of a story: its first scene at the time `still` gives, its end by default, and Open.
  * A golden presentation by default.
  */
-function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "examples/golden", still: (scene: Scene) => number = (scene) => scene.durationMs): HTMLElement {
+function storyTile(
+  story: (typeof STORIES)[number],
+  kind = "story",
+  folder = "examples/golden",
+  still: (scene: Scene) => number = (scene) => scene.durationMs,
+  moment?: { readonly path: readonly string[]; readonly timeMs: number },
+): HTMLElement {
   const plan = story.plan as Plan;
-  const svg = canvas(`${story.title}: the first scene, at ${kind === "binding" ? "the start of its first set" : "its end"}`);
+  const svg = canvas(
+    moment
+      ? `${story.title}: the scene ${moment.path.at(-1) ?? ""}, when its first hook is open`
+      : `${story.title}: the first scene, at ${kind === "binding" ? "the start of its first set" : "its end"}`,
+  );
   const stage = element("div", { class: "sr-canvas" });
   stage.append(svg);
   const renderer = createRenderer(svg, rendererTheme(themeName));
-  const index = new PlanIndex(plan);
+  const images = imagesOf(story.images);
+  const index = new PlanIndex(plan, { images });
   const first = plan.stories[0];
   const scene = first?.scenes[0];
   const redraw = (): void => {
     if (!first || !scene) return;
     renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 270);
-    renderer.render(frameAt(index, { story: first.id, path: [scene.id], timeMs: still(scene) }));
+    renderer.render(frameAt(index, moment ? { story: first.id, ...moment } : { story: first.id, path: [scene.id], timeMs: still(scene) }));
   };
   stills.push({ renderer, redraw });
   requestAnimationFrame(redraw);
   const open = element("button", { type: "button", class: "lc-primary" }, "Open the story");
-  open.addEventListener("click", () => openStory(story.title, plan, story.pictures));
+  open.addEventListener("click", () => openStory(story.title, plan, story.pictures, images));
   const scenes = plan.stories.reduce((total, each) => total + each.scenes.length, 0);
   return element(
     "article",
@@ -447,6 +486,50 @@ function storyTile(story: (typeof STORIES)[number], kind = "story", folder = "ex
     element("p", { class: "sr-muted" }, `Uses ${storyFeatures(plan).join(", ")}.`),
     element("ul", { class: "sr-findings", "aria-label": "What the didactic pass found" }, ...didacticLines(story.findings).map((line) => element("li", {}, line))),
     element("div", { class: "sr-actions" }, open),
+  );
+}
+
+/**
+ * The moment the first hook of a story is open: the scenes from the first to the one whose
+ * `open` of a callout, or dive, comes first, in the order written, and the time it ends.
+ */
+function firstHook(plan: Plan): { path: string[]; timeMs: number } | undefined {
+  const scenes = plan.stories[0]?.scenes ?? [];
+  for (const [at, scene] of scenes.entries()) {
+    const open = scene.steps.find((step) => step.action === "open-hook" || (step.action === "transition" && step.effect === "dive"));
+    if (open) return { path: scenes.slice(0, at + 1).map((each) => each.id), timeMs: open.startMs + open.durationMs };
+  }
+  return undefined;
+}
+
+/**
+ * A tile of hooks opened by hand (design 30, decision 16), for the first story whose first
+ * view has a dive: where {@link handTour} ends, drawn, with the breadcrumb and the words of the
+ * marks of the first view.
+ */
+function byHandTile(story: (typeof HOOKED)[number]): HTMLElement | undefined {
+  if (story !== HOOKED.find((each) => hasDive(each.plan as Plan))) return undefined;
+  const index = new PlanIndex(story.plan as Plan, { images: imagesOf(story.images) });
+  const tour = handTour(index);
+  if (!tour) return undefined;
+  const svg = canvas(`${story.title}: opened by hand, ${tour.breadcrumb.join(" › ")}`);
+  const stage = element("div", { class: "sr-canvas" });
+  stage.append(svg);
+  const renderer = createRenderer(svg, rendererTheme(themeName));
+  const redraw = (): void => {
+    renderer.setViewport(stage.clientWidth || 480, stage.clientHeight || 270);
+    renderer.render(exploreFrame(index, tour.position, tour.exploration));
+  };
+  stills.push({ renderer, redraw });
+  requestAnimationFrame(redraw);
+  return element(
+    "article",
+    { class: "sr-tile", id: `hook-by-hand-${story.id}` },
+    stage,
+    element("h3", {}, `${story.title}, by hand`),
+    element("p", { class: "sr-muted" }, `The breadcrumb: ${tour.breadcrumb.join(" › ")}.`),
+    element("p", { class: "sr-muted" }, `The marks of the first view: ${tour.marks.join("; ")}.`),
+    ...(tour.said.length > 0 ? [element("p", { class: "sr-muted" }, `When the story dives, its outline says: ${tour.said.join(" ")}`)] : []),
   );
 }
 
@@ -748,7 +831,17 @@ function openTimeline(entry: GalleryEntry, timeline: Timeline): void {
   openPlayer = new TimelinePlayer(host, timeline, rendererTheme(themeName), { title: entry.title, description: entry.description, reducedMotion });
 }
 
-function openStory(title: string, plan: Plan, pictures: Readonly<Record<string, string>> = {}): void {
+function openStory(title: string, plan: Plan, pictures: Readonly<Record<string, string>> = {}, images: ReadonlyMap<string, string> = new Map()): void {
   const { host } = openDialog(title);
-  openPlayer = new Player(host, plan, rendererTheme(themeName), { reducedMotion, pictures });
+  openPlayer = new Player(host, plan, rendererTheme(themeName), { reducedMotion, pictures, images });
+}
+
+/** The pictures of a compiled story, each checked as a page checks the images it carries. */
+function imagesOf(images: Readonly<Record<string, string>>): Map<string, string> {
+  const checked = new Map<string, string>();
+  for (const [path, address] of Object.entries(images)) {
+    const image = imageAddressOf(address);
+    if (image !== undefined) checked.set(path, image);
+  }
+  return checked;
 }

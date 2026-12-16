@@ -1,0 +1,54 @@
+{
+  "summary": "Draw.io files past a limit of the reader: a shape too far from the origin, a label too long, and containers nested too deep",
+  "xsd": "accepts",
+  "diagnostics": [
+    {
+      "code": "LCL-R084",
+      "severity": "error",
+      "message": "Line 4 of `drawings/far.drawio`: the cell `there` has `x=\"2500000\"`, which is not a number within 1000000 of zero.",
+      "span": {
+        "start": {
+          "line": 10,
+          "column": 30
+        },
+        "end": {
+          "line": 10,
+          "column": 49
+        },
+        "text": "drawings/far.drawio"
+      }
+    },
+    {
+      "code": "LCL-R084",
+      "severity": "error",
+      "message": "Line 3 of `drawings/long-label.drawio`: the label of the cell `policy` has 512 characters, and a label may have 500.",
+      "span": {
+        "start": {
+          "line": 12,
+          "column": 31
+        },
+        "end": {
+          "line": 12,
+          "column": 57
+        },
+        "text": "drawings/long-label.drawio"
+      }
+    },
+    {
+      "code": "LCL-R084",
+      "severity": "error",
+      "message": "Line 34 of `drawings/nested.drawio`: the cell `box-31` is nested more than 32 levels deep, or its parents form a cycle.",
+      "span": {
+        "start": {
+          "line": 14,
+          "column": 33
+        },
+        "end": {
+          "line": 14,
+          "column": 55
+        },
+        "text": "drawings/nested.drawio"
+      }
+    }
+  ]
+}

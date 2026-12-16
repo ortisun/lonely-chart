@@ -387,6 +387,62 @@ impl lcl::resolution::Package for Files<'_> {
             _ => lcl::resolution::Text::NotGiven,
         }
     }
+
+    /// The bytes of an image, given among the texts as a `data:` address in base 64, as
+    /// `data:image/png;base64,iVBOR...`: a browser passes an image the way it passes a text,
+    /// so the compiler's interface keeps its three parts.
+    fn bytes(&self, path: &str, limit: usize) -> lcl::resolution::Bytes {
+        let given = self
+            .texts
+            .iter()
+            .find(|(given, _)| *given == path)
+            .filter(|_| self.contains(path))
+            .and_then(|(_, text)| text.strip_prefix("data:"))
+            .and_then(|address| address.split_once(";base64,"));
+        match given {
+            Some((_, encoded)) => match decode_base64(encoded) {
+                Some(bytes) => lcl::resolution::Bytes::of(&bytes, limit),
+                None => lcl::resolution::Bytes::Refused(
+                    "its address is not base 64 of RFC 4648".to_owned(),
+                ),
+            },
+            None => lcl::resolution::Bytes::NotGiven,
+        }
+    }
+}
+
+/// The bytes of a text in base 64 (RFC 4648, section 4), with or without padding, or None
+/// when it holds another character.
+///
+/// ```text
+/// decode_base64("bGNs") == Some(b"lcl")
+/// decode_base64("bGM=") == Some(b"lc")
+/// ```
+fn decode_base64(text: &str) -> Option<Vec<u8>> {
+    let value = |byte: u8| -> Option<u32> {
+        Some(u32::from(match byte {
+            b'A'..=b'Z' => byte - b'A',
+            b'a'..=b'z' => byte - b'a' + 26,
+            b'0'..=b'9' => byte - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return None,
+        }))
+    };
+    let text = text.trim_end_matches('=').as_bytes();
+    let mut bytes = Vec::with_capacity(text.len() * 3 / 4);
+    for chunk in text.chunks(4) {
+        if chunk.len() == 1 {
+            return None;
+        }
+        let mut joined = 0u32;
+        for (index, &byte) in chunk.iter().enumerate() {
+            joined |= value(byte)? << (18 - 6 * index);
+        }
+        let [_, a, b, c] = joined.to_be_bytes();
+        bytes.extend_from_slice(&[a, b, c][..chunk.len() - 1]);
+    }
+    Some(bytes)
 }
 
 /// The texts of files as JavaScript gives them: a JSON object from a path to its text. Anything
@@ -457,4 +513,20 @@ fn report(
             path: tree.and_then(|tree| lcl::transaction::path_at(tree, diagnostic.span.start)),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod base64_tests {
+    use super::decode_base64;
+
+    #[test]
+    fn base_64_decodes_with_and_without_padding_and_refuses_other_characters() {
+        assert_eq!(decode_base64("bGNs").as_deref(), Some(&b"lcl"[..]));
+        assert_eq!(decode_base64("bGM=").as_deref(), Some(&b"lc"[..]));
+        assert_eq!(decode_base64("bA==").as_deref(), Some(&b"l"[..]));
+        assert_eq!(decode_base64("bGM").as_deref(), Some(&b"lc"[..]));
+        assert_eq!(decode_base64("").as_deref(), Some(&b""[..]));
+        assert_eq!(decode_base64("bG<s"), None);
+        assert_eq!(decode_base64("b"), None);
+    }
 }

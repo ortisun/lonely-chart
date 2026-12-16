@@ -1,0 +1,245 @@
+{
+  "views": [
+    {
+      "appearances": [
+        {
+          "draws": "its own",
+          "name": "~title",
+          "part": {
+            "address": "title",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "text",
+            "text": "A support ticket, sketched"
+          }
+        },
+        {
+          "draws": "entity customer",
+          "name": "customer",
+          "part": {
+            "address": "customer",
+            "kind": "node",
+            "shape": "ellipse",
+            "tags": [
+              "customer"
+            ],
+            "text": "Customer"
+          }
+        },
+        {
+          "draws": "entity ticket",
+          "name": "ticket",
+          "part": {
+            "address": "ticket",
+            "kind": "node",
+            "shape": "rounded",
+            "tags": [
+              "ticket"
+            ],
+            "text": "Open a ticket"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "triage",
+          "part": {
+            "address": "urgent",
+            "kind": "node",
+            "shape": "diamond",
+            "tags": [
+              "triage"
+            ],
+            "text": "Urgent?"
+          }
+        },
+        {
+          "draws": "entity on-call",
+          "name": "on-call",
+          "part": {
+            "address": "oncall",
+            "kind": "node",
+            "shape": "rectangle",
+            "tags": [
+              "on-call"
+            ],
+            "text": "On-call engineer"
+          }
+        },
+        {
+          "draws": "entity queue",
+          "name": "queue",
+          "part": {
+            "address": "queue",
+            "kind": "node",
+            "shape": "rectangle",
+            "tags": [
+              "queue"
+            ],
+            "text": "Support queue"
+          }
+        },
+        {
+          "draws": "entity fix",
+          "name": "fix",
+          "part": {
+            "address": "fix",
+            "kind": "node",
+            "shape": "rounded",
+            "tags": [
+              "fix"
+            ],
+            "text": "Fix and reply"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~customer-says",
+          "part": {
+            "address": "customer-says",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "rectangle",
+            "text": "Customer\nconfirms"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~sla",
+          "part": {
+            "address": "sla",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "text",
+            "text": "Within an hour,\nday or night"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~support",
+          "part": {
+            "address": "support",
+            "backdrop": true,
+            "kind": "node",
+            "shape": "frame",
+            "tags": [
+              "support"
+            ],
+            "text": "Support"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~underline",
+          "part": {
+            "address": "underline",
+            "backdrop": true,
+            "head": "none",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "relation opens",
+          "name": "opens",
+          "part": {
+            "address": "opens",
+            "head": "triangle",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "triaged",
+          "part": {
+            "address": "triages",
+            "head": "open",
+            "kind": "edge",
+            "line": "solid",
+            "tail": "circle"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "paged",
+          "part": {
+            "address": "pages",
+            "head": "hollow-triangle",
+            "kind": "edge",
+            "line": "thick",
+            "text": "yes"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "queued",
+          "part": {
+            "address": "queues",
+            "head": "open",
+            "kind": "edge",
+            "line": "dashed",
+            "text": "no"
+          }
+        },
+        {
+          "draws": "relation fixes",
+          "name": "fixes",
+          "part": {
+            "address": "fixes",
+            "head": "hollow-circle",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "relation picks",
+          "name": "picks",
+          "part": {
+            "address": "picks",
+            "head": "diamond",
+            "kind": "edge",
+            "line": "solid",
+            "tail": "bar"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~replies",
+          "part": {
+            "address": "replies",
+            "backdrop": true,
+            "head": "hollow-diamond",
+            "kind": "edge",
+            "line": "dotted",
+            "tail": "hollow-circle"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~closes",
+          "part": {
+            "address": "closes",
+            "backdrop": true,
+            "head": "circle",
+            "kind": "edge",
+            "line": "solid"
+          }
+        },
+        {
+          "draws": "its own",
+          "name": "~check-mark",
+          "part": {
+            "address": "check-mark",
+            "backdrop": true,
+            "head": "none",
+            "kind": "edge",
+            "line": "solid"
+          }
+        }
+      ],
+      "id": "support",
+      "kind": "excalidraw",
+      "source": "diagrams/ticket.excalidraw"
+    }
+  ]
+}

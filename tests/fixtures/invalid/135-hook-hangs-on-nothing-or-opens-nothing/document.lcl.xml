@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="hooks-written-wrongly" title="Hooks that hang on nothing or open nothing" language="en"/>
+
+  <model>
+    <signals>
+      <signal id="x" initial="1060" range="160, 1060"/>
+    </signals>
+    <entities>
+      <entity id="customer" title="Customer"/>
+      <entity id="check" title="The check of the date"/>
+      <entity id="window" title="Thirty days"/>
+    </entities>
+  </model>
+
+  <views>
+    <excalidraw id="journey" source="drawings/refund.excalidraw">
+      <appearances>
+        <appearance entity="customer" tag="customer"/>
+        <appearance entity="check" tag="check"/>
+      </appearances>
+      <hooks>
+        <!-- LCL-R090: a tag, an id and an appearance the view does not have. -->
+        <hook tag="chek" view="policy"/>
+        <hook part="nothing" view="policy"/>
+        <hook on="ghost" view="policy"/>
+        <!-- LCL-R091: a view the document does not have, and the hook's own view. -->
+        <hook id="elsewhere" tag="customer" view="nowhere"/>
+        <hook id="itself" tag="check" dive="journey"/>
+        <!-- LCL-R092: two places, two things to open, nothing to hang on, and an id twice. -->
+        <hook id="both-places" tag="check" part="check" view="policy"/>
+        <hook id="both-ways" tag="check" view="policy" dive="policy"/>
+        <hook id="nowhere-on" view="policy"/>
+        <hook id="twice" tag="customer" view="policy"/>
+        <hook id="twice" tag="check" view="policy"/>
+      </hooks>
+    </excalidraw>
+
+    <canvas id="policy" size="1920, 1080">
+      <appearances>
+        <appearance entity="window" shape="rectangle" at="160, 400" size="700, 280"/>
+        <appearance id="sliding" shape="rectangle" at="=x, 720" size="700, 120" text="A receipt"/>
+      </appearances>
+      <hooks>
+        <!-- LCL-R090: a tag on a view that is not drawn from a file. -->
+        <hook tag="window" dive="journey"/>
+        <!-- LCL-R093: the appearance moves, so the hook's place is not known. -->
+        <hook id="moving" on="window" dive="journey"/>
+        <!-- LCL-R093: the appearance is placed by a signal, so it moves too. -->
+        <hook id="bound" on="sliding" dive="journey"/>
+      </hooks>
+    </canvas>
+  </views>
+
+  <stories>
+    <story id="main" audience="anyone">
+      <objectives>
+        <objective id="see-it"><statement>See the window move.</statement></objective>
+      </objectives>
+      <scenes>
+        <scene id="moving" view="policy" covers="see-it">
+          <actions>
+            <reveal target="window"/>
+            <move target="window" to="900, 400"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

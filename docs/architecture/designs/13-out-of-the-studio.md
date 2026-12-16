@@ -91,7 +91,7 @@ point at.
 ## 4. Build steps
 
 1.  The rules of the picture and of the modes as functions without state, with their tests on
-    the golden presentation of the OSI model and on fixtures 60 and 127.
+    the golden presentation of the OSI model and on fixtures 60 and 147.
 2.  The dialog, the menus, the keys, the palette and the two modes.
 3.  The showroom, the pages, and a session in Chrome.
 
@@ -120,6 +120,8 @@ Built on 2026-12-15 on the branch `feature/out`, as decided, with these specific
     answering.
 *   The pad of a box did not follow it when a panel or a mode changed the size of the canvas;
     it is placed again on each change of size.
+*   The region of a picture asks the renderer where it draws each label, since the words of a
+    drawing, of a BPMN event and of a connector stand outside their boxes or their lines.
 *   A dialog of the design system now stays inside a narrow or a short window and scrolls, and
     the dialog **Keys**, which the three new keys made taller than the window, shows a column
     for each of its groups.

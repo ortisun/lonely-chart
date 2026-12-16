@@ -30,7 +30,14 @@ fn references() -> Vec<(String, PathBuf)> {
     let names: Vec<&str> = found.iter().map(|(name, _)| name.as_str()).collect();
     assert_eq!(
         names,
-        ["block-diagram", "flowchart", "sequence"],
+        [
+            "block-diagram",
+            "bpmn",
+            "drawio",
+            "excalidraw",
+            "flowchart",
+            "sequence"
+        ],
         "design 25 lists one reference for each notation the compiler reads"
     );
     found
@@ -65,10 +72,19 @@ fn line_of(appearance: &Appearance) -> Value {
             ("text", &part.text),
             ("line", &part.line),
             ("head", &part.head),
+            ("tail", &part.tail),
+            ("border", &part.border),
+            ("title", &part.title),
         ] {
             if let Some(value) = value {
                 mapped.insert(key.into(), json!(value));
             }
+        }
+        if !part.markers.is_empty() {
+            mapped.insert("markers".into(), json!(part.markers));
+        }
+        if !part.tags.is_empty() {
+            mapped.insert("tags".into(), json!(part.tags));
         }
         line.insert("part".into(), Value::Object(mapped));
     } else if appearance.placed.is_some() {

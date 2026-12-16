@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import type { Plan } from "@lonely-chart/contracts";
 import { createRenderer, themeFromTokens } from "@lonely-chart/renderer-svg";
 import * as runtime from "@lonely-chart/visual-runtime";
-import { COLOR_WORDS, type RecordOptions, type Timeline, record } from "@lonely-chart/visual-runtime";
+import { COLOR_WORDS, PlanIndex, type RecordOptions, type Timeline, record } from "@lonely-chart/visual-runtime";
 import { createMathJaxRenderer } from "@lonely-chart/visual-runtime/mathjax";
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
@@ -20,8 +20,9 @@ import { GALLERY } from "../src/gallery/index.ts";
 import { AREAS, ASSETS, BADGES, SPECIMENS, badgesOf, colorsOf, marksOf } from "../src/showroom/index.ts";
 import { showroomFile } from "../src/showroom/file.ts";
 import { shownComponents } from "../src/showroom/components.ts";
-import { assetDocuments, bindingDocuments, layoutDocuments, picturesOf, repositoryDocuments } from "../src/golden-stories.ts";
-import { ASSET_FIXTURES, BINDING_FIXTURES, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
+import { handTour, hasDive } from "../src/showroom/hooks.ts";
+import { assetDocuments, bindingDocuments, hookDocuments, layoutDocuments, picturesOf, repositoryDocuments } from "../src/golden-stories.ts";
+import { ASSET_FIXTURES, BINDING_FIXTURES, HOOK_FIXTURES, LAYOUT_FIXTURES, REPOSITORY_DOCUMENTS, didacticFindings, didacticLines, storyFeatures } from "../src/showroom/stories.ts";
 import { dimmedLabel, swatches } from "../src/showroom/swatches.ts";
 
 const repository = `${resolve(import.meta.dirname, "../../..")}/`;
@@ -270,6 +271,22 @@ describe("the stories of the showroom", () => {
     expect(storyFeatures(laid)).toEqual(["automatic layout", "routed connectors", "reveal"]);
   });
 
+  test("name Draw.io views, and no automatic layout, when the parts of a view stand where its file put them", () => {
+    const drawn = JSON.parse(inject("plans")["drawio-routes"] ?? "null") as Plan;
+    expect(storyFeatures(drawn)).toEqual(["routed connectors", "Draw.io views", "reveal", "spotlight"]);
+  });
+
+  test("name Excalidraw views when a view is drawn from an Excalidraw file", () => {
+    const sketched = JSON.parse(inject("plans")["excalidraw-view"] ?? "null") as Plan;
+    expect(storyFeatures(sketched)).toEqual(["routed connectors", "Excalidraw views", "reveal", "spotlight"]);
+  });
+
+  test("name BPMN views when a view is drawn from a BPMN file", () => {
+    const process = JSON.parse(inject("plans")["bpmn-view"] ?? "null") as Plan;
+    // Its collapsed subprocess has a diagram of its own, so it is a hook by itself.
+    expect(storyFeatures(process)).toEqual(["routed connectors", "BPMN views", "hooks", "reveal", "spotlight"]);
+  });
+
   test("name bindings when a place of a view is an expression of signals", () => {
     const bound = JSON.parse(inject("plans")["expressions-and-signals"] ?? "null") as Plan;
     expect(storyFeatures(bound)).toEqual(["bindings", "reveal", "signals"]);
@@ -320,6 +337,35 @@ describe("the stories of the showroom", () => {
     const documents = layoutDocuments(repository);
     expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...LAYOUT_FIXTURES]);
     for (const document of documents) expect(existsSync(document)).toBe(true);
+  });
+
+  test("show a drawing with hooks, from a fixture that exists and writes them", () => {
+    const documents = hookDocuments(repository);
+    expect(documents.map((document) => document.split(/[\\/]/).at(-2))).toEqual([...HOOK_FIXTURES]);
+    for (const document of documents) {
+      expect(existsSync(document)).toBe(true);
+      // A story that opens a hook: one the document writes, or a drill-down of a BPMN view.
+      expect(readFileSync(document, "utf8")).toContain("<open hook=");
+    }
+  });
+
+  test("show a viewer two dives down by hand, with the breadcrumb and the marks", () => {
+    const hooked = new PlanIndex(JSON.parse(inject("plans")["hooks"] ?? "null") as Plan);
+    const tour = handTour(hooked);
+    expect(tour?.breadcrumb).toEqual(["Journey", "Process", "Check the return"]);
+    expect(tour?.marks).toEqual(["Diagram: The refund policy", "Zoom into: Process"]);
+    expect(tour?.exploration.view).toBe("process.SubProcess_return");
+    // The story's own dive is said with the title the breadcrumb gives the view.
+    expect(tour?.said).toEqual(["Dives into Process."]);
+    // A story whose first view has no dive has no tour.
+    const images = new PlanIndex(JSON.parse(inject("plans")["image-hooks"] ?? "null") as Plan);
+    expect(hasDive(images.plan)).toBe(false);
+    expect(handTour(images)).toBeUndefined();
+  });
+
+  test("name hooks, open and close, and the dive and the rise of a story that uses them", () => {
+    const hooked = JSON.parse(inject("plans")["hooks"] ?? "null") as Plan;
+    expect(storyFeatures(hooked)).toEqual(["routed connectors", "Excalidraw views", "BPMN views", "hooks", "reveal", "spotlight", "open", "close", "dive", "rise"]);
   });
 
   test("show a canvas bound to signals, from a fixture that exists and writes expressions", () => {

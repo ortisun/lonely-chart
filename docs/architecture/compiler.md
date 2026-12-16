@@ -42,13 +42,13 @@ flowchart LR
     end
     lowering --> player["runtime and player"]
     parse -. "edits keep every byte" .-> studio["studio and formatter"]
-    package["Package<br/>folder, bundle or browser files"] -. "does this file exist?<br/>the text of a Mermaid file" .-> resolution
+    package["Package<br/>folder, bundle or browser files"] -. "does this file exist?<br/>the text of a Mermaid, Draw.io,<br/>Excalidraw or BPMN file" .-> resolution
 ```
 
 The diagram shows the passes in the order they run, what each produces, and the letter of
 its codes. The syntax tree also serves the studio and the formatter directly, because it
 keeps every byte of the source. The resolution asks a package whether a file exists and,
-for a Mermaid view, for the text of its file; it opens no file itself. `lcl::PASSES` lists the passes, `lcl::check` runs them in order and
+for a Mermaid, a Draw.io, an Excalidraw or a BPMN view, for the text of its file; it opens no file itself. `lcl::PASSES` lists the passes, `lcl::check` runs them in order and
 returns the diagnostics, `lcl::compile` also returns the plan of a document with no error,
 and `lcl::check_in` and `lcl::compile_in` do the same with a package. The tests compare the
 diagnostics of every pass with the fixtures.
@@ -75,15 +75,17 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `xml` | `xsd`, `format`, `NAMESPACE`, `SCHEMA_LOCATION` | The XML spelling: the reader, which refuses document types, entities and processing instructions and gives the same tree as YAML; the canonical writer; the table of where each field goes; and the generator of the XSD ([the XML spelling](../reference/xml.md)) |
 | `convert` | `convert`, `convert_in` | A document written in the other spelling, with its comments, refused with `LCL-P026` when the two would not give the same diagnostics and plan |
 | `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema pass: each key against its part of the document, each value against the type of its field |
-| `resolution` | `resolution::check`, `Package`, `Folder`, `Text` | The resolution pass: imports, identifiers, references and paths, the files of a package and their text, and the binding of the appearances of a Mermaid view to the parts of its file |
+| `resolution` | `resolution::check`, `Package`, `Folder`, `Text`, `Bytes` | The resolution pass: imports, identifiers, references and paths, the files of a package, their text and their bytes, and the binding of the appearances of a Mermaid, a Draw.io, an Excalidraw or a BPMN view to the parts of its file, by address, by `part` or by `tag` |
+| `image` | `check`, `Image`, `Kind` and the limits | The checker of the pictures hooks show: it reads the type from the first bytes, walks the header of a PNG, a JPEG or a WebP file for its size, refuses animation, a turned JPEG and what passes the limits, and copies the picture without its metadata, chunk by chunk, with no decoding and no dependency ([design 30](designs/30-drawings-with-hooks.md), decision 17) |
 | `mermaid` | `read`, `place`, `address`, `Diagram`, `Placed`, `Part`, `Finding` and the limits | The reader of a strict subset of Mermaid flowcharts and sequence diagrams, and the placement of their parts, pure and with no dependency ([design 23](designs/23-mermaid-views.md)) |
+| `drawing` | `drawio::read`, `drawio::pages`, `drawio::SCALE`, `excalidraw::read`, `excalidraw::SCALE`, `excalidraw::FRAME_TITLE`, `excalidraw::MAX_STROKE_POINTS`, `bpmn::read`, `bpmn::SCALE`, `bpmn::MAX_ANNOTATION_CHARS`, `bpmn::MAX_DRILL_DEPTH`, `Reading`, `DrillDown`, `Part`, `Placed`, `Shape`, `Border`, `Side`, `MARKERS`, `Line`, `Head`, `Finding`, `Problem` and the limits | The readers of drawings made in other tools, pure and with no new dependency: Draw.io, whose uncompressed page it reads with the reader of XML of LCL, places at twice its size and routes by a fixed rule; Excalidraw, whose JSON it reads with `serde_json` into typed structures, skipping its images and the editor's state unread; and BPMN 2.0, whose model and diagram it reads with the same reader of XML, matching names by their namespace, and draws at twice its size in the notation of BPMN, skipping what a process engine reads ([design 30](designs/30-drawings-with-hooks.md)) |
 | `library` | `Library`, `OFFICIAL`, `find`, `satisfies` | The official libraries of components, compiled into the crate from `libraries/components/`, and the rule that matches a version ([decision record 12](decisions/0012-an-import-resolves-to-an-official-library-compiled-into-the-compiler.md)) |
 | `semantic` | `semantic::check` | The semantic pass: state transitions along each story, cycles of derived signals, reachable scenes, the classes of evidence, one appearance of a thing in a view, groups |
 | `didactic` | `didactic::check`, `NEW_ELEMENTS_LIMIT` | The didactic pass: objectives covered, new things in a scene, and what is shown before an action, a camera or a connector uses it ([design 20](designs/20-the-didactic-pass.md)) |
 | `story` (private) | `walk`, `successors` | The paths of a story: which scene follows which, and the fixed point over the scenes that the semantic pass, the didactic pass and lowering share |
 | `format` | `format`, `format_as`, `INDENT` | The canonical form: a document written back in its own spelling with its keys in the schema's order, its comments and its blank lines ([design 4](designs/04-the-canonical-form.md)) |
 | `transaction` | `apply`, `Transaction`, `Operation`, `Value`, `Applied`, `Refusal`, `diff`, `Patch`, `Change` | Changing a document: operations named by path that become splices of its text, the inverse, and the patch of the plan ([design 5](designs/05-transactions.md)) |
-| `lowering` | `lower`, `lower_with`, `Plan` and its parts, `Placed`, `DiagramPart`, `DEFAULT_DURATION_MS`, `DEFAULT_SIZE`, `LAYOUT_MARGIN` | The lowering pass: the scene description and the execution plan, the crossfade of a morph with nothing to move, the places of boxes no `at` positions, and the parts of a Mermaid file as appearances |
+| `lowering` | `lower`, `lower_with`, `Plan` and its parts, `Placed`, `DiagramPart`, `DEFAULT_DURATION_MS`, `DEFAULT_SIZE`, `LAYOUT_MARGIN` | The lowering pass: the scene description and the execution plan, the crossfade of a morph with nothing to move, the places of boxes no `at` positions, and the parts of a Mermaid, a Draw.io or an Excalidraw file as appearances |
 | `layout` | `arrange`, `arrange_spaced`, `Direction`, `Places`, `MOST_BOXES` and the gaps | Automatic layout: a layered layout in integers with the routes of its edges, pure, that lowering calls for each canvas view ([design 8](designs/08-automatic-layout.md)) |
 | the crate root | `check`, `compile`, `compile_as`, `Compilation`, `parse_bytes`, `PASSES` | Running the passes in order, and reading bytes that may not be UTF-8 |
 
@@ -266,6 +268,66 @@ The diagram reads left to right: the text of the file is read and checked, its p
 placed, the document's appearances are bound to them, and lowering writes the drawing into
 the plan, so the player draws a Mermaid view with no Mermaid code.
 
+**The hooks of a view** are checked after the drawings are read, by `resolution::hooks`,
+since a hook's `tag` or `part` names a part of the drawing. Each hook hangs on one thing, a
+tag or a part of the drawing or an appearance of the view, and opens one other view of the
+document; a name that matches nothing is `LCL-R090` with the nearest name, a view that is
+not another one `LCL-R091`, two anchors or targets, two hooks of one name or more than 64
+`LCL-R092`, and an appearance that a `move` or a signal moves `LCL-R093`, since the place of
+its hook would not be known when compiling
+([Open a hook of a drawing](../guide/language/open-a-hook-of-a-drawing.md)). A hook's `id`,
+and an `open` that names it, are occurrences of the hook's name, so a rename changes both.
+
+**The drill-downs of a BPMN view** are found while its file is read. The BPMN reader reads
+the file once and gives, beside the diagram the view draws, every collapsed subprocess of it
+that another diagram of the file draws inside, with that diagram read, and so on down to
+`bpmn::MAX_DRILL_DEPTH`, three levels; one deeper is a warning `LCL-R085`, and a diagram read
+already is not followed again, so a file whose diagrams draw each other ends. The resolution
+pass drops a drill-down that a hook of the document hangs on, then keeps each other one in
+the sources as a `Drill`: the view it is drawn in, the subprocess, and the view it dives
+into, `<view>.<subprocess id>`, whose parts are kept under that name. The semantic pass
+counts each `Drill` as a hook that dives, and the lowering writes its view after the views of
+the document and its hook after the view's own
+([Draw a view from a BPMN file](../guide/language/draw-a-view-from-a-bpmn-file.md#dive-into-a-subprocess)).
+
+```mermaid
+flowchart LR
+    file["diagrams/refund.bpmn<br/>three diagrams"] -- "read once" --> reader["bpmn::read"]
+    reader -- "the view's diagram" --> parts["Placed"]
+    reader -- "drill_downs: each collapsed subprocess<br/>with a diagram, read, three levels" --> drills["DrillDown"]
+    drills -- "unless a hook of the document<br/>hangs on it" --> sources["Sources: a Drill and the parts<br/>of process.SubProcess_return"]
+    sources --> semantic["semantic::hooks<br/>a hook that dives"]
+    sources --> lowering["lowering: the view and its hook"]
+```
+
+The diagram shows where a drill-down comes from and who reads it: the reader finds it, the
+resolution pass keeps it unless the document wrote a hook on it, and both later passes see it
+as a hook no line writes.
+
+**The pictures of hooks** are read in the same step. A hook with `image` names a file of the
+package, which `Package::bytes` gives as bytes, at most 2 MiB; `lcl::image::check` checks
+and cleans them, and the copy is kept with the sources for the lowering and for the
+`Compilation`'s `images`. Each path is read once, whatever the number of hooks that show it.
+
+```mermaid
+flowchart LR
+    hook["hook image=..."] --> bytes{"Package::bytes"}
+    bytes -- "not given" --> r096["LCL-R096 warning<br/>callout of 16 by 9"]
+    bytes -- "refused" --> r094a["LCL-R094"]
+    bytes -- "read" --> check{"image::check"}
+    check -- "a fault" --> r094b["LCL-R094"]
+    check -- "an image" --> totals{"the plan's totals<br/>16 MiB, 67,108,864 pixels"}
+    totals -- "passed" --> r094c["LCL-R094"]
+    totals -- "within" --> kept["the copy without metadata<br/>LCL-R095 when some was removed"]
+    kept --> plan["Plan.images: path, type, size<br/>Compilation.images: the bytes"]
+```
+
+The diagram shows each way a picture can end: refused with `LCL-R094`, missing with
+`LCL-R096`, or kept, its metadata removed, its facts in the plan and its bytes beside it.
+The command line and the browser's compiler give the same plan: the command line reads a
+folder, and a page gives each picture among its texts as a `data:` address, which the
+module decodes.
+
 ### How the semantic pass follows a story
 
 The semantic pass checks what only shows across the whole document.
@@ -289,6 +351,13 @@ The semantic pass checks what only shows across the whole document.
     relation, a second time is `LCL-V017`, with the first appearance as the related place.
     The runtime keys what it draws by the entity or the relation, so the second would never
     be drawn, and an action that names the entity could not say which it means.
+*   **Hooks along a story.** `semantic::hooks` follows the view on screen along every path
+    of each story, through each transition, dive and rise, as it follows states, and keeps
+    whether a callout is open and how deep the story has dived. An `open` that names no hook
+    of the view on screen is `LCL-V023`, and a `close` with nothing to close `LCL-V024`; where
+    two paths disagree on the view, it says nothing. Across all hooks, since a viewer could
+    dive along any of them, dives that go round are `LCL-V025`, reported once for the set of
+    views of the cycle, and a chain of more than `MAX_DEPTH`, 3, dives is `LCL-V026`.
 *   **Groups.** A member written twice in one group is `LCL-V005`, with the first as the
     related place. A group that holds itself, directly or through the groups it holds, is
     `LCL-V004`, found by a search from each group and reported once, at the first group of
@@ -363,8 +432,35 @@ The timeline follows [design 1, decision 6](designs/01-the-lonely-chart-language
 actions run one after another, `together` starts its children at once and ends with the
 longest, `then` runs a sequence inside a `together`, `wait` moves time on, and `checkpoint`
 marks the time it is reached. An action that names no duration lasts
-`DEFAULT_DURATION_MS`, 500 milliseconds, and its easing follows its direction: ease-out for
-what enters, ease-in for what leaves, ease-in-out for what moves.
+`DEFAULT_DURATION_MS`, 500 milliseconds, the `open` or `close` of a callout
+`CALLOUT_DURATION_MS`, 800, and a dive or a rise `DIVE_DURATION_MS`, 1,200; its easing follows
+its direction: ease-out for what enters, ease-in for what leaves, ease-in-out for what moves.
+
+**Hooks become steps whose places are worked out.** For each hook the lowering writes into
+the view its `region`, the bounds of the parts or the appearance it hangs on, and, for a hook
+that opens a view or a picture beside, its `callout`: the view or the picture it shows scaled to at most half the width
+and two thirds of the height of the view, keeping its proportions, at `CALLOUT_GAP`, 40,
+from the region on the first side that holds it, in the order right, below, left, above, a
+smaller callout tried on each side before the next, and otherwise to the right of the view.
+`open` of such a hook is an `open-hook` step; `open` of a dive hook is a `transition` with
+the effect `dive`, the entities both views show as `matched`, and the region as `anchor`;
+`close` is a `close-hook` step while a callout is open, otherwise a `transition` with the
+effect `rise` back to the view the story dived from, with the same `anchor`. The view a
+scene starts in follows dives and rises as it follows transitions.
+
+```mermaid
+flowchart TD
+    open["open hook=..."] --> kind{"the hook's kind"}
+    kind -- "view or image" --> openhook["open-hook step<br/>the callout placed beside the region"]
+    kind -- "dive" --> dive["transition, effect dive<br/>matched, anchor = region<br/>the stack of dives grows"]
+    close["close"] --> what{"what is open"}
+    what -- "a callout" --> closehook["close-hook step"]
+    what -- "no callout, a dive" --> rise["transition, effect rise<br/>back to the view above<br/>the stack of dives shrinks"]
+```
+
+The diagram shows what the lowering writes for `open` and `close`: a callout's open and close
+are steps of their own, and a dive and a rise are transitions that carry the region they pass
+through.
 
 The test `actions_run_one_after_another_and_together_at_once` in
 `crates/lcl/tests/lowering.rs` lowers this scene:
@@ -793,6 +889,12 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-14 | The drill-downs of a BPMN view: `Reading::drill_downs`, `DrillDown`, `Sources::drills` and `Drill`, read in one pass of the file (design 30, build step 4c). |
+| 2026-12-13 | The pictures of hooks: `lcl::image`, `Package::bytes`, `Plan.images` and the bytes beside the plan, `LCL-R094` to `LCL-R096` (design 30, build step 4b). |
+| 2026-12-13 | The hooks of a view: their checks in `resolution::hooks` and `semantic::hooks`, and their lowering into `open-hook`, `close-hook`, dives and rises ([design 30](designs/30-drawings-with-hooks.md), build step 4a). |
+| 2026-12-13 | The BPMN reader in the module `drawing`, with the outlines, markers and titles of its parts ([design 30](designs/30-drawings-with-hooks.md)). |
+| 2026-12-13 | The Excalidraw reader in the module `drawing` ([design 30](designs/30-drawings-with-hooks.md)). |
+| 2026-12-13 | The module `drawing` and its Draw.io reader; the resolution binds a Draw.io view's parts by `part` and `tag` ([design 30](designs/30-drawings-with-hooks.md)). |
 | 2026-12-13 | An edit of a document of XML changes the element that holds it, and no other ([the note](../verification/2026-12-13-the-inspector-edits-lists-of-parts.md)). |
 | 2026-12-12 | A library of the author's own and a generated layer are read in either spelling, and refused when the package holds both ([decision record 43](decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |
 | 2026-12-12 | Two spellings: the reader and the writer of XML, the XSD, `convert`, and `LCL-V018` and `LCL-V019` in the semantic pass ([decision record 39](decisions/0039-xml-is-the-primary-syntax-of-lcl-and-its-xsd-the-normative-contract.md)). |

@@ -8,6 +8,12 @@
 /** The id of the element that holds the plan in the page, as JSON. */
 export const EMBEDDED_PLAN = "lc-plan";
 
+/**
+ * The id of the element that holds the images of the plan, as JSON: an object from each path
+ * to a `data:` address of its bytes, with their metadata removed (design 30, decision 18).
+ */
+export const EMBEDDED_IMAGES = "lc-images";
+
 /** The id of the element that holds what the editor of the page edits, as JSON. */
 export const EMBEDDED_EDIT = "lc-edit";
 
@@ -28,6 +34,9 @@ export const TITLE_MARKER = "<!--lonely-chart:title-->";
 
 /** The marker that the command line replaces with the plan, as JSON with every `<` escaped. */
 export const PLAN_MARKER = "<!--lonely-chart:plan-->";
+
+/** The marker of the images of the plan, `{}` in an editable file, which carries them among its texts. */
+export const IMAGES_MARKER = "<!--lonely-chart:images-->";
 
 /** The marker of what the editor edits: `{"mode":"served"}`, the source of an editable file, or `null`. */
 export const EDIT_MARKER = "<!--lonely-chart:edit-->";
@@ -129,6 +138,7 @@ export function fillPage(template: string, parts: PageParts): string {
     [POLICY_MARKER, POLICIES.file],
     [TITLE_MARKER, escapeText(parts.title)],
     [PLAN_MARKER, safeJson(parts.plan)],
+    [IMAGES_MARKER, "{}"],
     [EDIT_MARKER, safeJson(sourceJson(parts.source))],
     [PICTURES_MARKER, safeJson(parts.pictures)],
     [COMPILER_MARKER, parts.compiler],
@@ -196,7 +206,7 @@ export function offlineTemplate(player: BuiltPlayer): string {
     ["script", player.script],
     ["style sheet", player.style],
   ] as const) {
-    if ([POLICY_MARKER, TITLE_MARKER, PLAN_MARKER, EDIT_MARKER, PICTURES_MARKER, COMPILER_MARKER].some((marker) => text.includes(marker))) {
+    if ([POLICY_MARKER, TITLE_MARKER, PLAN_MARKER, IMAGES_MARKER, EDIT_MARKER, PICTURES_MARKER, COMPILER_MARKER].some((marker) => text.includes(marker))) {
       throw new Error(`The built ${name} holds a marker of the template.`);
     }
     const closing = name === "script" ? unsafeInScript(text) : text.toLowerCase().includes("</style") ? "</style" : undefined;
@@ -210,7 +220,8 @@ export function offlineTemplate(player: BuiltPlayer): string {
     `script-src 'sha256-${player.scriptHash}'${POLICY_MARKER}`,
     `style-src 'sha256-${player.styleHash}'`,
     // The PNG of "Export frame" is drawn from an image of the exported SVG at a blob: address,
-    // and the picture of a capture is a data: address the page carries (decision record 48).
+    // the picture of a capture is a data: address the page carries (decision record 48), and so
+    // is the image of a hook.
     "img-src blob: data:",
     "base-uri 'none'",
     "form-action 'none'",
@@ -229,6 +240,7 @@ export function offlineTemplate(player: BuiltPlayer): string {
     "<body>",
     '<div id="app"></div>',
     `<script id="${EMBEDDED_PLAN}" type="application/json">${PLAN_MARKER}</script>`,
+    `<script id="${EMBEDDED_IMAGES}" type="application/json">${IMAGES_MARKER}</script>`,
     `<script id="${EMBEDDED_EDIT}" type="application/json">${EDIT_MARKER}</script>`,
     `<script id="${EMBEDDED_PICTURES}" type="application/json">${PICTURES_MARKER}</script>`,
     `<script id="${EMBEDDED_COMPILER}" type="application/wasm">${COMPILER_MARKER}</script>`,

@@ -54,11 +54,14 @@ lonely-chart discover ../lonely-chart/examples/repositories/payment-platform \
 ```
 
 ```text
-Read 11 files of `payment-platform` at 076d833. Wrote `generated/payment-platform.lcl.xml`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Read 11 files of `payment-platform` at 076d833. Wrote `generated/payment-platform.lcl.xml`: 29 entities, 28 relations and 37 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
 ```
 
 The layer holds the entities, such as `capture-payment`, the relations, such as
-`route-calls-capture-payment`, the view `code` and a story `main`. Read it to find the
+`route-calls-capture-payment`, the view `code`, the views the recipes draw, such as `map`
+and `sequence-capture`, and a story `main`. The Mermaid files of those views are in
+`generated/payment-platform/`
+([Read the views it draws](discover-a-repository.md#read-the-views-it-draws)). Read it to find the
 identifiers you correct.
 
 ## Write your document
@@ -183,7 +186,7 @@ lonely-chart discover ../repo-copy/payment-platform \
 ```
 
 ```text
-Read 11 files of `payment-platform` at 2222222. Rewrote `generated/payment-platform.lcl.xml`: 16 entities, 19 relations and 36 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Read 11 files of `payment-platform` at 2222222. Rewrote `generated/payment-platform.lcl.xml`: 31 entities, 29 relations and 38 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
 Kept what `document.lcl` names although discovery no longer finds it: the entity `capture-payment`, the relation `route-calls-capture-payment` and the record `src-payments-capture-payment`. A record kept is marked `stale` at the revision where it last held.
 note: `capture-payment` may now be `capture-funds`: both cite the same operation or tests. Move what names `capture-payment` to `capture-funds`, and the next regeneration drops `capture-payment`.
 Dropped 2 identifiers that no document names.
@@ -195,7 +198,7 @@ still prints `Checked 2 files: no problems.`: your overrides and your story stil
 `document.lcl`, and regenerate again. The old entity is dropped:
 
 ```text
-Read 11 files of `payment-platform` at 2222222. Rewrote `generated/payment-platform.lcl.xml`: 15 entities, 18 relations and 35 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
+Read 11 files of `payment-platform` at 2222222. Rewrote `generated/payment-platform.lcl.xml`: 30 entities, 28 relations and 37 records of evidence, each `unverified` or `documented` until a person or a test checks it. 6 tests call no exported function and are left out.
 Dropped 3 identifiers that no document names.
 ```
 

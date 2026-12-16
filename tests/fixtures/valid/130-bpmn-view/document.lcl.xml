@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="refund-process" title="How a refund is processed, in BPMN" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="request" title="Refund request"/>
+      <entity id="review" title="The review"/>
+      <entity id="decision" title="The decision"/>
+      <entity id="return-check" title="The check of the return"/>
+      <entity id="payment" title="The payment back"/>
+      <entity id="ledger" title="Ledger"/>
+      <entity id="inspection" title="The inspection"/>
+    </entities>
+    <relations>
+      <relation id="reviews" from="request" to="review"/>
+      <relation id="decides" from="review" to="decision"/>
+      <relation id="approves" from="decision" to="return-check"/>
+      <relation id="pays" from="return-check" to="payment"/>
+      <relation id="records" from="payment" to="ledger"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- The process as a modeler drew it. The document names the parts it tells by a tag
+         written in an element's documentation, #review, or by the id of an element. The
+         pools, the lanes, the notice, the end, the timer, the annotation and the flows no
+         appearance names are the backdrop. -->
+    <bpmn id="process" source="diagrams/refund.bpmn">
+      <appearances>
+        <appearance entity="request" tag="request"/>
+        <appearance entity="review" tag="review"/>
+        <appearance entity="decision" tag="decision"/>
+        <appearance entity="return-check" tag="return"/>
+        <appearance entity="payment" tag="payment"/>
+        <appearance entity="ledger" part="DataStoreReference_ledger"/>
+        <appearance relation="reviews" part="Flow_1"/>
+        <appearance relation="decides" part="Flow_2"/>
+        <appearance relation="approves" part="Flow_yes"/>
+        <appearance relation="pays" part="Flow_3"/>
+        <appearance relation="records" part="DataOutputAssociation_1"/>
+      </appearances>
+    </bpmn>
+    <!-- The collapsed subprocess has a diagram of its own, which a second view draws. -->
+    <bpmn id="return" source="diagrams/refund.bpmn" diagram="SubProcess_return">
+      <appearances>
+        <appearance entity="inspection" part="Task_inspect"/>
+      </appearances>
+    </bpmn>
+  </views>
+
+  <stories>
+    <story id="main" audience="support agent">
+      <objectives>
+        <objective id="process-a-refund">
+          <statement>Say how a request for a refund becomes a payment back.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-request" view="process" covers="process-a-refund">
+          <actions>
+            <reveal target="request"/>
+            <reveal target="reviews review"/>
+          </actions>
+        </scene>
+        <scene id="the-decision" covers="process-a-refund">
+          <actions>
+            <reveal target="decides decision"/>
+            <spotlight target="decision"/>
+          </actions>
+        </scene>
+        <scene id="the-return" view="return" covers="process-a-refund">
+          <actions>
+            <reveal target="inspection"/>
+          </actions>
+        </scene>
+        <scene id="the-payment" view="process" covers="process-a-refund">
+          <actions>
+            <reveal target="approves return-check"/>
+            <reveal target="pays payment"/>
+            <reveal target="records ledger"/>
+            <spotlight target="payment"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

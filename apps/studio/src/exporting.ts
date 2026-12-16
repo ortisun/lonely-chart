@@ -2,7 +2,7 @@
 // a selection holds, the region they draw over, and the frame the renderer's export draws.
 // Without state, so the dialog and its tests read the same rules.
 import type { Plan } from "@lonely-chart/contracts";
-import { labelSize, wordsAt } from "@lonely-chart/renderer-svg";
+import { labelRegion } from "@lonely-chart/renderer-svg";
 import { type Frame, type NodeFrame, keyOf } from "@lonely-chart/visual-runtime";
 
 /** The room left around what a picture shows, in scene units, as Excalidraw leaves around an export. */
@@ -81,8 +81,8 @@ function corners(node: NodeFrame): (readonly [number, number])[] {
 
 /**
  * The region `nodes` draw over, in scene units: each box with its rotation, each line through
- * its points, and the words a drawing of an asset carries under or over it, which stand
- * outside its box. Null for no node.
+ * its points, the words that stand outside a box or beside a line, and the lifeline of a
+ * participant of a sequence. Null for no node.
  *
  * @example
  * drawnRegion([{ shape: "rectangle", x: 0, y: 0, width: 100, height: 50, rotate: 0, points: [], labels: [] , …}]);
@@ -97,15 +97,13 @@ export function drawnRegion(nodes: readonly NodeFrame[]): Region | null {
       xs.push(x);
       ys.push(y);
     }
-    const words = node.labels.filter((label) => label.text !== "");
-    if (node.shape === "asset" && words.length > 0) {
-      const size = labelSize(node);
-      const at = wordsAt(node, size);
-      const wide = Math.max(...words.map((label) => label.text.length)) * size * 0.56;
-      const left = at.anchor === "start" ? at.x : at.anchor === "end" ? at.x - wide : at.x - wide / 2;
-      xs.push(node.x + left, node.x + left + wide);
-      ys.push(node.y + at.y - size, node.y + at.y + size * (words.length - 0.5));
+    // The words may stand outside the box, and a participant of a sequence has its lifeline.
+    const words = labelRegion(node);
+    if (words) {
+      xs.push(words.x, words.x + words.width);
+      ys.push(words.y, words.y + words.height);
     }
+    if (node.lifeline) ys.push(node.y + node.height + node.lifeline);
   }
   if (xs.length === 0) return null;
   const x = Math.min(...xs);

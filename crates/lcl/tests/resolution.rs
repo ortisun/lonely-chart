@@ -201,6 +201,55 @@ fn a_mermaid_view_whose_file_was_not_read_is_drawn_as_a_note_with_a_warning() {
 }
 
 #[test]
+fn a_drawio_view_whose_file_was_not_read_is_drawn_as_a_note_with_a_warning() {
+    let source = r#"<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <document id="x" title="y"/>
+  <model>
+    <entities><entity id="api" title="API"/><entity id="db" title="Store"/></entities>
+    <relations><relation id="reads" from="api" to="db"/></relations>
+  </model>
+  <views>
+    <drawio id="services" source="services.drawio">
+      <appearances>
+        <appearance entity="api" tag="api"/>
+        <appearance entity="db" part="store"/>
+        <appearance relation="reads" part="reads"/>
+      </appearances>
+    </drawio>
+  </views>
+  <stories><story id="main"><scenes><scene id="one" view="services">
+    <actions><reveal target="api db reads"/></actions>
+  </scene></scenes></story></stories>
+</lcl>
+"#;
+    let compilation = lcl::compile_in(source, &Listed(&["services.drawio"]));
+    let found: Vec<(&str, lcl::diagnostic::Severity)> = compilation
+        .diagnostics
+        .iter()
+        .map(|d| (d.code, d.severity))
+        .collect();
+    assert_eq!(found, [("LCL-R087", lcl::diagnostic::Severity::Warning)]);
+    assert_eq!(
+        compilation.diagnostics[0].message,
+        "The Draw.io file `services.drawio` was not read here: this compiler was given its path and not its text, so the view is drawn as a note and its `part` and `tag` are not checked. `lonely-chart validate` reads it."
+    );
+    let plan = compilation.plan.expect("a warning leaves the plan");
+    let view = &plan.views[0];
+    let names: Vec<&str> = view.appearances.iter().map(|a| a.name.as_str()).collect();
+    assert_eq!(names, ["~unread", "api", "db", "reads"]);
+    assert_eq!(
+        view.appearances[0]
+            .part
+            .as_ref()
+            .and_then(|part| part.text.as_deref()),
+        Some("The Draw.io file services.drawio was not read here")
+    );
+    // The two boxes stand in a row; the line between them is drawn from edge to edge.
+    assert!(view.appearances[1].placed.is_some() && view.appearances[2].placed.is_some());
+    assert!(view.appearances[3].placed.is_none());
+}
+
+#[test]
 fn a_library_of_the_authors_own_not_given_to_the_compiler_is_an_error_of_its_own() {
     let source = "lcl: 1.0\ndocument: {id: own, title: Own, language: en}\nimports:\n  - {library: acme/billing, version: 0.1.0}\nmodel:\n  entities:\n    - {id: bill, title: The bill, component: billing.invoice}\n";
     // Without a folder, as `lcl::compile` runs.

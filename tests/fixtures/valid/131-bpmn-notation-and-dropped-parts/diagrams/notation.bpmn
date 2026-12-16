@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_notation" targetNamespace="http://bpmn.io/schema/bpmn">
+  <category id="Category_money">
+    <categoryValue id="Value_money" value="Money moves" />
+  </category>
+  <process id="Process_notation" isExecutable="false">
+    <extensionElements>
+      <camunda:properties><camunda:property name="owner" value="finance" /></camunda:properties>
+    </extensionElements>
+    <startEvent id="Start_plain" name="Start"></startEvent>
+    <startEvent id="Start_timer" name="Every day"><timerEventDefinition /></startEvent>
+    <intermediateCatchEvent id="Catch_message" name="Message"><messageEventDefinition /></intermediateCatchEvent>
+    <intermediateThrowEvent id="Throw_signal" name="Signal"><signalEventDefinition /></intermediateThrowEvent>
+    <intermediateCatchEvent id="Catch_conditional" name="Late"><conditionalEventDefinition><condition>${late}</condition></conditionalEventDefinition></intermediateCatchEvent>
+    <intermediateThrowEvent id="Throw_link" name="Go to A"><linkEventDefinition name="A" /></intermediateThrowEvent>
+    <intermediateCatchEvent id="Catch_link" name="From A"><linkEventDefinition name="A" /></intermediateCatchEvent>
+    <intermediateCatchEvent id="Catch_multiple" name="Either"><messageEventDefinition /><timerEventDefinition /></intermediateCatchEvent>
+    <intermediateCatchEvent id="Catch_parallel" name="Both" parallelMultiple="true"><messageEventDefinition /><signalEventDefinition /></intermediateCatchEvent>
+    <intermediateCatchEvent id="Catch_escalation" name="Escalated"><escalationEventDefinition /></intermediateCatchEvent>
+    <endEvent id="End_error" name="Failed"><errorEventDefinition /></endEvent>
+    <endEvent id="End_terminate" name="Stop all"><terminateEventDefinition /></endEvent>
+    <endEvent id="End_escalation" name="Escalate"><escalationEventDefinition /></endEvent>
+    <endEvent id="End_compensate" name="Undo"><compensateEventDefinition /></endEvent>
+    <endEvent id="End_message" name="Reply"><messageEventDefinition /></endEvent>
+    <exclusiveGateway id="Gateway_xor" name="exclusive" />
+    <parallelGateway id="Gateway_and" name="parallel" />
+    <inclusiveGateway id="Gateway_or" name="inclusive" />
+    <eventBasedGateway id="Gateway_event" name="eventBased" />
+    <complexGateway id="Gateway_complex" name="complex" />
+    <exclusiveGateway id="Gateway_hidden" name="exclusive" />
+    <task id="Task_loop" name="Try again"><standardLoopCharacteristics /></task>
+    <manualTask id="Task_manual" name="Pack by hand"></manualTask>
+    <businessRuleTask id="Task_rule" name="Score the risk"></businessRuleTask>
+    <scriptTask id="Task_script" name="Compute it" scriptFormat="javascript"><script>refund()</script></scriptTask>
+    <receiveTask id="Task_receive" name="Wait for the parcel"></receiveTask>
+    <sendTask id="Task_send" name="Send the label"></sendTask>
+    <task id="Task_sequential" name="Each item in turn"><multiInstanceLoopCharacteristics isSequential="true" /></task>
+    <task id="Task_parallel" name="Each item at once"><multiInstanceLoopCharacteristics /></task>
+    <task id="Task_undo" name="Cancel the label" isForCompensation="true"></task>
+    <callActivity id="Call_billing" name="Billing" calledElement="billing"></callActivity>
+    <transaction id="Transaction_pay" name="Pay safely">
+      <task id="Task_charge" name="Charge" />
+      <endEvent id="End_cancel" name="Cancelled"><cancelEventDefinition /></endEvent>
+      <sequenceFlow id="Flow_charge" sourceRef="Task_charge" targetRef="End_cancel" />
+    </transaction>
+    <subProcess id="Event_sub" name="When asked to stop" triggeredByEvent="true">
+      <startEvent id="Start_stop" name="Stop asked" isInterrupting="false"><messageEventDefinition /></startEvent>
+    </subProcess>
+    <adHocSubProcess id="AdHoc_checks" name="Checks in any order" />
+    <dataObjectReference id="Data_receipt" name="Receipt" dataObjectRef="DataObject_receipt" />
+    <dataObject id="DataObject_receipt" />
+    <dataStoreReference id="Store_orders" name="Orders" />
+    <textAnnotation id="Note_why"><text>Charged once, or not at all</text></textAnnotation>
+    <association id="Association_why" associationDirection="One" sourceRef="Transaction_pay" targetRef="Note_why" />
+    <group id="Group_money" categoryValueRef="Value_money" />
+    <task id="Tâche_1" name="Named in French" />
+    <task id="Task_long" name="A long tag">
+      <documentation>#a-tag-much-longer-than-sixty-four-letters-which-no-document-could-ever-write</documentation>
+    </task>
+    <sequenceFlow id="Flow_condition" sourceRef="Task_rule" targetRef="Task_script">
+      <conditionExpression>${risk &lt; 3}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_default" sourceRef="Task_script" targetRef="Task_receive" />
+  </process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_notation">
+    <bpmndi:BPMNPlane id="BPMNPlane_notation" bpmnElement="Process_notation">
+      <bpmndi:BPMNShape id="Start_plain_di" bpmnElement="Start_plain">
+        <dc:Bounds x="40" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_timer_di" bpmnElement="Start_timer">
+        <dc:Bounds x="120" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_message_di" bpmnElement="Catch_message">
+        <dc:Bounds x="200" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Throw_signal_di" bpmnElement="Throw_signal">
+        <dc:Bounds x="280" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_conditional_di" bpmnElement="Catch_conditional">
+        <dc:Bounds x="360" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Throw_link_di" bpmnElement="Throw_link">
+        <dc:Bounds x="440" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_link_di" bpmnElement="Catch_link">
+        <dc:Bounds x="520" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_multiple_di" bpmnElement="Catch_multiple">
+        <dc:Bounds x="600" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_parallel_di" bpmnElement="Catch_parallel">
+        <dc:Bounds x="680" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_escalation_di" bpmnElement="Catch_escalation">
+        <dc:Bounds x="760" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_error_di" bpmnElement="End_error">
+        <dc:Bounds x="840" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_terminate_di" bpmnElement="End_terminate">
+        <dc:Bounds x="920" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_escalation_di" bpmnElement="End_escalation">
+        <dc:Bounds x="1000" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_compensate_di" bpmnElement="End_compensate">
+        <dc:Bounds x="1080" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_message_di" bpmnElement="End_message">
+        <dc:Bounds x="1160" y="40" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_xor_di" bpmnElement="Gateway_xor" isMarkerVisible="true">
+        <dc:Bounds x="40" y="140" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_and_di" bpmnElement="Gateway_and">
+        <dc:Bounds x="140" y="140" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_or_di" bpmnElement="Gateway_or">
+        <dc:Bounds x="240" y="140" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_event_di" bpmnElement="Gateway_event">
+        <dc:Bounds x="340" y="140" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_complex_di" bpmnElement="Gateway_complex">
+        <dc:Bounds x="440" y="140" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_hidden_di" bpmnElement="Gateway_hidden">
+        <dc:Bounds x="540" y="140" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_loop_di" bpmnElement="Task_loop">
+        <dc:Bounds x="40" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_manual_di" bpmnElement="Task_manual">
+        <dc:Bounds x="170" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_rule_di" bpmnElement="Task_rule">
+        <dc:Bounds x="300" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_script_di" bpmnElement="Task_script">
+        <dc:Bounds x="430" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_receive_di" bpmnElement="Task_receive">
+        <dc:Bounds x="560" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_send_di" bpmnElement="Task_send">
+        <dc:Bounds x="690" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_sequential_di" bpmnElement="Task_sequential">
+        <dc:Bounds x="820" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_parallel_di" bpmnElement="Task_parallel">
+        <dc:Bounds x="950" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_undo_di" bpmnElement="Task_undo">
+        <dc:Bounds x="1080" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Call_billing_di" bpmnElement="Call_billing">
+        <dc:Bounds x="1210" y="240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Transaction_pay_di" bpmnElement="Transaction_pay" isExpanded="true">
+        <dc:Bounds x="40" y="380" width="300" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_charge_di" bpmnElement="Task_charge">
+        <dc:Bounds x="70" y="410" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_cancel_di" bpmnElement="End_cancel">
+        <dc:Bounds x="240" y="432" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_sub_di" bpmnElement="Event_sub" isExpanded="true">
+        <dc:Bounds x="380" y="380" width="220" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_stop_di" bpmnElement="Start_stop">
+        <dc:Bounds x="420" y="432" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AdHoc_checks_di" bpmnElement="AdHoc_checks" isExpanded="false">
+        <dc:Bounds x="640" y="410" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Data_receipt_di" bpmnElement="Data_receipt">
+        <dc:Bounds x="780" y="420" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Store_orders_di" bpmnElement="Store_orders">
+        <dc:Bounds x="860" y="420" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Store_orders_di" bpmnElement="Store_orders">
+        <dc:Bounds x="940" y="420" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Note_why_di" bpmnElement="Note_why">
+        <dc:Bounds x="40" y="560" width="200" height="40" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Group_money_di" bpmnElement="Group_money">
+        <dc:Bounds x="20" y="340" width="760" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Tâche_1_di" bpmnElement="Tâche_1" bioc:stroke="#e53935" bioc:fill="#ffcdd2">
+        <dc:Bounds x="1040" y="410" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_long_di" bpmnElement="Task_long">
+        <dc:Bounds x="1180" y="410" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_charge_di" bpmnElement="Flow_charge">
+        <di:waypoint x="170" y="450" />
+        <di:waypoint x="240" y="450" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_why_di" bpmnElement="Association_why">
+        <di:waypoint x="140" y="520" />
+        <di:waypoint x="140" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_condition_di" bpmnElement="Flow_condition">
+        <di:waypoint x="400" y="280" />
+        <di:waypoint x="430" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_default_di" bpmnElement="Flow_default">
+        <di:waypoint x="530" y="280" />
+        <di:waypoint x="560" y="280" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

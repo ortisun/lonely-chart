@@ -4,7 +4,7 @@
 export { clamp01, ease, lerp } from "./easing.ts";
 export { MAX_TREE_DEPTH, bound, evaluate, holdsBinding, isBinding, signalReader } from "./expression.ts";
 export { type CaptureLine, type EvidenceLine, type SourceLink, captureOf, evidenceOf, sourceLink } from "./evidence.ts";
-export { type ConnectOptions, CURVE_PIECES, DEFAULT_SIZE, ELBOW_STRAIGHT_OVERLAP, type Frame, type FrameOptions, HEAD_STYLES, type HeadStyle, type Label, type LineStyle, type NodeFrame, compose, connect, curved, frameAt, handPoints, stateLabel } from "./frame.ts";
+export { BORDER_STYLES, type BorderStyle, type ConnectOptions, CURVE_PIECES, DEFAULT_SIZE, ELBOW_STRAIGHT_OVERLAP, type Frame, type FrameOptions, HEAD_STYLES, type HeadStyle, type Label, type LineStyle, type NodeFrame, compose, connect, curved, frameAt, handPoints, stateLabel } from "./frame.ts";
 export { type Box, CONNECTOR_END_GAP, ROUTE_CLEARANCE, ROUTE_TURN_COST, SIDES, type Side, crosses, facingSide, isSide, outline, routeAround, sideMiddle, throughBends } from "./route.ts";
 export {
   type EntityDetails,
@@ -21,6 +21,21 @@ export {
   viewTitle,
   viewsOf,
 } from "./explore.ts";
+export {
+  type Crumb,
+  HAND_CALLOUT_MS,
+  HAND_DIVE_MS,
+  HAND_REDUCED_MS,
+  type HandMotion,
+  type HookChoice,
+  closeInnermost,
+  handDuration,
+  hooksIn,
+  openHook,
+  riseTo,
+  storyHooks,
+  trail,
+} from "./hand.ts";
 export { type CanvasObject, type Direction, describeObject, nearest, objectsAt, objectsIn } from "./navigation.ts";
 export { type Outline, outlineAt } from "./outline.ts";
 export {
@@ -35,9 +50,26 @@ export {
   keyOf,
 } from "./plan.ts";
 export {
+  CALLOUT_MARGIN,
+  CALLOUT_PADDING,
+  CAPTION_SIZE,
+  HOOK_STROKE,
+  IMAGE_MISSING,
+  type Placement,
+  REGION_PADDING,
+  calloutCamera,
+  captionSize,
+  hookOf,
+  placing,
+  zoomRect,
+} from "./hooks.ts";
+export {
+  type CalloutState,
+  type DiveState,
   type Position,
   SPOTLIGHT_DIM,
   type StateOptions,
+  type TransitionState,
   type WorldState,
   initialState,
   progressOf,

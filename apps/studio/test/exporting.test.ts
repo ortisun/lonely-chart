@@ -18,7 +18,7 @@ import { SHORTCUTS } from "../src/shortcuts.ts";
 
 const repository = resolve(import.meta.dirname, "../../..");
 const OSI = readFileSync(resolve(repository, "examples/golden/osi-model/document.lcl.xml"), "utf8");
-const STRUCTURED = readFileSync(resolve(repository, "tests/fixtures/valid/127-containers-lanes-and-a-lock/document.lcl.xml"), "utf8");
+const STRUCTURED = readFileSync(resolve(repository, "tests/fixtures/valid/147-containers-lanes-and-a-lock/document.lcl.xml"), "utf8");
 const PLACED = readFileSync(resolve(repository, "tests/fixtures/valid/60-asset-on-a-canvas/document.lcl.xml"), "utf8");
 
 let compiler: Compiler;
@@ -74,6 +74,16 @@ describe("the region of a picture", () => {
     expect(region?.y).toBe(0);
     expect((region?.y ?? 0) + (region?.height ?? 0)).toBeGreaterThan(60);
     expect(region?.x).toBeLessThan(0);
+  });
+
+  test("the label beside a line, the label under an event and a lifeline stand inside the region", () => {
+    const asks = drawnRegion([box({ shape: "connector", points: [[100, 0], [100, 200]], labels: [{ text: "asks for a page", opacity: 1 }] })]);
+    expect(asks?.x).toBe(100);
+    expect((asks?.x ?? 0) + (asks?.width ?? 0)).toBeGreaterThan(200);
+    const event = drawnRegion([box({ shape: "ellipse", width: 72, height: 72, labelAt: [36, 100], labels: [{ text: "Order paid", opacity: 1 }] })]);
+    expect((event?.y ?? 0) + (event?.height ?? 0)).toBeGreaterThan(105);
+    const participant = drawnRegion([box({ lifeline: 300 })]);
+    expect(participant?.height).toBe(350);
   });
 
   test("the frame of Transport and Session of the OSI model is their two boxes and 16 units around", () => {

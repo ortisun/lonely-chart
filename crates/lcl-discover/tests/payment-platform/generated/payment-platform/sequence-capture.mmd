@@ -1,0 +1,12 @@
+sequenceDiagram
+  actor request as POST /payments/(id)/capture
+  participant m_src_server_ts as src/server.ts
+  participant m_src_store_ts as src/store.ts
+  participant m_src_payments_ts as src/payments.ts
+  request->>m_src_server_ts: POST /payments/(id)/capture
+  m_src_server_ts->>m_src_server_ts: route
+  m_src_server_ts->>m_src_store_ts: PaymentStore.find
+  m_src_server_ts->>m_src_server_ts: change
+  m_src_server_ts->>m_src_payments_ts: capturePayment, only if taken at most payment.money.amount and payment.status is authorized and amount at most MAX_AMOUNT
+  m_src_server_ts->>m_src_store_ts: PaymentStore.save
+  m_src_server_ts-->>request: 404, 409, 422 when refused

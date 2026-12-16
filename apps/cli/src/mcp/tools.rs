@@ -731,7 +731,14 @@ fn build(root: &Root, arguments: &Arguments) -> Result<Value, String> {
         .as_ref()
         .map_or(offline::Mode::PlayOnly, offline::Mode::File);
     let pictures = offline::pictures(&plan, |path| package::named_file(&file, path));
-    let page = offline::page(&plan.document.title, &json, &pictures, mode);
+    // An editable file carries the images of its hooks among its texts; a file that only
+    // plays carries them in their own element.
+    let images = if play_only {
+        crate::api::images_of(&file)
+    } else {
+        "{}".to_owned()
+    };
+    let page = offline::page(&plan.document.title, &json, &images, &pictures, mode);
     let scenes: Vec<Value> =
         plan.stories
             .iter()

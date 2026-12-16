@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="refund-journey" title="A refund, from the sketch to the process" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="customer" title="Customer">
+        <description>Someone who bought an item and wants their money back</description>
+      </entity>
+      <entity id="page" title="Refund page">
+        <description>Where the customer asks for a refund</description>
+      </entity>
+      <entity id="services" title="Shop services">
+        <description>The services that handle a refund behind the page</description>
+      </entity>
+      <entity id="check" title="The check of the return">
+        <description>The returned item is inspected, and its photos compared with the order</description>
+      </entity>
+      <entity id="payment" title="The payment back">
+        <description>The money sent back to the card the customer paid with</description>
+      </entity>
+      <entity id="money" title="Money back"/>
+      <entity id="refusal" title="Why not, explained">
+        <description>The customer is told why the refund was refused</description>
+      </entity>
+      <entity id="returns" title="Returns service"/>
+      <entity id="payments" title="Payments service"/>
+      <entity id="ledger" title="Ledger">
+        <description>Where every payment is written</description>
+      </entity>
+    </entities>
+    <relations>
+      <relation id="fills" from="customer" to="page" label="fills in"/>
+      <relation id="sends" from="page" to="services" label="sends the request to"/>
+      <relation id="checks" from="services" to="check" label="run"/>
+      <relation id="approves" from="check" to="payment" label="approves"/>
+      <relation id="refuses" from="check" to="refusal" label="refuses with"/>
+      <relation id="pays" from="payment" to="money" label="becomes"/>
+      <relation id="records" from="payment" to="ledger" label="is written in"/>
+      <relation id="asks-payments" from="returns" to="payments" label="asks"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- The overview: a sketch of the journey, kept in Excalidraw. Each part a story names
+         carries a tag, written as the link of the element. -->
+    <excalidraw id="journey" source="drawings/journey.excalidraw">
+      <appearances>
+        <appearance entity="customer" tag="customer"/>
+        <appearance entity="page" tag="page"/>
+        <appearance entity="services" tag="services"/>
+        <appearance entity="check" tag="check"/>
+        <appearance entity="payment" tag="refund"/>
+        <appearance entity="money" tag="money"/>
+        <appearance entity="refusal" tag="refusal"/>
+        <appearance relation="fills" part="fills"/>
+        <appearance relation="sends" part="sends"/>
+        <appearance relation="checks" part="checks"/>
+        <appearance relation="approves" part="approves"/>
+        <appearance relation="refuses" part="refuses"/>
+        <appearance relation="pays" part="pays"/>
+      </appearances>
+      <hooks>
+        <hook id="the-page" tag="page" image="screens/refund-page.png" caption="The refund page, as the customer fills it in"/>
+        <hook id="the-services" tag="services" view="behind-the-page" caption="The services behind the page"/>
+        <hook id="into-the-process" tag="check" dive="process"/>
+      </hooks>
+    </excalidraw>
+
+    <!-- The services, kept in Draw.io, drawn whole in a callout beside the sketch. -->
+    <drawio id="behind-the-page" source="drawings/services.drawio">
+      <appearances>
+        <appearance entity="returns" tag="returns"/>
+        <appearance entity="payments" tag="payments"/>
+        <appearance entity="ledger" tag="ledger"/>
+        <appearance relation="asks-payments" part="asks-payments"/>
+      </appearances>
+    </drawio>
+
+    <!-- The process, kept in BPMN, entered by a dive. Its collapsed subprocess "Check the
+         return" has a diagram of its own in the file, so it dives by itself, and that
+         diagram's "Compare the photos" one level deeper. -->
+    <bpmn id="process" source="diagrams/refund.bpmn">
+      <appearances>
+        <appearance entity="check" tag="return"/>
+        <appearance entity="payment" tag="payment"/>
+        <appearance entity="ledger" part="DataStoreReference_ledger"/>
+        <appearance relation="records" part="DataOutputAssociation_1"/>
+      </appearances>
+    </bpmn>
+  </views>
+
+  <stories>
+    <story id="main" title="Where a refund goes" audience="support agent">
+      <objectives>
+        <objective id="trace-a-refund">
+          <statement>Trace a refund from the customer's request to the money back, or to the reason it was refused.</statement>
+        </objective>
+        <objective id="name-the-services">
+          <statement>Name the services that handle a refund behind the page.</statement>
+        </objective>
+        <objective id="explain-the-check">
+          <statement>Say what the check of the return looks at before a refund is paid.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-journey" title="The journey, in one sketch" view="journey" covers="trace-a-refund">
+          <actions>
+            <reveal target="customer fills page"/>
+            <reveal target="sends services checks check"/>
+          </actions>
+        </scene>
+        <scene id="two-endings" title="Two endings" covers="trace-a-refund">
+          <actions>
+            <reveal target="approves payment pays money"/>
+            <reveal target="refuses refusal"/>
+          </actions>
+        </scene>
+        <scene id="the-refund-page" title="The page the customer sees" covers="trace-a-refund">
+          <actions>
+            <spotlight target="page"/>
+            <open hook="the-page"/>
+          </actions>
+        </scene>
+        <scene id="the-services" title="Behind the page" covers="name-the-services">
+          <actions>
+            <spotlight target="services"/>
+            <open hook="the-services"/>
+          </actions>
+        </scene>
+        <scene id="into-the-process" title="Into the process" covers="explain-the-check">
+          <actions>
+            <open hook="into-the-process"/>
+            <reveal target="check"/>
+            <spotlight target="check"/>
+          </actions>
+        </scene>
+        <scene id="inside-the-check" title="Inside the check" covers="explain-the-check">
+          <actions>
+            <open hook="SubProcess_return"/>
+            <open hook="SubProcess_photos" duration="1s"/>
+          </actions>
+        </scene>
+        <scene id="the-payment" title="The payment back" covers="trace-a-refund">
+          <actions>
+            <close/>
+            <close/>
+            <reveal target="payment records ledger"/>
+            <spotlight target="payment"/>
+          </actions>
+        </scene>
+        <scene id="back-to-the-sketch" title="Back to the sketch" covers="trace-a-refund">
+          <actions>
+            <close/>
+            <zoom/>
+            <spotlight target="payment money"/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

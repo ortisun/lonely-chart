@@ -85,6 +85,38 @@ fn write_inventory(
         found.inventory.to_json(),
         "the inventory of every file",
     )];
+    // The Mermaid files of the views the recipes drew, by their path from the story's folder,
+    // `generated/<repository>/`, where its views name them (design 29, Contract 4).
+    let folder = layer.parent().unwrap_or_else(|| Path::new(""));
+    let folder = if lcl::layers::is_layer(&layer.to_string_lossy()) {
+        folder.parent().unwrap_or_else(|| Path::new(""))
+    } else {
+        folder
+    };
+    for (path, text) in &found.diagrams {
+        let path = folder.join(path);
+        let made = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .map_or(Ok(()), std::fs::create_dir_all);
+        if let Err(error) = made.and_then(|()| crate::replace_file(&path, text.as_bytes())) {
+            eprintln!("error: `{}` cannot be written: {error}.", path.display());
+            return ExitCode::from(UNUSABLE_INPUT);
+        }
+    }
+    if let Some((first, _)) = found.diagrams.first() {
+        let drawn = folder.join(Path::new(first).parent().unwrap_or_else(|| Path::new("")));
+        println!(
+            "Wrote {} {} of Mermaid the views draw to `{}`.",
+            found.diagrams.len(),
+            if found.diagrams.len() == 1 {
+                "file"
+            } else {
+                "files"
+            },
+            drawn.display()
+        );
+    }
     if let Some(facts) = facts {
         files.push((
             facts.to_path_buf(),

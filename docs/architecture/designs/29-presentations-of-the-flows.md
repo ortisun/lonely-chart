@@ -14,16 +14,20 @@ summary: "The specification of the structure of plugins and skills with which lo
     and the security of tools for agents and by one in teaching software through diagrams,
     and rewritten with their recommendations (the brief says which). Build steps 1 to 5 are
     built on 2026-12-13, and Build step 8 the same day, its **Accept** in the studio on
-    2026-12-14; steps 6, 7, 9 and 10 are not.
+    2026-12-14; Build step 6, the recipes, on 2026-12-15; steps 7, 9 and 10 are not.
 *   **What works:** `lonely-chart discover` sweeps every file the index of Git tracks, gives
     each a kind and writes `<repository>.inventory.json` with the analyzer that read it or
     the reason none did, and the coverage; past a budget it reads in part, and `--scope`
     limits it ([the inventory](../../reference/inventory.md)). Its analyzers read TypeScript,
     an OpenAPI description, manifests and Markdown, `--facts` writes what they read and
     `--flows` the flows the tracer follows ([the facts](../../reference/facts.md),
-    [the flows](../../reference/flows.md)). It still writes one canvas of every entity,
-    revealed in order ([design 26](26-from-a-repository-to-a-story.md)); the recipes and the
-    pattern replace that story with a presentation of the flows. `lonely-chart mcp --root`
+    [the flows](../../reference/flows.md)). The six recipes draw the views `map`,
+    `record-<record>`, `states-<record>-<field>`, `every-request`, `sequence-<flow>` and
+    `decision-<flow>` into the layer, the last three as Mermaid files in
+    `generated/<repository>/` ([discovery](../discovery.md#recipes)). The story of the layer
+    still reveals one canvas of every entity, in order
+    ([design 26](26-from-a-repository-to-a-story.md)); the pattern of slides replaces it
+    with a presentation of the flows. `lonely-chart mcp --root`
     serves the seven tools of Contract 5 to an agent, and `lonely-chart apply` accepts the
     proposal an agent wrote ([the tools for agents](../../reference/agent-tools.md)).
 *   **Owner's request:** [the brief](../../project/briefs/2026-12-13-the-owner-asks-for-a-presentation-of-the-flows.md),

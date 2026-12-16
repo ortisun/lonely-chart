@@ -55,7 +55,7 @@ export interface RenderedShellState {
    * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, 4 for the
    * document with a choice, 5 for the blank template with one box, 6 for the document of the
    * states with the connector of `styledDocument` styled, 7 for the document of `drawnDocument`,
-   * 8 for the document of `routedDocument`, 9 for the containers and lanes of fixture 127,
+   * 8 for the document of `routedDocument`, 9 for the containers and lanes of fixture 147,
    * null when the canvas is empty.
    */
   readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | null;
@@ -256,7 +256,7 @@ function overlayOf(plan: Plan, which: Overlay) {
 }
 
 /**
- * The state "Containers, lanes and layers": fixture 127, a company holding two lanes, with the
+ * The state "Containers, lanes and layers": fixture 147, a company holding two lanes, with the
  * shop selected and the panel of the layers open, the legend locked in it.
  */
 export const STRUCTURED = { file: "a-company/document.lcl.xml", view: "process", key: "process/shop", path: "views/process/appearances/shop" } as const;
@@ -743,7 +743,7 @@ export function renderShellStates(options: {
   readonly drawn?: ShellDocument;
   /** The document of the state with a connector's route changing, {@link routedDocument}, compiled. */
   readonly routed?: ShellDocument;
-  /** The containers, lanes and lock of fixture 127, compiled, for the state that shows them with the panel of the layers. */
+  /** The containers, lanes and lock of fixture 147, compiled, for the state that shows them with the panel of the layers. */
   readonly structured?: ShellDocument;
   /** The blank template with one box added, {@link boxedBlank}, for a state that shows the first steps under way. */
   readonly blank?: ShellDocument;

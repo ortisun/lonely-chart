@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="https://github.com/ortisun/lonely-chart/lcl/1.0 ../../../../packages/contracts/lcl-1.0.xsd"
+     version="1.0">
+  <document id="refund-with-hooks" title="A refund, with a callout and a dive" language="en"/>
+
+  <model>
+    <entities>
+      <entity id="customer" title="Customer"/>
+      <entity id="request" title="Refund request"/>
+      <entity id="check" title="The check of the date"/>
+      <entity id="payment" title="The payment back"/>
+      <entity id="window" title="Thirty days from delivery"/>
+      <entity id="receipt" title="A receipt or an order number"/>
+      <entity id="ledger" title="Ledger"/>
+    </entities>
+    <relations>
+      <relation id="asks" from="customer" to="request"/>
+      <relation id="checks" from="request" to="check"/>
+      <relation id="approves" from="check" to="payment"/>
+      <relation id="records" from="payment" to="ledger"/>
+    </relations>
+  </model>
+
+  <views>
+    <!-- The sketch is the overview. Its tag #check opens the policy beside the check, and
+         its tag #refund dives into the process that pays the refund back. -->
+    <excalidraw id="journey" source="drawings/refund.excalidraw">
+      <appearances>
+        <appearance entity="customer" tag="customer"/>
+        <appearance entity="request" tag="request"/>
+        <appearance entity="check" tag="check"/>
+        <appearance entity="payment" tag="refund"/>
+        <appearance relation="asks" part="asks"/>
+        <appearance relation="checks" part="checks"/>
+        <appearance relation="approves" part="approves"/>
+      </appearances>
+      <hooks>
+        <hook tag="check" view="policy" caption="The refund policy"/>
+        <hook id="into-the-process" tag="refund" dive="process"/>
+      </hooks>
+    </excalidraw>
+
+    <!-- The policy, a small canvas shown whole in a callout. -->
+    <canvas id="policy" size="1920, 1080">
+      <appearances>
+        <appearance entity="window" shape="rectangle" at="160, 400" size="700, 280" text="Within 30 days of delivery"/>
+        <appearance entity="receipt" shape="rectangle" at="1060, 400" size="700, 280" text="With a receipt or an order number"/>
+      </appearances>
+    </canvas>
+
+    <!-- The process, entered by a dive. Its payment opens the policy too, by `on`. -->
+    <bpmn id="process" source="diagrams/refund.bpmn">
+      <appearances>
+        <appearance entity="payment" tag="payment"/>
+        <appearance entity="ledger" part="DataStoreReference_ledger"/>
+        <appearance relation="records" part="DataOutputAssociation_1"/>
+      </appearances>
+      <hooks>
+        <hook id="rules" on="payment" view="policy" caption="What the payment checks"/>
+      </hooks>
+    </bpmn>
+  </views>
+
+  <stories>
+    <story id="main" audience="support agent">
+      <objectives>
+        <objective id="follow-a-refund">
+          <statement>Say how a request for a refund becomes money in the ledger.</statement>
+        </objective>
+      </objectives>
+      <scenes>
+        <scene id="the-request" view="journey" covers="follow-a-refund">
+          <actions>
+            <reveal target="customer asks request"/>
+          </actions>
+        </scene>
+        <scene id="the-policy" covers="follow-a-refund">
+          <actions>
+            <reveal target="checks check"/>
+            <open hook="check"/>
+          </actions>
+        </scene>
+        <scene id="the-payment" covers="follow-a-refund">
+          <actions>
+            <reveal target="approves payment"/>
+            <open hook="into-the-process" duration="1.2s"/>
+            <reveal target="payment records ledger"/>
+            <spotlight target="payment"/>
+          </actions>
+        </scene>
+        <scene id="back-to-the-sketch" covers="follow-a-refund">
+          <actions>
+            <open hook="rules"/>
+            <close/>
+            <close/>
+          </actions>
+        </scene>
+      </scenes>
+    </story>
+  </stories>
+</lcl>

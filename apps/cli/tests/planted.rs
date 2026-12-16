@@ -174,12 +174,20 @@ fn the_canary_reaches_no_offline_file_and_no_bundle() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    for entry in std::fs::read_dir(&unpacked).expect("the bundle is unpacked") {
-        let path = entry.expect("an entry").path();
-        files.push((
-            path.display().to_string(),
-            std::fs::read_to_string(&path).expect("text"),
-        ));
+    // Its folders too: the Mermaid files of the views are in `generated/<repository>/`.
+    let mut folders = vec![unpacked];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(&folder).expect("the bundle is unpacked") {
+            let path = entry.expect("an entry").path();
+            if path.is_dir() {
+                folders.push(path);
+                continue;
+            }
+            files.push((
+                path.display().to_string(),
+                std::fs::read_to_string(&path).expect("text"),
+            ));
+        }
     }
 
     let audience = run(&["build", "--html", "--play-only", "story.lcl.xml"], &root);

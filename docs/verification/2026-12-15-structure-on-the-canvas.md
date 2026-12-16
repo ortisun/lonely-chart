@@ -19,8 +19,8 @@ panel of the layers and a new frame take to show.
 **The session.** The studio built from the branch `feature/structure`, served by
 `lonely-chart serve` on an Apple M3 Max with macOS 26.7, in Google Chrome without a window at
 1440 by 900 pixels, driven by real pointer and keyboard events of the Chrome DevTools
-Protocol, on 2026-12-15. The document was a copy of fixture 127,
-`tests/fixtures/valid/127-containers-lanes-and-a-lock/`, the company with its two lanes and a
+Protocol, on 2026-12-15. The document was a copy of fixture 147,
+`tests/fixtures/valid/147-containers-lanes-and-a-lock/`, the company with its two lanes and a
 locked legend. For the images, the copy left out the last `move` of the scene, which moves the
 warehouse 40 units down at the end of the scene, over the lane added under it.
 
