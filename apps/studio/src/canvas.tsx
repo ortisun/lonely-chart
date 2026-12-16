@@ -438,9 +438,11 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     if (!drawing.current || !shown.current) return;
     drawing.current.renderer.setSelection(selected);
     drawing.current.renderer.setHandles(handles, handleKinds);
+    // Only viewing offers no edit, so the box under the pointer gives up its ports.
+    if (modes.viewing) hovered.current = null;
     connecting(null);
     paint(shown.current.frame);
-  }, [selected, handles, handleKinds, connectList]);
+  }, [selected, handles, handleKinds, connectList, modes.viewing]);
 
   // Ctrl A and Select all of the menu: every object of the scene on screen.
   const selectAll = () => {

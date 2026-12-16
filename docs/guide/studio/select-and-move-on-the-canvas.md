@@ -925,8 +925,8 @@ back as they were.
 
 Press **Alt R**, **Option R** on a Mac, before you show a drawing to someone, or to read one
 without touching it. A drag moves the view instead of a box, the arrows move it too, and the
-zoom, Find, Play and Export image work. Nothing can be selected, moved, typed or undone, and
-the tools and the panels are gone. **Alt R** again, or **Edit again** at the bottom of the
+zoom, Find, Play and Export image work. Nothing can be selected, moved, connected, typed or
+undone, and the tools, the panels and the ports of the boxes are gone. **Alt R** again, or **Edit again** at the bottom of the
 canvas, goes back to editing.
 
 In this run, a drag over 4 Transport moved the view, and Delete, Ctrl Z, an arrow, a double
@@ -1156,6 +1156,7 @@ with the panels hidden and tried to edit while only viewing; the dialog Export i
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "Look without editing": the ports of a box go too. |
 | 2026-12-15 | "Connect two boxes" tells the magnet, the points of the sides and the line drawn as the connector will be; "Make from what is selected" gains a connector dropped on the empty canvas and Ctrl with an arrow ([the note](../../verification/2026-12-15-the-magnet-of-a-connector.md)). |
 | 2026-12-15 | "Export a picture", "Hide the panels" and "Look without editing": the dialog Export image, the mode without panels and the mode to only view ([the note](../../verification/2026-12-15-out-of-the-studio.md)). |
 | 2026-12-15 | "Keep boxes in your library" and "Replace a box by a drawing": Add to library, Your library in the asset drawer, and Replace with an asset… ([the note](../../verification/2026-12-15-a-library-and-a-replaced-shape.md)). |

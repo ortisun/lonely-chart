@@ -854,7 +854,8 @@ and a key turn each on and off, and a button at the bottom of the canvas turns i
 | A drag, with any button but the right one | Moves the view |
 | The arrows | Move the view by `VIEW_STEP`, a tenth of what is in sight |
 | Tab, Shift Tab | Go to the next control, as in any page; nothing of the canvas is selected |
-| Delete, Enter, a double click, the letters of the tools, Ctrl Z, Shift 2 | Nothing |
+| Delete, Enter, a double click, the letters of the tools, Ctrl Z, Shift 2, Ctrl with an arrow | Nothing |
+| The pointer over a box, also when the mode turns on | No port is drawn |
 | A document changed on disk | Read and drawn, as while editing |
 
 | It says | When |
@@ -1612,6 +1613,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | "The modes": only viewing takes away the ports of the box under the pointer. |
 | 2026-12-15 | "The connection": a box pulls a connector from 24 pixels, the middle of a side fixes it, the line drawn is its route, and a drop on no box adds a connected copy, as Ctrl with an arrow does; the end of a route is pulled the same way ([the note](../verification/2026-12-15-the-magnet-of-a-connector.md)). |
 | 2026-12-15 | "Export image" and "The modes", with their keys, menus, commands and messages; `blob:` in the policy of the page; the dialog of the keys in four columns ([design 13](../architecture/designs/13-out-of-the-studio.md)). |
 | 2026-12-15 | "The library" and "Replace a box": Add to library, Your library in the asset drawer, an entry placed by a press or a drag, Replace with an asset…, and Change the shape on a drawing, with their keys and messages ([design 12](../architecture/designs/12-a-library-and-a-replaced-shape.md)). |

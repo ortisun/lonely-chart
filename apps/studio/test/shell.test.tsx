@@ -1037,6 +1037,21 @@ describe("the move", () => {
     expect(codeView().state.doc.toString()).toBe(pair);
   });
 
+  test("only viewing takes away the ports of the box under the pointer", async () => {
+    vi.useFakeTimers();
+    await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
+    await settle();
+    await act(async () => {
+      (host.querySelector(".studio-stage") as HTMLElement).dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 250, clientY: 270 }));
+    });
+    expect(host.querySelectorAll("[data-connect] circle[data-port]")).toHaveLength(8);
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "r", code: "KeyR", altKey: true, bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(host.querySelectorAll("[data-connect] circle[data-port]")).toHaveLength(0);
+  });
+
   test("a box under the pointer shows four ports; a drag from one dropped on a box connects them", async () => {
     vi.useFakeTimers();
     await render("document.lcl", fakeServe({ text: FIXTURE }).fetcher);
