@@ -80,10 +80,13 @@ describe("the states of the shell in the showroom", () => {
       ["First steps, all done", 0, true],
       ["Your library", 0, true],
       ["Replace with an asset", 0, true],
+      ["Export image", 0, true],
+      ["Only viewing", 0, true],
+      ["Without panels", 0, true],
       ["Proposals of an agent", 0, true],
       ["Proposals, reviewed", 0, true],
     ]);
-    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(28);
+    expect(renderShellStates({ document: { plan, source: OSI } })).toHaveLength(31);
     // The code of a broken text underlines the error the compiler gives, at the same place.
     const compiled = compiler.compile(broken(OSI)).diagnostics[0];
     expect(states[3]?.code?.diagnostics[0]?.start.index).toBe(compiled?.start.index);
@@ -101,6 +104,17 @@ describe("the states of the shell in the showroom", () => {
     expect(said("On the canvas")).toContain('class="studio-code-mount"');
     expect(said("Not saved")).toContain("Retry");
     expect(said("Changed on disk")).toContain("Take the file&#x27;s version");
+    // Out of the studio (design 13): the dialog pictures Transport and Session, 400 by 230 units
+    // with 16 around; only viewing keeps no tool and no panel, and without panels keeps the tools.
+    expect(states.find((state) => state.name === "Export image")?.picture).toEqual({ keys: ["session", "transport"], camera: { x: 744, y: 344, width: 432, height: 262 } });
+    expect(said("Export image")).toContain("PNG of 864 by 524 pixels.");
+    expect(said("Export image")).toContain("Save SVG");
+    expect(said("Only viewing")).toContain("Edit again");
+    expect(said("Only viewing")).not.toContain("studio-tools");
+    expect(said("Only viewing")).not.toContain("Undo");
+    expect(said("Without panels")).toContain("Show the panels");
+    expect(said("Without panels")).toContain("studio-tools");
+    expect(said("On the canvas")).not.toContain("studio-mode-exit");
     // The library (design 12): the drawer shows Your library first, each entry with its sketch;
     // opened to replace Transport, it names the box and offers no library.
     expect(said("Your library")).toContain('aria-label="Your library"');
@@ -150,7 +164,7 @@ describe("the states of the shell in the showroom", () => {
     expect(rotatable(plan, "stack", "transport")).not.toHaveProperty("refused");
     expect(said("Moved")).toContain("Moved Transport to 920, 490; Session to 920, 360.");
     expect(states.find((state) => state.name === "Moved")?.selection?.keys).toEqual(["transport", "session"]);
-    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Finding on the canvas", "The command palette", "Snapping", "Zoomed in", "Replace with an asset"]);
+    expect(states.filter((state) => state.selection !== null).map((state) => state.name)).toEqual(["A selection", "Moved", "A selection by area", "A styled connector", "Words aligned, Text chosen", "Inspector, advanced", "Moved by its move", "Connecting", "Making from a box", "The menu of the right button", "Finding on the canvas", "The command palette", "Snapping", "Zoomed in", "Replace with an asset", "Export image"]);
     // The pad stands beside Transport, with its four buttons; the menu, on Transport.
     const html = (name: string) => states.find((state) => state.name === name)?.html ?? "";
     expect(html("Making from a box")).toContain('aria-label="Make from Transport"');

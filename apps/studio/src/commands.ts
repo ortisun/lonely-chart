@@ -2,6 +2,7 @@
 // its keys, found by the words typed, the recent ones first. A command that cannot apply now
 // is hidden, and when its name is typed whole it shows with the reason, so the palette never
 // offers what does nothing and never leaves a person wondering where a command went.
+import { type Modes, OUTWARD_KEYS, type Outward } from "./modes.ts";
 
 /** The groups of the palette, in the order they are listed. */
 export const COMMAND_GROUPS = ["Edit", "Arrange", "Tools", "View", "Go to", "Help"] as const;
@@ -150,7 +151,15 @@ export interface CommandContext {
   readonly home: () => void;
   /** Choose the theme of the studio; null where the page cannot change it. */
   readonly theme: ((theme: "system" | "light" | "dark") => void) | null;
+  /**
+   * The modes of design 13, and what asks for Export image or changes a mode. Only viewing
+   * leaves out every command that edits; either mode leaves out the panels, which it hides.
+   */
+  readonly outward?: { readonly modes: Modes; readonly run: (outward: Outward) => void } | undefined;
 }
+
+/** The groups of the palette whose commands edit, left out while only viewing. */
+const EDITING_GROUPS: ReadonlySet<CommandGroup> = new Set(["Edit", "Arrange", "Tools"]);
 
 const SELECT_FIRST = "Select something on the canvas first.";
 
@@ -195,10 +204,17 @@ export function studioCommands(context: CommandContext): Command[] {
     add({ id: "zoom-in", label: "Zoom in", group: "View", keys: ["+"], words: ["magnify", "bigger", "closer"], unavailable: zoom.canIn ? null : "The zoom is at its largest, 1600%.", run: canvas.zoomIn });
     add({ id: "zoom-out", label: "Zoom out", group: "View", keys: ["-"], words: ["smaller", "farther"], unavailable: zoom.canOut ? null : "The zoom is at its smallest, 25%.", run: canvas.zoomOut });
     add({ id: "whole", label: "Zoom to the whole scene", group: "View", keys: ["Shift", "1"], words: ["fit", "reset"], run: canvas.whole });
-    add({ id: "to-selection", label: "Zoom to what is selected", group: "View", keys: ["Shift", "2"], words: ["fit"], unavailable: none, run: canvas.toSelection });
+    if (!context.outward?.modes.viewing) add({ id: "to-selection", label: "Zoom to what is selected", group: "View", keys: ["Shift", "2"], words: ["fit"], unavailable: none, run: canvas.toSelection });
     add({ id: "find", label: "Find on the canvas", group: "View", keys: ["Mod", "F"], words: ["search", "look"], run: canvas.find });
   }
-  for (const panel of context.panels) add({ id: `panel:${panel.name}`, label: `${panel.open ? "Hide" : "Show"} the ${panel.name}`, group: "View", words: ["panel", "toggle"], run: () => context.togglePanel(panel.name) });
+  const outward = context.outward;
+  if (outward) {
+    add({ id: "export", label: "Export image…", group: "View", keys: OUTWARD_KEYS.export, words: ["png", "svg", "picture", "save", "download", "copy"], run: () => outward.run("export") });
+    add({ id: "zen", label: outward.modes.zen ? "Show the panels" : "Hide the panels", group: "View", keys: OUTWARD_KEYS.zen, words: ["zen", "focus", "full", "screen"], run: () => outward.run("zen") });
+    add({ id: "view", label: outward.modes.viewing ? "Edit again" : "View only", group: "View", keys: OUTWARD_KEYS.view, words: ["read", "present", "lock", "mode"], run: () => outward.run("view") });
+  }
+  const bare = Boolean(outward && (outward.modes.zen || outward.modes.viewing));
+  if (!bare) for (const panel of context.panels) add({ id: `panel:${panel.name}`, label: `${panel.open ? "Hide" : "Show"} the ${panel.name}`, group: "View", words: ["panel", "toggle"], run: () => context.togglePanel(panel.name) });
   if (context.theme) {
     const choose = context.theme;
     add({ id: "theme:light", label: "Use the light theme", group: "View", words: ["appearance", "color"], run: () => choose("light") });
@@ -209,5 +225,5 @@ export function studioCommands(context: CommandContext): Command[] {
   add({ id: "play", label: "Play the story", group: "Go to", words: ["present", "run"], unavailable: context.play ? null : "Correct the errors first: the story plays once it compiles.", run: () => context.play?.() });
   add({ id: "home", label: "Go to all documents", group: "Go to", words: ["home", "open", "list"], run: context.home });
   add({ id: "keys", label: "Show the keys", group: "Help", keys: ["?"], words: ["shortcuts", "keyboard", "help"], run: context.showKeys });
-  return commands;
+  return outward?.modes.viewing ? commands.filter((command) => !EDITING_GROUPS.has(command.group)) : commands;
 }

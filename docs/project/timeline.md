@@ -239,6 +239,8 @@ enters it when the tool is run.
 ## 2026-12-15
 
 *   **Specified.** [Design 12: A library and a replaced shape](../architecture/designs/12-a-library-and-a-replaced-shape.md)
+*   **Specified.** [Design 13: Out of the studio](../architecture/designs/13-out-of-the-studio.md)
 *   **Measured.** [A library and a replaced shape: boxes kept for any document, and a drawing put in place](../verification/2026-12-15-a-library-and-a-replaced-shape.md)
+*   **Measured.** [Out of the studio: a picture of what is selected, the panels hidden, and only viewing](../verification/2026-12-15-out-of-the-studio.md)
 *   **Measured.** [Structure on the canvas: containers, lanes, the lock, the layers and Space](../verification/2026-12-15-structure-on-the-canvas.md)
 *   **Measured.** [The color picker, the edges and the opacity of the style panel](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)

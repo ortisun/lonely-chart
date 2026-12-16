@@ -594,6 +594,7 @@ expect(application?.x).toBeCloseTo((760 + 160) / 2, 6);
 | `themeFromTokens` | `(tokens: unknown) => Theme` | The theme read from a file of design tokens, such as `libraries/themes/dark/tokens.json`. Throws "The theme has no token `<path>`." for a file that lacks one |
 | `SMALLEST_LABEL_PIXELS` | `6` | A label whose letters would be smaller on the screen is not drawn |
 | `labelSize` | `(node: Pick<NodeFrame, "shape" \| "width" \| "height" \| "labels">) => number` | The size of a node's label in scene units: 22 on a connector, otherwise a part of its height shrunk until the longest label fits its width. The studio's field of text takes the same size |
+| `labelRegion` | `(node: NodeFrame) => { x, y, width, height } \| null` | The rectangle the words of a node cover, in scene units, wherever the renderer draws them: in a box, under a drawing or a BPMN event, beside or above a line. The width of a letter is taken as 0.56 of its size. Null without words. [Export image](studio.md#export-image) of the studio frames its picture with it |
 | `Theme.colors` | `Record<string, string>` | Every color token of the theme by its path under `color`, such as `category.blue`, with which the renderer resolves the paints of marks |
 | `Theme.monoFamily` | `string` | The monospaced family of the theme, for a text of a timeline in `mono` |
 | `exportSvg` | `(frame: Frame, theme: Theme, text: ExportText, document?: Document) => SVGSVGElement` | A detached `<svg>` of the frame, drawn by a renderer of its own with no viewport, so every label is drawn: no cursor ring, no `data-` attribute, the background the size of the camera, `dy="0.35em"` instead of `dominant-baseline`, `width`, `height`, `xml:lang`, and a `<title>` and a `<desc>` named by `aria-labelledby` and `aria-describedby`. The same frame gives the same element whatever was drawn before |
@@ -870,6 +871,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | `labelRegion`, where the words of a node stand, for the picture the studio exports ([the note](../verification/2026-12-15-out-of-the-studio.md)). |
 | 2026-12-14 | `connect` takes `ConnectOptions`: bends, fixed sides, and the boxes an elbow goes around; `throughBends`, `routeAround`, `crosses`, the sides and `NodeFrame.bends`; `HandleKinds.route` and `routeHandles` ([the note](../verification/2026-12-14-the-route-of-a-connector.md)). |
 | 2026-12-14 | `handPoints`; `frameAt` keeps the shape `diamond` of a box and draws a line through its `points` ([the note](../verification/2026-12-14-the-tools-of-drawing.md)). |
 | 2026-12-14 | `portArrow`: each port holds an arrow pointing away from its box; a port is 16 pixels wide. |

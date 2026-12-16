@@ -1469,16 +1469,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     // it; the title of a pool or a lane along its left side.
     const under = !connector && node.labelAt !== undefined;
     const sideways = node.titleSide === "left";
-    const fitted = under
-      ? outsideLabel(node)
-      : node.titleSide !== undefined
-        ? {
-            size: Math.min(OUTSIDE_LABEL_SIZE + 4, labelSize(sideways ? { ...node, width: node.height, height: BPMN_BAND } : node)),
-            lines: node.labels.flatMap((label) => label.text.split("\n")),
-          }
-        : node.wrap && !connector
-          ? wrappedLabel(node)
-          : undefined;
+    const fitted = fittedLabel(node);
     const size = fitted?.size ?? labelSize(node);
     const readable = scale === 0 || size * scale >= SMALLEST_LABEL_PIXELS;
     const kept = readable && node.key !== hiddenWords ? node.labels.filter((label) => label.text !== "") : [];
@@ -1494,30 +1485,12 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       entry.group.append(label);
       entry.labels.push(label);
     }
-    // The words of a box stand where its `text-align` and `vertical-align` say, the middle by
-    // default, and those of an asset under its drawing, which fills the box. The label of a
-    // container of a drawing stands at its top, and the label of a line of a drawing where the
-    // drawing puts it, on the line, over a halo of the ground.
-    const placed = connector || under || sideways || node.titled ? null : wordsAt(node, size);
-    const [cx, cy] = connector
-      ? (node.labelAt ?? (node.link ? linkLabelAt(node) : middle(node)))
-      : under
-        ? [(node.labelAt?.[0] ?? 0) - node.x, (node.labelAt?.[1] ?? 0) - node.y]
-        : sideways
-          ? [BPMN_BAND / 2, node.height / 2]
-          : node.titled
-            ? // A transaction's title stands under its inner line.
-              [node.width / 2, size * 0.9 + (node.border === "double" ? innerInset(node) : 0)]
-            : [placed?.x ?? node.width / 2, placed?.y ?? node.height / 2];
-    // The label of a connector of a canvas stands above a line that runs across, and beside
-    // one that runs up or down, so that the line never crosses its words.
-    const beside = connector && !node.link && !node.labelAt && steep(node);
-    const above = connector && !node.labelAt && !beside;
+    const { x: cx, y: cy, anchor } = labelPlace(node, size);
     wanted.forEach((label, at) => {
       const element = entry.labels[at] as SVGTextElement;
-      setAttribute(element, "text-anchor", beside ? "start" : (placed?.anchor ?? "middle"));
-      setAttribute(element, "x", String(round(sideways ? cx + label.shift : beside ? cx + LABEL_BESIDE : cx)));
-      setAttribute(element, "y", String(round(sideways ? cy : (above ? cy - 18 : cy) + label.shift)));
+      setAttribute(element, "text-anchor", anchor);
+      setAttribute(element, "x", String(round(sideways ? cx + label.shift : cx)));
+      setAttribute(element, "y", String(round(sideways ? cy : cy + label.shift)));
       // A title along the left side reads from bottom to top.
       setAttribute(element, "transform", sideways ? `rotate(-90 ${round(cx + label.shift)} ${round(cy)})` : "");
       setAttribute(element, "stroke", node.labelAt && !under ? ground : "");
@@ -1837,6 +1810,68 @@ function boundsOf(node: NodeFrame): { x: number; y: number; width: number; heigh
 
 /** How far the label of a connector that runs up or down stands to the right of it, in scene units. */
 const LABEL_BESIDE = 12;
+
+/** The size and the lines of a label its notation or its drawing wraps; undefined for a label drawn as it is written. */
+function fittedLabel(node: NodeFrame): { readonly size: number; readonly lines: readonly string[] } | undefined {
+  const connector = node.shape === "connector" || node.shape === "line";
+  if (!connector && node.labelAt !== undefined) return outsideLabel(node);
+  if (node.titleSide !== undefined) {
+    return {
+      size: Math.min(OUTSIDE_LABEL_SIZE + 4, labelSize(node.titleSide === "left" ? { ...node, width: node.height, height: BPMN_BAND } : node)),
+      lines: node.labels.flatMap((label) => label.text.split("\n")),
+    };
+  }
+  return node.wrap && !connector ? wrappedLabel(node) : undefined;
+}
+
+/**
+ * Where the middle line of a label of `node` stands, at `size`: from the corner of a box, or
+ * from the origin of the scene for a connector or a line, whose points are the scene's.
+ */
+function labelPlace(node: NodeFrame, size: number): { readonly x: number; readonly y: number; readonly anchor: "start" | "middle" | "end" } {
+  if (node.shape === "connector" || node.shape === "line") {
+    // The label of a line of a drawing stands where the drawing puts it, on the line, over a
+    // halo of the ground.
+    const [x, y] = node.labelAt ?? (node.link ? linkLabelAt(node) : middle(node));
+    if (node.labelAt) return { x, y, anchor: "middle" };
+    // The label of a connector of a canvas stands above a line that runs across, and beside
+    // one that runs up or down, so that the line never crosses its words.
+    return !node.link && steep(node) ? { x: x + LABEL_BESIDE, y, anchor: "start" } : { x, y: y - 18, anchor: "middle" };
+  }
+  if (node.labelAt) return { x: node.labelAt[0] - node.x, y: node.labelAt[1] - node.y, anchor: "middle" };
+  if (node.titleSide === "left") return { x: BPMN_BAND / 2, y: node.height / 2, anchor: "middle" };
+  // The label of a container of a drawing stands at its top, and a transaction's title under
+  // its inner line.
+  if (node.titled) return { x: node.width / 2, y: size * 0.9 + (node.border === "double" ? innerInset(node) : 0), anchor: "middle" };
+  // The words of a box stand where its `text-align` and `vertical-align` say, the middle by
+  // default, and those of an asset under its drawing, which fills the box.
+  return wordsAt(node, size);
+}
+
+/**
+ * The rectangle the words of `node` cover, in scene units, before the node is turned: the
+ * words of a drawing or of a BPMN event stand outside its box, and the label of a connector
+ * beside its line. The width of a letter is taken as 0.56 of its size. Null without words.
+ *
+ * @example
+ * labelRegion({ ...node, shape: "asset", x: 0, y: 0, width: 60, height: 60, labels: [{ text: "Orders", opacity: 1 }] });
+ * // a rectangle under the drawing, its `y` over 60
+ */
+export function labelRegion(node: NodeFrame): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null {
+  const kept = node.labels.filter((label) => label.text !== "");
+  if (kept.length === 0) return null;
+  const fitted = fittedLabel(node);
+  const size = fitted?.size ?? labelSize(node);
+  const lines = fitted && kept.length === 1 ? fitted.lines : kept.flatMap((label) => label.text.split("\n"));
+  const long = Math.max(...lines.map((line) => line.length)) * size * 0.56;
+  const tall = lines.length * size * LINE_HEIGHT;
+  const place = labelPlace(node, size);
+  const sideways = node.titleSide === "left";
+  const [width, height] = sideways ? [tall, long] : [long, tall];
+  const left = place.anchor === "start" ? place.x : place.anchor === "end" ? place.x - width : place.x - width / 2;
+  const free = node.shape === "connector" || node.shape === "line";
+  return { x: (free ? 0 : node.x) + left, y: (free ? 0 : node.y) + place.y - height / 2, width, height };
+}
 
 /**
  * True when a connector runs more up or down than across where its label stands: the segment

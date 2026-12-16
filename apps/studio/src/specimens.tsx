@@ -38,6 +38,9 @@ import { layersOf } from "./structure.ts";
 import { TOOLS } from "./tools.ts";
 import { appearanceAt, appearanceSize } from "@lonely-chart/visual-runtime";
 import { ContextPad, nodeMenu } from "./context-pad.tsx";
+import { ExportShown } from "./export-dialog.tsx";
+import { pictureFrame, pictureKeys, pixelsOf } from "./exporting.ts";
+import { EDITING_MODES, type Modes } from "./modes.ts";
 import { HomePage, type ImportState, ImportReport, type ListState, ReportActions, StartActions, StartForm, type Starting, importTitle } from "./home.tsx";
 import { TEMPLATES } from "./templates.ts";
 import { PROPOSALS_TITLE, ProposalsBanner, ProposalsBody } from "./proposals-panel.tsx";
@@ -52,7 +55,7 @@ export interface RenderedShellState {
    * the move of `movedDocument`, 3 for it after the drag of `retargetedDocument`, 4 for the
    * document with a choice, 5 for the blank template with one box, 6 for the document of the
    * states with the connector of `styledDocument` styled, 7 for the document of `drawnDocument`,
-   * 8 for the document of `routedDocument`, 9 for the containers and lanes of fixture 127,
+   * 8 for the document of `routedDocument`, 9 for the containers and lanes of fixture 147,
    * null when the canvas is empty.
    */
   readonly plan: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | null;
@@ -72,6 +75,12 @@ export interface RenderedShellState {
   readonly timeMs: number | null;
   /** The opacity at which the canvas draws what the moment does not show, as the studio draws it. */
   readonly ghost: number;
+  /**
+   * What the dialog Export image pictures (design 13): the keys of the things it shows and the
+   * region around them, which the showroom draws into its `.studio-export-preview`; null for a
+   * state with no dialog.
+   */
+  readonly picture: { readonly keys: readonly string[]; readonly camera: Rect } | null;
   readonly html: string;
 }
 
@@ -111,6 +120,22 @@ export function zoomedView(plan: Plan): { view: View; camera: Rect } | null {
   if (!box) return null;
   const view = zoomTo(frame.camera, box);
   return { view, camera: viewedCamera(frame.camera, view) };
+}
+
+/**
+ * The picture of the state "Export image": Transport and Session of the first scene at its
+ * end, framed by the rules of the dialog; null when the plan has no such scene.
+ *
+ * @example
+ * exportedPicture(plan)?.keys; // ["session", "transport"]
+ */
+export function exportedPicture(plan: Plan): { readonly keys: readonly string[]; readonly camera: Rect; readonly pixels: { readonly width: number; readonly height: number } } | null {
+  const story = plan.stories[0];
+  const scene = story?.scenes[0];
+  if (!story || !scene) return null;
+  const frame = frameAt(new PlanIndex(plan), { story: story.id, path: [scene.id], timeMs: scene.durationMs });
+  const picture = pictureFrame(frame, pictureKeys(plan, frame.view, MOVED_KEYS), new Set());
+  return picture ? { keys: picture.nodes.map((node) => node.key), camera: picture.camera, pixels: pixelsOf(picture, 2) } : null;
 }
 
 /** The drag of the state "Snapping", in scene units: Transport held 7 units right of its column, 6 pixels at half size being 12 units. */
@@ -225,13 +250,13 @@ function overlayOf(plan: Plan, which: Overlay) {
   }
   return (
     <div className="ds-popover studio-menu-shown" data-scene-at={`${at[0] + size[0] * 0.6},${at[1] + size[1] * 0.5}`}>
-      <MenuList label="Menu of Transport" items={nodeMenu({ count: 1, connector: false, connectable: true, group: false })} />
+      <MenuList label="Menu of Transport" items={nodeMenu({ count: 1, connector: false, connectable: true, group: false, replaceable: true, exportable: true })} />
     </div>
   );
 }
 
 /**
- * The state "Containers, lanes and layers": fixture 127, a company holding two lanes, with the
+ * The state "Containers, lanes and layers": fixture 147, a company holding two lanes, with the
  * shop selected and the panel of the layers open, the legend locked in it.
  */
 export const STRUCTURED = { file: "a-company/document.lcl.xml", view: "process", key: "process/shop", path: "views/process/appearances/shop" } as const;
@@ -718,7 +743,7 @@ export function renderShellStates(options: {
   readonly drawn?: ShellDocument;
   /** The document of the state with a connector's route changing, {@link routedDocument}, compiled. */
   readonly routed?: ShellDocument;
-  /** The containers, lanes and lock of fixture 127, compiled, for the state that shows them with the panel of the layers. */
+  /** The containers, lanes and lock of fixture 147, compiled, for the state that shows them with the panel of the layers. */
   readonly structured?: ShellDocument;
   /** The blank template with one box added, {@link boxedBlank}, for a state that shows the first steps under way. */
   readonly blank?: ShellDocument;
@@ -779,6 +804,10 @@ export function renderShellStates(options: {
     library?: boolean;
     /** The words of the box the drawer is opened to replace (design 12, decision 5). */
     replacing?: string;
+    /** Whether the dialog Export image is open over the studio (design 13, decision 1). */
+    exporting?: boolean;
+    /** The modes of the studio; editing with every panel when absent (design 13). */
+    modes?: Modes;
   }> = [
     { name: "No document", path: null, surface: { kind: "no-document" } },
     { name: "Opening, after 300 ms", path, surface: { kind: "loading", path } },
@@ -1148,9 +1177,38 @@ export function renderShellStates(options: {
           },
         ]
       : []),
+    {
+      name: "Export image",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      inspected: movedPaths,
+      selection: { keys: [...MOVED_KEYS], handles: null, ...itemOf(source, "transport") },
+      exporting: true,
+    },
+    {
+      name: "Only viewing",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      modes: { zen: false, viewing: true },
+      spoken: "View only: the canvas moves and zooms, and nothing edits. Alt R edits again.",
+    },
+    {
+      name: "Without panels",
+      path,
+      surface: { kind: "document", plan, parses: true },
+      code: { text: source, diagnostics: [] },
+      save: saved,
+      modes: { zen: true, viewing: false },
+      spoken: "The panels are hidden. Alt Z shows them.",
+    },
     { name: "Proposals of an agent", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: false } },
     { name: "Proposals, reviewed", path, surface: { kind: "document", plan, parses: true }, code: { text: source, diagnostics: [] }, save: saved, proposals: { listed: PROPOSED, reviewed: true } },
   ];
+  const pictured = exportedPicture(plan);
   return states.map((state) => {
     const selectedPaths = state.inspected ?? (state.name === "Moved" ? movedPaths : state.name === "Moved by its move" ? [RETARGETED.path] : state.selection ? [SELECTED_PATH] : []);
     const shownPlan = state.surface.kind === "document" ? state.surface.plan : null;
@@ -1163,6 +1221,7 @@ export function renderShellStates(options: {
     scene: state.scene ?? null,
     timeMs: state.moment ? (momentOf(plan, state.moment, state.scene ?? null)?.endMs ?? null) : null,
     ghost: GHOST_OPACITY,
+    picture: state.exporting && pictured ? { keys: pictured.keys, camera: pictured.camera } : null,
     html: renderToStaticMarkup(
       <Shell
         path={state.path}
@@ -1199,7 +1258,8 @@ export function renderShellStates(options: {
           ) : undefined
         }
         proposals={state.proposals ? proposalsShown(state.proposals.listed, state.proposals.reviewed) : undefined}
-        overlay={state.overlay ? overlayOf(plan, state.overlay) : undefined}
+        overlay={state.overlay ? overlayOf(plan, state.overlay) : state.exporting ? <ExportShown pixels={pictured?.pixels ?? null} /> : undefined}
+        modes={state.code ? { value: state.modes ?? EDITING_MODES, onOutward: () => {} } : undefined}
         layers={state.code ? { open: state.layers ?? false, onOpenChange: () => {}, panel: state.layers && shownPlan ? layersPanelOf(shownPlan, state.selection?.keys ?? []) : null } : undefined}
         firstSteps={state.steps && state.surface.kind === "document" && state.surface.plan ? <FirstSteps steps={firstSteps(state.surface.plan)} folded={false} onFold={() => {}} onOpen={() => {}} onClose={() => {}} /> : undefined}
         drawer={state.code && options.assetSets ? { open: state.drawer ?? false, onOpenChange: () => {}, panel: <AssetDrawer sets={absentSets(options.assetSets, state.drawerAbsent)} onPlace={() => {}} onClose={() => {}} initialQuery={state.drawerQuery ?? ""} library={state.library ? libraryShown(plan) : undefined} onPlaceEntry={() => {}} onRemoveEntry={() => {}} replacing={state.replacing ?? null} /> } : undefined}

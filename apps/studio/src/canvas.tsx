@@ -24,7 +24,8 @@ import type { Layering } from "./style.ts";
 import { ASSET_DRAG_TYPE } from "./drawer.ts";
 import { LIBRARY_DRAG_TYPE } from "./library.ts";
 import { canReplace, padShape } from "./replace.ts";
-import { canvasMenu, ContextPad, LOCKED_MENU, nodeMenu, PAD_REACH_PIXELS } from "./context-pad.tsx";
+import { canvasMenu, ContextPad, LOCKED_MENU, nodeMenu, PAD_REACH_PIXELS, viewingMenu } from "./context-pad.tsx";
+import { EDITING_MODES, type Modes, type Outward } from "./modes.ts";
 import { type Area, type Axis, containerKeys, lockedKeys } from "./structure.ts";
 import { areaBetween, keysInside } from "./marquee.ts";
 import { centeredOn, FIT, inSight, panBy, type View, viewedCamera, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, zoomAt, zoomLabel, zoomTo } from "./viewport.ts";
@@ -210,6 +211,10 @@ export interface CanvasProps {
   readonly control?: MutableRefObject<CanvasControl | null> | undefined;
   /** Asked to show the keys, by `?` while the canvas has the focus. */
   readonly onKeys?: (() => void) | undefined;
+  /** The modes of the studio (design 13): while only viewing, the right button offers the view and the way out, and selects nothing. */
+  readonly modes?: Modes | undefined;
+  /** Asked for Export image… of the things `keys`, or to change a mode, from the menu of the right button (design 13). */
+  readonly onOutward?: ((outward: Outward, keys: readonly string[]) => void) | undefined;
 }
 
 /** What the canvas does when the command palette asks, as its keys and buttons do. */
@@ -225,6 +230,8 @@ export interface CanvasControl {
   readonly selectAll: () => void;
   /** Whether the view can zoom in or out further, and whether it shows the whole scene. */
   readonly zoom: () => { readonly canIn: boolean; readonly canOut: boolean; readonly whole: boolean };
+  /** The frame the canvas draws, every node of the moment, for Export image (design 13); null before the first. */
+  readonly frame: () => Frame | null;
 }
 
 interface Press {
@@ -290,14 +297,17 @@ function framing(plan: Plan, story: string, scene: string, timeMs: number | null
   return { frame: frameAt(index, position, EDITING), index, position };
 }
 
+/** The share of what is in sight that an arrow moves the view by, while only viewing. */
+const VIEW_STEP = 0.1;
+
 /** The scene, drawn at the end of its steps, filling its region. */
-export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked = false, onLock, onRouteStart, onBendRemove, history, control, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden = NO_KEYS, onDropEntry, onKeep, onReplaceStart }: CanvasProps) {
+export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selected = NONE, onPick, onPickMany, onMoveStart, handles = null, handleKinds = BOTH, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables = NO_KEYS, onConnect, connectList = null, onConnectList, textEdit = null, onTextStart, onTextEnd, onArrange, initialView = FIT, onSay, onDropAsset, onAddBox, onAddText, tool = "select", onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked = false, onLock, onRouteStart, onBendRemove, history, control, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden = NO_KEYS, onDropEntry, onKeep, onReplaceStart, modes = EDITING_MODES, onOutward }: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const drawing = useRef<{ renderer: Renderer; svg: SVGSVGElement } | null>(null);
   const shown = useRef<{ frame: Frame; index: PlanIndex; position: { story: string; path: string[]; timeMs: number } } | null>(null);
   // The latest props, for the listeners that live as long as the element.
-  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden, onDropEntry, onKeep, onReplaceStart });
-  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden, onDropEntry, onKeep, onReplaceStart };
+  const latest = useRef({ selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden, onDropEntry, onKeep, onReplaceStart, modes });
+  latest.current = { selected, onPick, onPickMany, onMoveStart, plan, handles, handleKinds, onResizeStart, onRotateStart, onDelete, onClipboard, onGroup, connectables, onConnect, connectList, onConnectList, onTextStart, onArrange, onSay, onDropAsset, onAddBox, onAddText, tool, onTool, onLayer, onAddConnected, onShape, onAddLine, onAddSketch, onDuplicateMove, locked, onLock, onRouteStart, onBendRemove, onKeys, onAddFrame, onSpace, onLockKeys, onAddLane, hidden, onDropEntry, onKeep, onReplaceStart, modes };
   // How the canvas looks at the scene: kept in a ref for the listeners, and in state for the
   // corner and the minimap. Space held turns a drag into a pan.
   const viewing = useRef<View>(initialView);
@@ -366,6 +376,10 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     if (shown.current) paint(shown.current.frame);
   };
 
+  // The size of the canvas on screen, which a panel or a mode changes: what stands over a box,
+  // its pad and its field of text, is placed again.
+  const [stageSize, setStageSize] = useState("");
+
   // What the panel of the layers hides or shows again is drawn at once.
   useEffect(() => {
     if (shown.current) paint(shown.current.frame);
@@ -379,7 +393,12 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
     svg.setAttribute("role", "img");
     host.replaceChildren(svg);
     drawing.current = { renderer: createRenderer(svg, themeFromTokens(tokens)), svg };
-    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => shown.current && paint(shown.current.frame));
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+            if (!shown.current) return;
+            paint(shown.current.frame);
+            const { width, height } = size();
+            setStageSize(`${width} ${height}`);
+          });
     resized?.observe(host);
     return () => {
       resized?.disconnect();
@@ -489,6 +508,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       find: openFind,
       selectAll,
       zoom: () => ({ canIn: viewing.current.zoom < ZOOM_MAX, canOut: viewing.current.zoom > ZOOM_MIN, whole: viewing.current === FIT }),
+      frame: () => shown.current?.frame ?? null,
     };
   }
 
@@ -519,7 +539,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       shape: node.shape,
       title: node.labels[0]?.text ?? node.key,
     });
-  }, [selected, plan, story, scene, timeMs, viewShown, busy, textEdit, connectList, menuAt, tool]);
+  }, [selected, plan, story, scene, timeMs, viewShown, busy, textEdit, connectList, menuAt, tool, stageSize]);
 
   // The field of text stands over the box on screen, at the size its label is drawn: the scene
   // fits its element as `xMidYMid meet` draws it, so a point of the scene has one place.
@@ -560,7 +580,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       align: words.anchor === "start" ? "left" : words.anchor === "end" ? "right" : "center",
       grows: node.shape === "text",
     });
-  }, [textEdit, viewShown]);
+  }, [textEdit, viewShown, stageSize]);
 
   // A tool other than Selection shows a crosshair, where it puts or starts what it makes.
   useEffect(() => {
@@ -1156,7 +1176,8 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (!shown.current || latest.current.connectList) return;
       event.preventDefault();
       const under = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;
-      const key = ((event.target as Element).closest("[data-key]") ?? under?.closest("[data-key]"))?.getAttribute("data-key") ?? null;
+      // While only viewing, the menu is the canvas's wherever it opens, and selects nothing.
+      const key = latest.current.modes.viewing ? null : (((event.target as Element).closest("[data-key]") ?? under?.closest("[data-key]"))?.getAttribute("data-key") ?? null);
       // A locked thing is not selected: its menu offers only Unlock.
       const isLocked = key !== null && lockedKeys(latest.current.plan, view()).has(key);
       if (key && !isLocked && !latest.current.selected.includes(key)) latest.current.onPick?.(key, view(), false);
@@ -1229,7 +1250,7 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         } else if (event.shiftKey && event.code === "Digit1") {
           next = FIT;
           said = "Zoom 100%, the whole scene.";
-        } else if (event.shiftKey && event.code === "Digit2") {
+        } else if (event.shiftKey && event.code === "Digit2" && !latest.current.modes.viewing) {
           const now = latest.current.selected;
           const box = boundsOf(shown.current.frame.nodes.filter((node) => now.includes(node.key) && node.points.length === 0));
           if (!box) {
@@ -1313,6 +1334,16 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
       if (event.key === "?" && latest.current.onKeys) {
         event.preventDefault();
         latest.current.onKeys();
+        return;
+      }
+      // While only viewing, the arrows move the view, as a drag does, and every other key is the
+      // page's: Tab leaves the canvas, since there is nothing to select (design 13, decision 3).
+      if (latest.current.modes.viewing) {
+        const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+        const camera = cameraNow();
+        if (!way || !camera) return;
+        event.preventDefault();
+        look(panBy(viewing.current, (way[0] ?? 0) * camera.width * VIEW_STEP, (way[1] ?? 0) * camera.height * VIEW_STEP));
         return;
       }
       // Enter, with Box or Text chosen, puts what the tool makes at the free place nearest the
@@ -1444,12 +1475,13 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
   const oneBox = menuKeys.length === 1 && menuNode !== undefined && menuNode.points.length === 0 && connectables.has(menuNode.key);
   const lockedNow = menuAt ? lockedKeys(plan, viewNow()) : NO_KEYS;
   const containersNow = menuAt?.key ? containerKeys(plan, viewNow()) : NO_KEYS;
-  const menuItems =
-    menuAt?.key && lockedNow.has(menuAt.key)
+  const menuItems = modes.viewing
+    ? viewingMenu(modes)
+    : menuAt?.key && lockedNow.has(menuAt.key)
       ? LOCKED_MENU
       : menuAt?.key
-        ? nodeMenu({ count: menuKeys.length, connector: menuNode?.points.length !== 0, connectable: oneBox, group: menuNode?.shape === "frame", container: menuKeys.length === 1 && containersNow.has(menuAt.key), replaceable: menuKeys.length === 1 && canReplace(plan, viewNow(), menuAt.key) })
-        : canvasMenu(lockedNow.size > 0);
+        ? nodeMenu({ count: menuKeys.length, connector: menuNode?.points.length !== 0, connectable: oneBox, group: menuNode?.shape === "frame", container: menuKeys.length === 1 && containersNow.has(menuAt.key), replaceable: menuKeys.length === 1 && canReplace(plan, viewNow(), menuAt.key), exportable: Boolean(onOutward) })
+        : canvasMenu(lockedNow.size > 0, onOutward ? modes : null);
   const runMenu = (id: string) => {
     const point = menuAt?.point ?? null;
     const at: readonly [number, number] | null = point ? [Math.round(point[0]), Math.round(point[1])] : null;
@@ -1510,6 +1542,13 @@ export function Canvas({ plan, story, scene, timeMs = null, tokens, label, selec
         return;
       case "replace":
         if (first) onReplaceStart?.(first, viewNow());
+        return;
+      case "export":
+        onOutward?.("export", menuKeys);
+        return;
+      case "zen":
+      case "view":
+        onOutward?.(id, []);
         return;
     }
   };

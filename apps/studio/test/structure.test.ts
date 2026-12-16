@@ -1,4 +1,4 @@
-// Structure on the canvas (design 11), on fixture 127: a company holding two lanes, the shop
+// Structure on the canvas (design 11), on fixture 147: a company holding two lanes, the shop
 // with the order and the payment, the warehouse with the picking and the shipping, and a locked
 // legend under them.
 import { readFileSync } from "node:fs";
