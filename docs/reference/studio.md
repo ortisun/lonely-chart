@@ -146,10 +146,10 @@ that one of the things selected takes, by its kind:
 
 | Kind | Keys |
 |---|---|
-| A box, an ellipse, a diamond | `stroke`, `fill`, `stroke-width`, `line`, `edges` (a rectangle and a diamond only), `font-size`, `text-align`, `vertical-align`, `opacity` |
-| A text (`shape: text`) | `stroke`, `font-size`, `text-align`, `vertical-align`, `opacity` |
-| A connector | `stroke`, `stroke-width`, `line`, `connector`, `head`, `tail`, `opacity` |
-| A line (`shape: line`) | `stroke`, `stroke-width`, `line`, `head`, `tail`, `opacity` |
+| A box, an ellipse, a diamond | `stroke`, `fill`, `fill-style` (with a `fill` only), `stroke-width`, `line`, `sloppiness`, `edges` (a rectangle and a diamond only), `font-family`, `font-size`, `text-align`, `vertical-align`, `opacity` |
+| A text (`shape: text`) | `stroke`, `font-family`, `font-size`, `text-align`, `vertical-align`, `opacity` |
+| A connector | `stroke`, `stroke-width`, `line`, `sloppiness`, `connector`, `head`, `tail`, `font-family` (with a label only), `opacity` |
+| A line (`shape: line`) | `stroke`, `stroke-width`, `line`, `sloppiness`, `head`, `tail`, `opacity` |
 | A drawing of an asset | `stroke`, `opacity` |
 | A group | `stroke`, `fill`, `stroke-width` |
 
@@ -157,11 +157,14 @@ that one of the things selected takes, by its kind:
 |---|---|---|
 | **Stroke** | **Default stroke**, foreground, vermilion, bluish green, blue; the color chosen opens [the picker](#the-color-picker), whose grid holds the theme's own, foreground, muted, accent and the eight hues | The word, or the hexadecimal, quoted in YAML; the theme's own removes it |
 | **Background** | **Default background**, pale vermilion, pale bluish green, pale blue, pale yellow; the picker's grid holds the theme's own, the canvas (`background`) and the eight hues at their pale shade | The word, or the hexadecimal; the theme's own removes it |
+| **Fill** | Hachure, cross-hatch, solid | `fill-style`; solid removes it. The row shows once a thing selected has a `fill` |
 | **Stroke width** | Thin, bold, extra bold | `STROKE_WIDTHS`: 4 and 6 units on a box or a group, 5 and 8 on a connector or a line; thin removes the key |
 | **Stroke style** | Solid, dashed, dotted | `line`; solid removes it |
+| **Sloppiness** | Architect, artist, cartoonist | `sloppiness`; architect, the clean line, removes it |
 | **Edges** | Sharp, round | `edges`; round removes it |
 | **Arrow type** | Straight, curved, elbow | `connector`; straight removes it |
 | **Start**, **End** | None, arrow, triangle, circle; More arrowheads, all fourteen of `TIPS`, each drawn from the path the canvas draws | `tail`, `head`; the default of the kind, `arrow` at the end of a connector and `none` elsewhere, removes it |
+| **Font family** | Hand-drawn, normal, code | `font-family`; normal removes it. The field of text takes the same letters |
 | **Font size** | S, M, L, XL | `FONT_SIZES`: 24, 32, 48, 64 |
 | **Text align** | Left, center, right | `text-align`; center removes it |
 | **Text position** | Top, middle, bottom | `vertical-align`; middle removes it |
@@ -1603,6 +1606,7 @@ The other keys of design 10, decision 12, arrive with the parts they act on.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | The rows Fill, Sloppiness and Font family of the style panel ([design 14](../architecture/designs/14-the-drawn-look.md)). |
 | 2026-12-15 | "Export image" and "The modes", with their keys, menus, commands and messages; `blob:` in the policy of the page; the dialog of the keys in four columns ([design 13](../architecture/designs/13-out-of-the-studio.md)). |
 | 2026-12-15 | "The library" and "Replace a box": Add to library, Your library in the asset drawer, an entry placed by a press or a drag, Replace with an asset…, and Change the shape on a drawing, with their keys and messages ([design 12](../architecture/designs/12-a-library-and-a-replaced-shape.md)). |
 | 2026-12-15 | "The containers", "The lock" and "The layers": the tools Frame and Space, the drop into a container, Add a lane, the room made, Ctrl Shift L and Unlock, and **Layers** in the top bar, with their keys and messages ([design 11](../architecture/designs/11-structure-on-the-canvas.md)). |

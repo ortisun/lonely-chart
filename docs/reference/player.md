@@ -525,6 +525,7 @@ DOM: every function is pure, so the same position always gives the same frame.
 | `CALLOUT_MARGIN`, `CALLOUT_PADDING`, `REGION_PADDING`, `CAPTION_SIZE`, `HOOK_STROKE` | `60`, `16`, `12`, `28`, `4` | The room the camera leaves around an open callout, between a callout's panel and the view in it, and between a region and its outline; the size of a caption; the width of the region's outline and the leader line, in scene units |
 | `placing`, `Placement` | `(from: Rect, to: Rect) => [scale, dx, dy]` | The placement that draws the rectangle `from` of a view inside the rectangle `to`, at the largest scale that keeps its proportions, centered |
 | `Frame.marks` of a hook | `hook/<id>/region`, `hook/<id>/leader`, `hook/<id>/caption`, `dive/<view>/region` | The outline of the region, the leader line and the caption of an open callout, and the region's frame during a dive, as path and text marks in `color.focus` and `color.text`. The nodes of a callout are `hook/<id>/panel` and `hook/<id>/<key of the view's node>` |
+| `NodeFrame.hatch`, `.hand`, `.font` | `"hachure" \| "cross-hatch"`, `"artist" \| "cartoonist"`, `"hand" \| "code"` | The drawn look of a canvas: the lines of a fill, the hand of a line and the letters of the words. Absent for a solid fill, a clean line and the font of the theme |
 | `NodeFrame.backdrop` | `boolean` | A part of a Mermaid file that the document does not name: drawn from the first frame, at full opacity, and a backdrop link at the opacity of the fainter of its ends |
 
 Exploring the OSI Model, as `packages/visual-runtime/test/explore.test.ts` checks:
@@ -594,9 +595,15 @@ expect(application?.x).toBeCloseTo((760 + 160) / 2, 6);
 | `themeFromTokens` | `(tokens: unknown) => Theme` | The theme read from a file of design tokens, such as `libraries/themes/dark/tokens.json`. Throws "The theme has no token `<path>`." for a file that lacks one |
 | `SMALLEST_LABEL_PIXELS` | `6` | A label whose letters would be smaller on the screen is not drawn |
 | `labelSize` | `(node: Pick<NodeFrame, "shape" \| "width" \| "height" \| "labels">) => number` | The size of a node's label in scene units: 22 on a connector, otherwise a part of its height shrunk until the longest label fits its width. The studio's field of text takes the same size |
-| `labelRegion` | `(node: NodeFrame) => { x, y, width, height } \| null` | The rectangle the words of a node cover, in scene units, wherever the renderer draws them: in a box, under a drawing or a BPMN event, beside or above a line. The width of a letter is taken as 0.56 of its size. Null without words. [Export image](studio.md#export-image) of the studio frames its picture with it |
+| `labelRegion` | `(node: NodeFrame) => { x, y, width, height } \| null` | The rectangle the words of a node cover, in scene units, wherever the renderer draws them: in a box, under a drawing or a BPMN event, beside or above a line. The width of a letter is the `letterWidth` of its font. Null without words. [Export image](studio.md#export-image) of the studio frames its picture with it |
 | `Theme.colors` | `Record<string, string>` | Every color token of the theme by its path under `color`, such as `category.blue`, with which the renderer resolves the paints of marks |
-| `Theme.monoFamily` | `string` | The monospaced family of the theme, for a text of a timeline in `mono` |
+| `Theme.monoFamily` | `string` | The monospaced family of the theme, for a text of a timeline in `mono` and the words of a node whose `font` is `code` |
+| `Theme.handFamily` | `string` | The handwriting of the theme, the token `font.family.hand`, for the words of a node whose `font` is `hand` |
+| `letterWidth` | `(font?: NodeFrame["font"]) => number` | The width of a letter as a part of its size, with which a label is fitted: 0.61 for `code`, 0.56 otherwise |
+| `outlineOf` | `(shape, width, height, radius) => Outline` | The outline of a `rectangle`, a `diamond` or an `ellipse` as points, closed, its corners rounded by `radius` |
+| `roughPath` | `(outline, name, hand, { pinned?, once? }?) => string` | The path of an outline drawn by hand, in two passes, one with `once`. The same `name` gives the same path; `pinned` keeps its two ends in place. `hand` is `artist`, up to 2.5 units off, or `cartoonist`, up to 6 |
+| `hatchPath` | `(outline, name, hatch, gap, hand) => string` | The lines of a fill inside an outline, `hachure` one way and `cross-hatch` both, `gap` units apart, clean when `hand` is null |
+| `hatchOf` | `(strokeWidth: number) => { gap, width }` | The distance between the lines of a fill and their width, for a stroke width |
 | `exportSvg` | `(frame: Frame, theme: Theme, text: ExportText, document?: Document) => SVGSVGElement` | A detached `<svg>` of the frame, drawn by a renderer of its own with no viewport, so every label is drawn: no cursor ring, no `data-` attribute, the background the size of the camera, `dy="0.35em"` instead of `dominant-baseline`, `width`, `height`, `xml:lang`, and a `<title>` and a `<desc>` named by `aria-labelledby` and `aria-describedby`. The same frame gives the same element whatever was drawn before |
 | `ExportText` | `{ title: string; description: string; language?: string }` | The words of an exported picture; an empty description writes no `<desc>`, and the language is `en` when not given |
 | `svgFile` | `(svg: SVGSVGElement) => string` | The text of the file: the XML declaration, the element, and a final line break |
@@ -871,6 +878,7 @@ from an embedded plan.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | `outlineOf`, `roughPath`, `hatchPath`, `hatchOf`, `letterWidth`, `Theme.handFamily`, and `hatch`, `hand` and `font` of a `NodeFrame` ([design 14](../architecture/designs/14-the-drawn-look.md)). |
 | 2026-12-15 | `labelRegion`, where the words of a node stand, for the picture the studio exports ([the note](../verification/2026-12-15-out-of-the-studio.md)). |
 | 2026-12-14 | `connect` takes `ConnectOptions`: bends, fixed sides, and the boxes an elbow goes around; `throughBends`, `routeAround`, `crosses`, the sides and `NodeFrame.bends`; `HandleKinds.route` and `routeHandles` ([the note](../verification/2026-12-14-the-route-of-a-connector.md)). |
 | 2026-12-14 | `handPoints`; `frameAt` keeps the shape `diamond` of a box and draws a line through its `points` ([the note](../verification/2026-12-14-the-tools-of-drawing.md)). |

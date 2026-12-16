@@ -464,6 +464,7 @@ a raw color, size or duration in it and a variable that no token gives.
 | `color.accent` | `--lc-color-accent` | `#1d5bd1` | `#82aaf5` |
 | `color.selection` | `--lc-color-selection` | `#1d5bd1` | `#82aaf5` |
 | `color.status.danger` | `--lc-color-status-danger` | `#b42318` | `#ff8f85` |
+| `font.family.hand` | `--lc-font-family-hand` | `"Chalkboard SE", "Comic Sans MS", "Segoe Print", "Comic Neue", cursive` | the same |
 | `font.size.sm` | `--lc-font-size-sm` | `14px` | `14px` |
 | `space.2` | `--lc-space-2` | `8px` | `8px` |
 | `shadow.floating` | `--lc-shadow-floating` | `0px 4px 16px 0px #1b22302e` | `0px 0px 0px 0px #00000000` |
@@ -513,6 +514,7 @@ controls.
 
 | Date | What changed |
 |---|---|
+| 2026-12-15 | The token `font.family.hand`, the handwriting of a canvas. |
 | 2026-12-15 | `ModalDialog` stays inside a narrow or a short window and scrolls; its last button stood outside it before ([the note](../verification/2026-12-15-out-of-the-studio.md)). |
 | 2026-12-15 | `ColorChoice` is the color picker of Excalidraw, with `ColorFamily`, `COLOR_KEYS` and `familyHolding`; `ValueSlider` ([the note](../verification/2026-12-15-the-color-picker-of-the-style-panel.md)). |
 | 2026-12-14 | `CommandPalette` and `PaletteBody`, the command palette of the studio ([the note](../verification/2026-12-14-finding-the-way.md)). |
