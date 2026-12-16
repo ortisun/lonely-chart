@@ -3,6 +3,7 @@
 // a label too small to read is not drawn, a node outside the camera is not drawn, and a node
 // moves by one `transform`. It writes text as text, never as markup (the threat model).
 import { bracketPath, innerInset, notation, pagePath } from "./bpmn.ts";
+import { type Outline, hatchOf, hatchPath, outlineOf, roughPath } from "./rough.ts";
 import { badgeEdge, badgeInk, type Frame, documentPaint, imageAddress, type Mark, MARK_MARGIN, markPlate, keptColors, keptPlate, mixPaint, type NodeFrame, type Paint, type Rect, resolvePaint, SPOTLIGHT_DIM } from "@lonely-chart/visual-runtime";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -26,6 +27,8 @@ export interface Theme {
   readonly fontFamily: string;
   /** The monospaced family, for text a timeline draws as code. */
   readonly monoFamily: string;
+  /** Handwriting, for the words a canvas writes in `font-family: hand-drawn`. */
+  readonly handFamily: string;
   /** Every color token of the theme by its path under `color`, which resolves a paint. */
   readonly colors: Readonly<Record<string, string>>;
   readonly nodeStrokeWidth: number;
@@ -347,6 +350,11 @@ interface Drawn {
    * outlined, filled and cut layers of its markers; null until a box needs them.
    */
   notation: SVGPathElement[] | null;
+  /**
+   * The drawn look of a box or a line (design 14), over its shape, which keeps the ground and
+   * takes the pointer: the lines of its fill, then its outline by hand; null until one needs them.
+   */
+  drawn: { readonly hatch: SVGPathElement; readonly line: SVGPathElement } | null;
   labels: SVGTextElement[];
   last: string;
 }
@@ -582,7 +590,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       if (!entry) {
         const group = make("g");
         group.dataset["key"] = node.key;
-        entry = { group, shape: null, shapeKind: "", lifeline: null, hit: null, notation: null, labels: [], last: "" };
+        entry = { group, shape: null, shapeKind: "", lifeline: null, hit: null, notation: null, drawn: null, labels: [], last: "" };
         drawn.set(node.key, entry);
       }
       // A node of another view is drawn at the scale of its placement, which decides, as
@@ -1225,6 +1233,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       // color. Set last, so that the attributes keep one order however the shape was reached.
       const kept = round(1 - SPOTLIGHT_DIM * node.dimmed);
       setAttribute(shape, "opacity", kept < 1 ? String(kept) : "");
+      sketch(entry, node, kind, stroke, fill, strokeWidth, kept);
       notate(entry, node, kind, stroke, fill ?? theme.nodeFill, strokeWidth, kept);
     }
     lifeline(entry, node);
@@ -1438,6 +1447,52 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
     for (const layer of entry.notation) setAttribute(layer, "opacity", kept < 1 ? String(kept) : "");
   }
 
+  /**
+   * The drawn look of a box or a line (design 14): its fill as lines over the ground of a box,
+   * which still hides what is behind, and its outline as a hand draws it, in place of the
+   * shape's own. A clean, plain thing has neither, so it is drawn as before.
+   */
+  function sketch(entry: Drawn, node: NodeFrame, kind: string, stroke: string, fill: string | null, strokeWidth: number, kept: number): void {
+    const hatched = node.hatch !== undefined && fill !== null;
+    if (!node.hand && !hatched) {
+      entry.drawn?.hatch.remove();
+      entry.drawn?.line.remove();
+      entry.drawn = null;
+      return;
+    }
+    if (!entry.drawn || entry.drawn.line.previousElementSibling !== entry.drawn.hatch || entry.drawn.hatch.previousElementSibling !== entry.shape) {
+      entry.drawn ??= { hatch: make("path") as SVGPathElement, line: make("path") as SVGPathElement };
+      entry.shape?.after(entry.drawn.hatch, entry.drawn.line);
+    }
+    const { hatch, line } = entry.drawn;
+    const shape = entry.shape as SVGElement;
+    const outline: Outline =
+      kind === "connector"
+        ? { points: node.points, closed: false }
+        : outlineOf(kind === "diamond" || kind === "ellipse" ? kind : "rectangle", node.width, node.height, node.edges === "sharp" ? 0 : theme.radius);
+    const { gap, width } = hatchOf(strokeWidth);
+    setAttribute(hatch, "d", hatched ? hatchPath(outline, node.key, node.hatch as "hachure" | "cross-hatch", gap, node.hand ?? null) : "");
+    setAttribute(hatch, "fill", "none");
+    setAttribute(hatch, "stroke", hatched ? fill : "none");
+    setAttribute(hatch, "stroke-width", String(round(width)));
+    setAttribute(hatch, "stroke-linecap", "round");
+    setAttribute(hatch, "opacity", kept < 1 ? String(kept) : "");
+    if (hatched) setAttribute(shape, "fill", theme.nodeFill);
+    const dash = node.line === "dashed" ? DASH : node.line === "dotted" ? DOTS : "";
+    // The outline is drawn over the lines of the fill, as on paper, so a clean one moves here too.
+    const clean = `M ${outline.points.map(([x, y]) => `${round(x)} ${round(y)}`).join(" L ")} Z`;
+    setAttribute(line, "d", node.hand ? roughPath(outline, node.key, node.hand, { pinned: kind === "connector", once: dash !== "" }) : clean);
+    setAttribute(line, "fill", "none");
+    setAttribute(line, "stroke", stroke);
+    setAttribute(line, "stroke-width", String(strokeWidth));
+    setAttribute(line, "stroke-dasharray", dash);
+    setAttribute(line, "stroke-linecap", "round");
+    setAttribute(line, "stroke-linejoin", "round");
+    setAttribute(line, "opacity", kept < 1 ? String(kept) : "");
+    // The shape keeps the tips of a connector, whose color is their own, and no line.
+    setAttribute(shape, "stroke", "none");
+  }
+
   function lifeline(entry: Drawn, node: NodeFrame): void {
     const length = node.lifeline ?? 0;
     if (length <= 0) {
@@ -1497,7 +1552,7 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
       setAttribute(element, "stroke-width", node.labelAt && !under ? "8" : "");
       setAttribute(element, "paint-order", node.labelAt && !under ? "stroke" : "");
       setAttribute(element, "font-size", String(round(size)));
-      setAttribute(element, "font-family", theme.fontFamily);
+      setAttribute(element, "font-family", node.font === "hand" ? theme.handFamily : node.font === "code" ? theme.monoFamily : theme.fontFamily);
       // A dimmed label turns to the muted color at full opacity, which keeps it at 4.5:1 or
       // more in both themes; a connector's label is muted already.
       // The words of a text take the color its stroke writes, as the stroke of a text of
@@ -1581,8 +1636,19 @@ export function createRenderer(svg: SVGSVGElement, initial: Theme): Renderer {
  * textWidth("A browser asks a server", 80); // 687
  * textWidth("A browser asks a server", 80, 24); // 344
  */
-export function textWidth(words: string, height: number, fontSize?: number): number {
-  return Math.ceil((words.length * 0.56 * (fontSize ?? height * 0.6)) / 0.9);
+export function textWidth(words: string, height: number, fontSize?: number, font?: NodeFrame["font"]): number {
+  return Math.ceil((words.length * letterWidth(font) * (fontSize ?? height * 0.6)) / 0.9);
+}
+
+/**
+ * How wide a letter of a family is taken to be, as a share of its size: the mean of the
+ * theme's text and of handwriting, and the one width of every letter of code.
+ *
+ * @example
+ * letterWidth("code"); // 0.61
+ */
+export function letterWidth(font?: NodeFrame["font"]): number {
+  return font === "code" ? 0.61 : 0.56;
 }
 
 /**
@@ -1594,17 +1660,18 @@ export function textWidth(words: string, height: number, fontSize?: number): num
  * labelSize({ shape: "rectangle", width: 400, height: 100, labels: [{ text: "4 Transport", opacity: 1 }] }); // 38
  * labelSize({ shape: "rectangle", width: 400, height: 100, labels: [], fontSize: 56 }); // 56
  */
-export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "labels" | "fontSize">): number {
+export function labelSize(node: Pick<NodeFrame, "shape" | "width" | "height" | "labels" | "fontSize" | "font">): number {
   if (node.shape === "connector" || node.shape === "line") return 22;
   // A size the document wrote is kept, as the author chose it.
   if (node.fontSize) return node.fontSize;
   const longest = Math.max(1, ...node.labels.map((label) => label.text.length));
+  const letter = letterWidth(node.font);
   // Under an asset, a label may be twice as wide as the drawing.
-  if (node.shape === "asset") return Math.max(12, Math.min(22, (node.width * 1.8) / (longest * 0.56)));
+  if (node.shape === "asset") return Math.max(12, Math.min(22, (node.width * 1.8) / (longest * letter)));
   return Math.min(
     node.shape === "text" ? node.height * 0.6 : Math.max(12, Math.min(node.height * 0.38, 40)),
     // The middle of a diamond or an ellipse is narrower than its box.
-    (node.width * (node.shape === "diamond" ? 0.55 : node.shape === "ellipse" ? 0.75 : 0.9)) / (longest * 0.56),
+    (node.width * (node.shape === "diamond" ? 0.55 : node.shape === "ellipse" ? 0.75 : 0.9)) / (longest * letter),
   );
 }
 
@@ -1863,7 +1930,7 @@ export function labelRegion(node: NodeFrame): { readonly x: number; readonly y: 
   const fitted = fittedLabel(node);
   const size = fitted?.size ?? labelSize(node);
   const lines = fitted && kept.length === 1 ? fitted.lines : kept.flatMap((label) => label.text.split("\n"));
-  const long = Math.max(...lines.map((line) => line.length)) * size * 0.56;
+  const long = Math.max(...lines.map((line) => line.length)) * size * letterWidth(node.font);
   const tall = lines.length * size * LINE_HEIGHT;
   const place = labelPlace(node, size);
   const sideways = node.titleSide === "left";
@@ -1984,6 +2051,7 @@ export function themeFromTokens(tokens: unknown): Theme {
     guide: color("color.guide"),
     fontFamily: family,
     monoFamily: families("font.family.mono"),
+    handFamily: families("font.family.hand"),
     colors,
     nodeStrokeWidth: dimension("stroke.node"),
     focusStrokeWidth: dimension("stroke.focus"),
@@ -1993,5 +2061,6 @@ export function themeFromTokens(tokens: unknown): Theme {
 }
 
 export { MARKER_WORDS, type Notation, bracketPath, innerInset, notation, pagePath } from "./bpmn.ts";
+export { type Hand, type Hatch, type Outline, type RoughPoint, hatchOf, hatchPath, outlineOf, roughPath } from "./rough.ts";
 export { type ExportText, MAX_PNG_PIXELS, PNG_SCALE, exportSvg, pngOf, svgFile } from "./export.ts";
 export { POINTS_PER_UNIT, type PdfOptions, PdfRefusal, pdfFromSvg } from "./pdf.ts";

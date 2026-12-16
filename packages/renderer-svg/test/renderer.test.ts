@@ -6,7 +6,7 @@ import { BLUE, type Frame, type Mark, type NodeFrame, ORANGE, type PathMark, Pla
 
 import darkTokens from "../../../libraries/themes/dark/tokens.json" with { type: "json" };
 import tokens from "../../../libraries/themes/light/tokens.json" with { type: "json" };
-import { CURSOR_GAP, DASH, DOTS, HANDLES, INSERT_HANDLE_OPACITY, ROUTE_HANDLE_PIXELS, routeHandles, roundDiamond, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, portArrow, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, cylinderPath, fitted, labelSize, textWidth, themeFromTokens, wordsAt, wrappedLabel } from "../src/index.ts";
+import { CURSOR_GAP, DASH, DOTS, HANDLES, INSERT_HANDLE_OPACITY, ROUTE_HANDLE_PIXELS, routeHandles, roundDiamond, LINE_HIT_WIDTH, PORTS, PORT_PIXELS, portArrow, ROTATE_HANDLE_PIXELS, SMALLEST_LABEL_PIXELS, TEXT_INSET, TIPS, TIP_STROKES, createRenderer, cylinderPath, exportSvg, fitted, labelSize, pdfFromSvg, textWidth, themeFromTokens, wordsAt, wrappedLabel } from "../src/index.ts";
 
 const theme = themeFromTokens(tokens);
 
@@ -340,6 +340,43 @@ describe("the SVG renderer", () => {
     // A diamond of a Mermaid file writes no edges, and keeps its sharp corners.
     expect(at("mermaid")?.querySelector("path")?.getAttribute("d")).toBe("M 200 0 L 400 140 L 200 280 L 0 140 Z");
     expect(at("mermaid")?.getAttribute("opacity")).toBe("1");
+  });
+
+  test("draws a box by hand over its ground, its fill as lines, and goes back to a clean one", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const plain: NodeFrame = { ...box("idea", 0, []), x: 0, y: 0, width: 400, height: 200, fill: "soft-blue", labels: [{ text: "An idea", opacity: 1 }] };
+    const soft = tokens.color.soft.blue.$value;
+    const look = () => [...(element.querySelector("[data-key='idea']")?.children ?? [])].map((each) => [each.localName, each.getAttribute("fill"), each.getAttribute("stroke")]);
+    renderer.render(frame([plain]));
+    const clean = look();
+    expect(clean[0]).toEqual(["rect", soft, theme.nodeStroke]);
+    renderer.render(frame([{ ...plain, hatch: "hachure", hand: "artist", font: "hand" }]));
+    // The box keeps its ground, which hides what is behind it and takes the pointer; its fill and its outline are paths over it.
+    expect(look().slice(0, 3)).toEqual([["rect", theme.nodeFill, "none"], ["path", "none", soft], ["path", "none", theme.nodeStroke]]);
+    expect(element.querySelector("[data-key='idea'] text")?.getAttribute("font-family")).toBe(theme.handFamily);
+    const drawn = element.querySelector("[data-key='idea']")?.innerHTML;
+    // Moved, it keeps its lines; a spotlight recolors the line drawn.
+    renderer.render(frame([{ ...plain, x: 300, hatch: "hachure", hand: "artist", font: "hand" }]));
+    expect(element.querySelector("[data-key='idea']")?.innerHTML).toBe(drawn);
+    renderer.render(frame([{ ...plain, hatch: "hachure", hand: "artist", focus: true }]));
+    expect(look()[2]).toEqual(["path", "none", theme.spotlight]);
+    renderer.render(frame([plain]));
+    expect(look()).toEqual(clean);
+  });
+
+  test("draws a connector by hand, its tip where it was, and writes it in a PDF", () => {
+    const element = svg();
+    const renderer = createRenderer(element, theme);
+    const wire: NodeFrame = { ...box("asks", 0, []), shape: "connector", x: 0, y: 0, width: 0, height: 0, points: [[100, 300], [500, 300]], hand: "cartoonist" };
+    renderer.render(frame([wire]));
+    const shape = element.querySelector("[data-key='asks'] polyline");
+    expect([shape?.getAttribute("stroke"), shape?.getAttribute("marker-end")]).toEqual(["none", "url(#lc-arrow)"]);
+    const line = element.querySelector("[data-key='asks'] path:nth-of-type(2)")?.getAttribute("d") ?? "";
+    expect(line.startsWith("M 100 300 C ")).toBe(true);
+    expect(line.endsWith(" 500 300")).toBe(true);
+    const picture = exportSvg(frame([wire]), theme, { title: "Asks", description: "" }, document);
+    expect(() => pdfFromSvg(picture, { title: "Asks", producer: "lonely-chart test" })).not.toThrow();
   });
 
   test("draws every tip of TIPS in the color of its line, hollow ones filled with the canvas and lines stroked only", () => {

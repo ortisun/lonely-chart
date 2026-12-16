@@ -71,6 +71,7 @@
   --lc-color-presentation-white: #ffffff;
   --lc-font-family-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --lc-font-family-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --lc-font-family-hand: "Chalkboard SE", "Comic Sans MS", "Segoe Print", "Comic Neue", cursive;
   --lc-font-size-xs: 12px;
   --lc-font-size-sm: 14px;
   --lc-font-size-md: 16px;
@@ -180,6 +181,7 @@
   --lc-color-presentation-white: #ffffff;
   --lc-font-family-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --lc-font-family-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --lc-font-family-hand: "Chalkboard SE", "Comic Sans MS", "Segoe Print", "Comic Neue", cursive;
   --lc-font-size-xs: 12px;
   --lc-font-size-sm: 14px;
   --lc-font-size-md: 16px;
@@ -290,6 +292,7 @@
     --lc-color-presentation-white: #ffffff;
     --lc-font-family-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --lc-font-family-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --lc-font-family-hand: "Chalkboard SE", "Comic Sans MS", "Segoe Print", "Comic Neue", cursive;
     --lc-font-size-xs: 12px;
     --lc-font-size-sm: 14px;
     --lc-font-size-md: 16px;
