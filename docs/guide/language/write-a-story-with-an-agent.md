@@ -61,8 +61,7 @@ agent may call a tool that writes.
 
 *   **A draft is a new file.** `draft` refuses a name that a file or a link already has. A
     document that exists, yours or the agent's, changes only through a proposal you accept
-    ([decision record 50](../../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md),
-    proposed).
+    ([decision record 50](../../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md)).
 *   **Only a document, only where documents live.** The name ends in `.lcl.xml` or `.lcl`,
     and the path stays inside the root, outside `generated/`, `proposals/` and any hidden
     folder.
@@ -488,8 +487,8 @@ The first answer of `guide` has 12,399 characters
     commands behind `validate` and `build`.
 *   [Start a story from the home page](../studio/start-a-story-from-the-home-page.md): the
     same templates, in the studio.
-*   [Decision record 50](../../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md),
-    proposed, and [decision record 49](../../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md).
+*   [Decision record 50](../../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md)
+    and [decision record 49](../../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md).
 *   [Design 29](../../architecture/designs/29-presentations-of-the-flows.md), Contract 6,
     and [the brief](../../project/briefs/2026-12-23-the-owner-asks-for-mcp-for-lonely-chart-and-lonely-wiki.md).
 

@@ -663,8 +663,8 @@ from a comment; nothing is kept without the person's acceptance.
     `storyboard`: the outline is the runtime's text of what is on screen at a moment, and
     the tool gives the scenes in order with their steps, without a second copy of the
     runtime's state. `draft` writes a new document and never writes over a file, which
-    [decision record 50](../decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md),
-    proposed, sets beside decision record 49. It makes the name of the file the identifier
+    [decision record 50](../decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md)
+    sets beside decision record 49. It makes the name of the file the identifier
     of the document, refuses hidden folders beside `generated/` and `proposals/`, and bounds
     the path as well as the text. The annotation `destructiveHint` is now true only for
     `discover` and `build`, which replace a file they wrote; `propose` and `draft` add one.

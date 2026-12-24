@@ -19,8 +19,7 @@ repository. The server follows
 [design 29](../architecture/designs/29-presentations-of-the-flows.md), Decision 7 and
 Contract 5,
 [decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)
-and [decision record 50](../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md),
-which is proposed.
+and [decision record 50](../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md).
 
 | Tool | What it does | Starts from |
 |---|---|---|
@@ -384,8 +383,7 @@ played through the document that reads it.
 
 Writes a new document under the root, from a template with a title or from a text, in the
 canonical form. It never writes over a file
-([decision record 50](../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md),
-proposed).
+([decision record 50](../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md)).
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
