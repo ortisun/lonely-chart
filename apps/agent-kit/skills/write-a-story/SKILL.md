@@ -43,7 +43,7 @@ project. Every path is from that folder.
     |---|---|
     | Every key of one part, or of one action | `topic: "language"` and `name`, such as `scene` or `reveal` |
     | A drawing for a box, such as a database | `topic: "assets"` and `find`, such as `database` |
-    | A component with states, such as a server | `topic: "components"` |
+    | A component with states, such as a network packet | `topic: "components"` |
     | The words a color may be | `topic: "themes"` |
     | A story to start from instead of an empty one | `topic: "templates"` |
     | What a code such as `LCL-D004` means | `topic: "diagnostics"` and `name` |
@@ -51,7 +51,7 @@ project. Every path is from that folder.
 3.  **Plan the story in words, and show the plan.** Write for the person, in a few lines:
     the audience, two or three objectives, each a thing the viewer can do after ("Name the
     four servers that answer a name"), and the scenes, each with its title and what it
-    reveals. Keep to these rules, which the compiler checks later:
+    reveals. Keep to these rules. The compiler checks all but the second:
 
     *   A scene shows at most seven things the viewer has not met.
     *   Name the parts before you show how they work together.
@@ -87,7 +87,9 @@ project. Every path is from that folder.
 8.  **Hand the story to the person.** Say where the document and the offline file are, how
     many scenes the story has, and which warnings remain and why. Say that the offline
     file opens with a double click, and that `lonely-chart serve <folder>` opens the
-    document in the studio to edit it.
+    document in the studio to edit it. Say also that you read the story as text and did not
+    see it: ask the person to play it once and to look for boxes or labels that overlap,
+    which no tool reports.
 
 ## After the file exists
 
