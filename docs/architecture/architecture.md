@@ -133,11 +133,12 @@ plays a plan, and the studio, `apps/studio`, which holds a document and its comp
 ([the shell of the studio](studio.md)). The command line is a native binary that carries
 both and serves them locally. Agents reach lonely-chart through `lonely-chart mcp`, the
 same binary serving typed tools over the Model Context Protocol inside one root folder: they
-read a repository, write its generated layer, check and build a story, and change an
-author's document only by a proposal, the operations of a transaction that the person
-accepts with `lonely-chart apply`
+read a repository, write its generated layer, learn the language, start a story as a new
+file, check and build a story, and change a document that exists only by a proposal, the
+operations of a transaction that the person accepts with `lonely-chart apply`
 ([decision record 49](decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md),
-[the tools for agents](../reference/agent-tools.md)). No client touches the scene by another
+[the tools for agents](../reference/agent-tools.md)). The skills that tell an agent how to
+use the tools are content, in `apps/agent-kit/`, and never run inside the product. No client touches the scene by another
 path.
 
 ### Adapters
@@ -337,6 +338,7 @@ Each kind of test guards one rule of this page.
 
 | Date | What changed |
 |---|---|
+| 2026-12-24 | The clients: an agent learns the language and starts a story as a new file through `lonely-chart mcp`, and the kit of skills is content in `apps/agent-kit/` ([decision record 50](decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md), proposed). |
 | 2026-12-13 | The clients: agents reach the tools through `lonely-chart mcp`, and change a document only by a proposal the person applies ([decision record 49](decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)). |
 | 2026-12-13 | Evidence: the kind `capture` and the class `observed`, written by `explore --capture` with a headless Chromium in the sandbox ([decision record 48](decisions/0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md)). |
 | 2026-12-12 | A generated layer is written in XML ([decision record 43](decisions/0043-every-file-of-lcl-is-written-in-xml-and-checked-by-a-generated-xsd.md)). |

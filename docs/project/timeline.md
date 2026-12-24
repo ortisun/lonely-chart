@@ -252,3 +252,12 @@ enters it when the tool is run.
 ## 2026-12-16
 
 *   **Measured.** [The player inside a page](../verification/2026-12-16-the-player-inside-a-page.md)
+
+## 2026-12-23
+
+*   **Asked.** [The owner asks for MCP for lonely-chart and lonely-wiki](briefs/2026-12-23-the-owner-asks-for-mcp-for-lonely-chart-and-lonely-wiki.md)
+
+## 2026-12-24
+
+*   **Decided.** [0050: An agent starts a story as a new file and changes one only by a proposal](../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md)
+*   **Measured.** [An agent writes a story through the server, and the kit is validated](../verification/2026-12-24-an-agent-writes-a-story-through-the-server.md)

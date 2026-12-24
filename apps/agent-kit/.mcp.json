@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "lonely-chart": {
+      "command": "lonely-chart",
+      "args": ["mcp", "--root", "${CLAUDE_PROJECT_DIR}"]
+    }
+  }
+}

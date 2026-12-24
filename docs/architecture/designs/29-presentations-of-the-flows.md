@@ -29,7 +29,11 @@ summary: "The specification of the structure of plugins and skills with which lo
     ([design 26](26-from-a-repository-to-a-story.md)); the pattern of slides replaces it
     with a presentation of the flows. `lonely-chart mcp --root`
     serves the seven tools of Contract 5 to an agent, and `lonely-chart apply` accepts the
-    proposal an agent wrote ([the tools for agents](../../reference/agent-tools.md)).
+    proposal an agent wrote ([the tools for agents](../../reference/agent-tools.md)). Since
+    2026-12-24 the server also serves `guide`, `storyboard` and `draft`, and the kit of
+    Contract 6 exists in `apps/agent-kit/` with four skills; the three skills that need the
+    pattern of slides or a place to close a gap, and the evaluations of Build step 9, are
+    not built.
 *   **Owner's request:** [the brief](../../project/briefs/2026-12-13-the-owner-asks-for-a-presentation-of-the-flows.md),
     "Quero definir uma estrutura de skills e plugins para que através da estrutura do
     projeto, essa ferramenta seja capaz de definir os desenhos", "Definir os desenhos e
@@ -643,3 +647,50 @@ from a comment; nothing is kept without the person's acceptance.
     writes, and `apply` and **Accept** refuse a proposal that holds a secret, written by
     other means, before they show it. A secret in an answer of a tool was already refused
     ([the note](../../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)).
+*   **Three tools beside Contract 5, for a story from a subject.** The owner asked on
+    2026-12-23 for MCP for lonely-chart
+    ([the brief](../../project/briefs/2026-12-23-the-owner-asks-for-mcp-for-lonely-chart-and-lonely-wiki.md)).
+    The seven tools start from a repository, so an agent asked to explain a subject had no
+    way to learn the language, to start a document or to read a story back. `guide`,
+    `storyboard` and `draft` are in `apps/cli/src/mcp/story.rs`. `guide` answers from what
+    the compiler holds, with no text written for it beyond seven sentences, of which a
+    test checks every word in code against the schema and the tools: the parts and the actions come
+    from the new `lcl::schema::parts` and `lcl::schema::actions`, which walk the schema the
+    compiler checks with, and the libraries, the asset sets, the tokens, the templates and
+    the table of codes are the files the compiler and the checks already read. Its example
+    is the template `an-order-on-the-web` and not the smallest document that compiles,
+    which shows and plays nothing. The reader was asked for as `outline` and is named
+    `storyboard`: the outline is the runtime's text of what is on screen at a moment, and
+    the tool gives the scenes in order with their steps, without a second copy of the
+    runtime's state. `draft` writes a new document and never writes over a file, which
+    [decision record 50](../decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md),
+    proposed, sets beside decision record 49. It makes the name of the file the identifier
+    of the document, refuses hidden folders beside `generated/` and `proposals/`, and bounds
+    the path as well as the text. The annotation `destructiveHint` is now true only for
+    `discover` and `build`, which replace a file they wrote; `propose` and `draft` add one.
+    Writing the tools showed that the server's instructions named only the text a
+    repository quotes: `storyboard` gives the titles and the sentences of a document, and a
+    diagnostic quotes a document and the files it names, so the instructions now name both
+    as data ([the note](../../verification/2026-12-24-an-agent-writes-a-story-through-the-server.md)).
+*   **Build step 9, the kit, with four skills and without the evaluations.**
+    `apps/agent-kit/` holds the manifest of a plugin of Claude Code, `.mcp.json`, and four
+    skills. Its server is started with `lonely-chart mcp --root ${CLAUDE_PROJECT_DIR}` and
+    not with `--root .` as Contract 6 wrote it: the documents of Claude Code do not say in
+    which folder the server of a plugin starts, and they say that this variable is the
+    folder of the project, so the line says what the contract means. Claude Code 2.1.358
+    lists the server with the folder it was started in. The manifest carries a version of
+    its own, `0.1.0`, as a content library does, since the kit is content and the strict
+    validation of Claude Code asks for one. `write-a-story` is new, for the brief of
+    2026-12-23. `review-the-deck` and `name-and-explain` are written as the contract names
+    them. `correct-a-drawing` renames and hides, which is what an override can do; merging
+    two boxes and saying that a class is a store are not in the language. `present-the-flows`
+    and `fit-an-audience` are not written, since both rest on the pattern of slides of
+    Build step 7, and `resolve-a-gap` is not, since a flow is traced and no document has a
+    place to add a step to it. A sentence about the code cites the place a fact gives, as
+    `path:line`, beside the sentence the agent shows the person: an override has no key
+    for evidence. The rules are a test, `apps/cli/tests/agent_kit.rs`, which starts the
+    server by the line of `.mcp.json` and refuses a skill without its front matter, its
+    sections or one of the four rules in their words, and a skill that names a tool that
+    `tools/list` does not offer. The evaluations that run an agent on the sample for three
+    audiences are not built: they need a model and an account, which `make check` does not
+    have ([the tools for agents](../../reference/agent-tools.md#the-kit-for-agents)).

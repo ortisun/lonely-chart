@@ -16,11 +16,13 @@ agent never changes your document: it writes a proposal, and you accept it with 
 in the studio or with `lonely-chart apply`, after reading what it changes. This page starts
 the server, runs a
 session on the sample payment platform from discovery to an accepted proposal, and lists
-what the server refuses.
+what the server refuses. To have an agent write a story about a subject, with no repository,
+read [Write a story with an agent](../language/write-a-story-with-an-agent.md).
 
 ## What it does
 
-The server offers seven tools ([the tools for agents](../../reference/agent-tools.md)):
+The server offers ten tools ([the tools for agents](../../reference/agent-tools.md)). This
+page uses the seven that start from a repository or change a document:
 
 | Tool | What it does | What it writes |
 |---|---|---|
@@ -32,9 +34,12 @@ The server offers seven tools ([the tools for agents](../../reference/agent-tool
 | `propose` | Writes a proposal for a document and gives its difference | `proposals/` |
 | `build` | Writes the offline file of a story; `dry_run` gives its size and scenes | Beside the document |
 
+The other three, `guide`, `storyboard` and `draft`, take an agent from a subject to a new
+story ([Write a story with an agent](../language/write-a-story-with-an-agent.md)).
+
 No tool runs the repository's code: `explore`, which runs its tests in a sandbox, stays a
 command you run. No tool changes your document: **Accept** in the studio or `apply` does,
-when you choose it.
+when you choose it. `draft` writes a new document and never writes over a file.
 
 ```mermaid
 sequenceDiagram
@@ -65,7 +70,8 @@ that names a path may then change something else
     was, never what.
 *   **Text people wrote, only when asked.** The names of tests are the one text written by
     people that a fact keeps. `facts` leaves them out unless the agent asks with `quoted`,
-    and the server tells the agent to treat them as data.
+    and the server tells the agent to treat them as data. The titles and the sentences of a
+    document, which `storyboard` gives, are data in the same way.
 *   **Writes you can predict.** The tools that write files, `discover` and `build`, run the
     commands `lonely-chart discover` and `lonely-chart build`, so they write what those
     commands write. Each has a `dry_run`.
@@ -109,7 +115,22 @@ entry for lonely-chart names the command and its arguments:
 ```
 
 Where the file goes depends on the client: its own documentation says. The client then
-lists seven tools, and calls them when the agent asks.
+lists ten tools, and calls them when the agent asks.
+
+### With the kit, in Claude Code
+
+The kit of the repository, `apps/agent-kit/`, is a plugin of Claude Code that holds this
+entry and the skills that tell an agent how to use the tools. Start Claude Code in the
+folder of your project with it:
+
+```bash
+claude --plugin-dir /Users/you/lonely-chart/apps/agent-kit
+```
+
+Its entry gives the server the folder Claude Code was started in as the root, so you write
+no path. Two of its skills work on a discovered story: `name-and-explain` writes titles and
+descriptions from the facts, and `correct-a-drawing` renames or hides a box, each as a
+proposal you accept ([the kit](../../reference/agent-tools.md#the-kit-for-agents)).
 
 ## Discover the repository
 
@@ -356,8 +377,10 @@ error: `other/document-6c9b98a08948.json` is not in a folder `proposals`: `apply
     within 1.5 seconds.
 *   **The studio shows the proposals of the open document only,** from `proposals/` of the
     folder `serve` serves, at most 200 files of it, by name.
-*   **The skills for agents** that write a presentation from the flows, in `apps/agent-kit/`,
-    are not built (Build step 9).
+*   **The skills that write a presentation from the flows** are not written. The kit holds
+    `name-and-explain` and `correct-a-drawing` for a discovered story; `present-the-flows`,
+    `fit-an-audience` and `resolve-a-gap` wait for the pattern of slides and for a place to
+    add a step to a flow ([the roadmap](../../project/roadmap.md)).
 *   **Tools only.** The server offers no resources, prompts or sampling of the protocol, and
     no notification of a change of the tools.
 *   **Each call of `sweep`, `flows` or `facts` runs discovery again.** On the sample each
@@ -372,7 +395,9 @@ error: `other/document-6c9b98a08948.json` is not in a folder `proposals`: `apply
 ## Related pages
 
 *   [The tools for agents](../../reference/agent-tools.md): every tool, its arguments and its
-    answer, and the form of a proposal.
+    answer, the form of a proposal, and the kit.
+*   [Write a story with an agent](../language/write-a-story-with-an-agent.md): from a
+    subject to an offline file, with `guide`, `draft` and `storyboard`.
 *   [The commands](../../reference/commands.md#mcp): `mcp` and `apply`.
 *   [Design 29](../../architecture/designs/29-presentations-of-the-flows.md), Decision 7 and
     Contract 5, and
@@ -384,6 +409,7 @@ error: `other/document-6c9b98a08948.json` is not in a folder `proposals`: `apply
 
 | Date | What changed |
 |---|---|
+| 2026-12-24 | The server offers ten tools, and the kit starts it in Claude Code with the skills for a discovered story ([Write a story with an agent](../language/write-a-story-with-an-agent.md)). |
 | 2026-12-14 | A proposal that holds a secret is refused by `propose`, `apply` and **Accept** ([the note](../../verification/2026-12-14-the-traps-of-the-sample-reach-no-file.md)). |
 | 2026-12-14 | Accept a proposal in the studio. |
 | 2026-12-13 | First written, with `lonely-chart mcp` and `lonely-chart apply`. |

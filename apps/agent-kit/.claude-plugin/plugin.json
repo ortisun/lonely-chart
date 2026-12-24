@@ -1,0 +1,12 @@
+{
+  "name": "lonely-chart",
+  "version": "0.1.0",
+  "description": "Write, check and build stories of lonely-chart with an agent: the skills that say how, and the server of tools they call.",
+  "author": {
+    "name": "Marcelo Ortiz de Santana"
+  },
+  "homepage": "https://github.com/ortisun/lonely-chart",
+  "repository": "https://github.com/ortisun/lonely-chart",
+  "license": "CC0-1.0",
+  "keywords": ["lonely-chart", "story", "diagram", "presentation", "mcp"]
+}
