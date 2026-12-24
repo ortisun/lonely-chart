@@ -14,10 +14,12 @@
 
 pub(crate) mod definition;
 mod describe;
+mod language;
 pub(crate) mod value;
 
 pub use describe::{Description, KeyDescription, describe};
 pub(crate) use describe::{element_at, field_at};
+pub use language::{ActionPart, Key, Part, actions, parts};
 
 use std::fmt::Write as _;
 

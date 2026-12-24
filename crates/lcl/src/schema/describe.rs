@@ -441,7 +441,7 @@ fn item_index(items: &[Node], segment: &str) -> Option<usize> {
 }
 
 /// The type of a field in one word.
-const fn kind_of(ty: Type) -> &'static str {
+pub(super) const fn kind_of(ty: Type) -> &'static str {
     match ty {
         Type::Text => "text",
         Type::Identifier => "identifier",
