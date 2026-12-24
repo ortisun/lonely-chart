@@ -483,10 +483,19 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     every request, and a sequence and a decision of each flow, the last three as Mermaid
     files in `generated/<repository>/`
     ([discovery](../architecture/discovery.md#recipes)). The
-    pattern of slides, the server of tools for agents and the analyzer of Python come next.
+    pattern of slides and the analyzer of Python come next.
 *   The assistant proposes the storyboard as transactions, and the author reviews them.
     Design 29 gives it as skills for agents in `apps/agent-kit/`, which write the words of
-    a presentation for an audience as overrides the author reviews; not built. What they
+    a presentation for an audience as overrides the author reviews. The kit is built on
+    2026-12-24 as a plugin of Claude Code, with four skills: `write-a-story`, from a subject
+    to an offline file, `review-the-deck`, `name-and-explain` and `correct-a-drawing`, each
+    with the four rules of Contract 6, which a test holds against the tools the server
+    offers ([the kit](../reference/agent-tools.md#the-kit-for-agents)). Three skills are not
+    written: `present-the-flows` and `fit-an-audience` wait for the pattern of slides, and
+    `resolve-a-gap` for a place in a document to add a step to a flow. `correct-a-drawing`
+    renames and hides; merging two boxes and naming a store wait for the language. The
+    evaluations that run an agent on the sample for three audiences are not built: they
+    need a model, which `make check` does not have. What the skills
     write is built on 2026-12-13: an agent's change is a proposal in `proposals/`, the
     operations of a transaction with the digest of the document, which the author reads and
     accepts with `lonely-chart apply`, or since 2026-12-14 with **Accept** in the studio,
@@ -515,7 +524,14 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     Built on 2026-12-13: `lonely-chart mcp --root` serves `sweep`, `discover`, `flows`,
     `facts`, `validate`, `propose` and `build` over the standard input and output, every
     path inside the root and every answer scanned for secrets
-    ([Work with an agent](../guide/repository/work-with-an-agent.md)).
+    ([Work with an agent](../guide/repository/work-with-an-agent.md)). Since 2026-12-24 it
+    serves ten tools: `guide` teaches the language from what the compiler and the libraries
+    hold, `storyboard` gives the scenes of a document as its plan plays them, and `draft`
+    writes a new document, from a template or a text, and never writes over a file, so an
+    agent goes from a subject to a story
+    ([Write a story with an agent](../guide/language/write-a-story-with-an-agent.md),
+    [decision record 50](../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md),
+    proposed).
 *   Every command that reads a network, starts an application or sends data to a model asks
     for permission, and has a dry run. Built on 2026-12-14 for the one such command,
     `explore`: it says what it would run and asks, runs from a script only with `--yes`, and
@@ -611,6 +627,7 @@ reason for each is in
 
 | Date | What changed |
 |---|---|
+| 2026-12-24 | The server gains `guide`, `storyboard` and `draft`, and the kit for agents is built with four of its skills ([the brief](briefs/2026-12-23-the-owner-asks-for-mcp-for-lonely-chart-and-lonely-wiki.md)). |
 | 2026-12-16 | A story goes inside another page with `?embed`, ahead of the documentation mode of milestone 7. |
 | 2026-12-15 | The drawn look, the second half of the style menu, is built: the rows Fill, Sloppiness and Font family. |
 | 2026-12-15 | Connectors pulled by the boxes they come near, a drop on the empty canvas and Ctrl with an arrow, at the owner's request ([the brief](briefs/2026-12-15-the-owner-asks-for-the-feel-of-excalidraw-and-draw-io.md)). |

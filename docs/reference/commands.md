@@ -414,10 +414,10 @@ Serves the tools of lonely-chart to an agent over the Model Context Protocol, on
 |---|---|
 | **Syntax** | `lonely-chart mcp --root <folder>` |
 | **Arguments** | `--root`: the folder of the project. Every path a tool takes is resolved inside it, links followed, and one that leads out is refused |
-| **Output** | One answer of JSON-RPC 2.0 a line to the standard output, for each request read from the standard input. To the standard error, when it starts, `lonely-chart mcp: serving the tools over <root> on the standard input and output. Every path stays inside it.` The methods, the seven tools `sweep`, `discover`, `flows`, `facts`, `validate`, `propose` and `build`, their arguments and their answers are in [the tools for agents](agent-tools.md) |
+| **Output** | One answer of JSON-RPC 2.0 a line to the standard output, for each request read from the standard input. To the standard error, when it starts, `lonely-chart mcp: serving the tools over <root> on the standard input and output. Every path stays inside it.` The methods, the ten tools `sweep`, `discover`, `flows`, `facts`, `validate`, `propose`, `build`, `guide`, `storyboard` and `draft`, their arguments and their answers are in [the tools for agents](agent-tools.md) |
 | **Exit status** | `0` when the standard input ends or the client stops reading; `1` when the standard input cannot be read; `2` when the root cannot be read or is not a folder |
-| **Files** | Reads under the root what its tools read. `discover` writes the generated layer and its inventory, by running `lonely-chart discover` from the root; `build` writes a plan and an offline file beside a document, by running `lonely-chart build --html`; `propose` writes `proposals/<document>-<12 hexadecimal digits>.json`. No tool writes an author's document, and none runs the repository's code. Every string of an answer is scanned for secrets first |
-| **Since** | 2026-12-13, [design 29](../architecture/designs/29-presentations-of-the-flows.md), Decision 7, and [decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md) |
+| **Files** | Reads under the root what its tools read. `discover` writes the generated layer and its inventory, by running `lonely-chart discover` from the root; `build` writes a plan and an offline file beside a document, by running `lonely-chart build --html`; `propose` writes `proposals/<document>-<12 hexadecimal digits>.json`; `draft` writes a new document, `<name>.lcl.xml` or `<name>.lcl`, and never writes over a file. No tool changes a document that exists, and none runs the repository's code. Every string of an answer is scanned for secrets first |
+| **Since** | 2026-12-13, [design 29](../architecture/designs/29-presentations-of-the-flows.md), Decision 7, and [decision record 49](../architecture/decisions/0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md); `guide`, `storyboard` and `draft` since 2026-12-24 ([decision record 50](../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md), proposed) |
 
 A client starts it and sends one message a line:
 
@@ -594,6 +594,7 @@ or the file from `build --html`) and choose **Export frame**
 
 | Date | What changed |
 |---|---|
+| 2026-12-24 | `mcp` serves ten tools: `guide`, `storyboard` and `draft` take an agent from a subject to a new story ([Write a story with an agent](../guide/language/write-a-story-with-an-agent.md)). |
 | 2026-12-14 | `apply` refuses a proposal that holds a secret, with the status 1. |
 | 2026-12-14 | `explore` says what it runs and asks first; `--yes` runs without the question. |
 | 2026-12-14 | `serve` lists the proposals of a document and accepts one for the studio at `/<secret>/api/proposals/<path>`. |

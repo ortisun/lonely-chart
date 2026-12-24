@@ -74,7 +74,7 @@ This example is the one at the top of the crate's documentation, which `cargo te
 | `syntax` | `parse`, `parse_as`, `Syntax`, `SyntaxTree`, `Node`, `Token` | The parse pass: the subset of YAML read into a tree that keeps every byte, and the choice of the spelling, by the extension of a file or the first character of a text |
 | `xml` | `xsd`, `format`, `NAMESPACE`, `SCHEMA_LOCATION` | The XML spelling: the reader, which refuses document types, entities and processing instructions and gives the same tree as YAML; the canonical writer; the table of where each field goes; and the generator of the XSD ([the XML spelling](../reference/xml.md)) |
 | `convert` | `convert`, `convert_in` | A document written in the other spelling, with its comments, refused with `LCL-P026` when the two would not give the same diagnostics and plan |
-| `schema` | `schema::check`, and the schema of LCL 1.0 as data | The schema pass: each key against its part of the document, each value against the type of its field |
+| `schema` | `schema::check`, the schema of LCL 1.0 as data, and `schema::parts` and `schema::actions`, which list it | The schema pass: each key against its part of the document, each value against the type of its field. The two lists give every part and every action with their keys, in the words of one spelling, to a caller that teaches the language, as the tool `guide` of `lonely-chart mcp` does |
 | `resolution` | `resolution::check`, `Package`, `Folder`, `Text`, `Bytes` | The resolution pass: imports, identifiers, references and paths, the files of a package, their text and their bytes, and the binding of the appearances of a Mermaid, a Draw.io, an Excalidraw or a BPMN view to the parts of its file, by address, by `part` or by `tag` |
 | `image` | `check`, `Image`, `Kind` and the limits | The checker of the pictures hooks show: it reads the type from the first bytes, walks the header of a PNG, a JPEG or a WebP file for its size, refuses animation, a turned JPEG and what passes the limits, and copies the picture without its metadata, chunk by chunk, with no decoding and no dependency ([design 30](designs/30-drawings-with-hooks.md), decision 17) |
 | `mermaid` | `read`, `place`, `address`, `Diagram`, `Placed`, `Part`, `Finding` and the limits | The reader of a strict subset of Mermaid flowcharts and sequence diagrams, and the placement of their parts, pure and with no dependency ([design 23](designs/23-mermaid-views.md)) |
@@ -138,7 +138,12 @@ The schema of LCL 1.0 is data in `crates/lcl/src/schema/definition.rs`: for each
 document (the file, `document`, an entity, a view of each kind, an appearance, a scene, each
 action), its keys, which are required, and the type of each. It holds the keys of
 [design 3, contract 4](designs/03-the-lcl-subset-of-yaml-and-the-language-fixtures.md#3-contracts)
-and no other. The pass walks the syntax tree with it:
+and no other. Since the schema is data, what teaches the language reads it instead of
+repeating it: `schema::parts` and `schema::actions` walk it and give each part with the place
+it is written at, the kinds of view or of evidence it is for, and its keys with their type,
+their choices and an example, so the answer of the tool `guide` cannot name a key the
+compiler refuses ([the tools for agents](../reference/agent-tools.md#guide)). The pass walks
+the syntax tree with it:
 
 *   **A key** is looked up in the part it is in. An unknown key is `LCL-S004`, with the
     nearest known key when one is at most two edits away, a swap of two letters counting as
@@ -889,6 +894,7 @@ median of 3.5 to 3.9 milliseconds on an Apple M3 Max, and every built pass toget
 
 | Date | What changed |
 |---|---|
+| 2026-12-24 | `schema::parts` and `schema::actions` list the schema for a caller that teaches the language. |
 | 2026-12-14 | The drill-downs of a BPMN view: `Reading::drill_downs`, `DrillDown`, `Sources::drills` and `Drill`, read in one pass of the file (design 30, build step 4c). |
 | 2026-12-13 | The pictures of hooks: `lcl::image`, `Package::bytes`, `Plan.images` and the bytes beside the plan, `LCL-R094` to `LCL-R096` (design 30, build step 4b). |
 | 2026-12-13 | The hooks of a view: their checks in `resolution::hooks` and `semantic::hooks`, and their lowering into `open-hook`, `close-hook`, dives and rises ([design 30](designs/30-drawings-with-hooks.md), build step 4a). |

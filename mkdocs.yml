@@ -44,6 +44,7 @@ nav:
           - "Draw a view from a BPMN file": guide/language/draw-a-view-from-a-bpmn-file.md
           - "Open a hook of a drawing": guide/language/open-a-hook-of-a-drawing.md
           - "Move a story to another machine": guide/language/move-a-story-to-another-machine.md
+          - "Write a story with an agent": guide/language/write-a-story-with-an-agent.md
           - "Compile in the browser": guide/language/compile-in-the-browser.md
       - Player:
           - guide/player/README.md

@@ -16,12 +16,18 @@ number of scenes and the scene its picture is drawn from.
 The studio carries the text of every template, and gives the new document the title its
 author types, as the document's `title`, its `id` and the story's `title`
 ([Start a story from the home page](../../docs/guide/studio/start-a-story-from-the-home-page.md)).
+The command line carries them too: the tools `guide` and `draft` of `lonely-chart mcp` give
+an agent the list, the text of each, and a new document from one
+([Write a story with an agent](../../docs/guide/language/write-a-story-with-an-agent.md#start-from-a-template)).
+The template `an-order-on-the-web` is the example `guide` teaches the language with.
 
 ## The checks
 
 `make content` validates every document and checks its canonical form, and
 `apps/studio/test/templates.test.ts` checks that each entry of `templates.json` has its
-document, its number of scenes and the scene of its picture, with no problem at all.
+document, its number of scenes and the scene of its picture, with no problem at all. A test
+of `apps/cli/src/mcp/story.rs` checks that the command line carries each one and that it
+compiles with its number of scenes.
 
 ## History
 

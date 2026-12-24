@@ -34,6 +34,7 @@ page says so where it describes something that is not.
 | Give a story to someone who has only a browser | `lonely-chart build --html`, one offline file | [Share a story as one file](docs/guide/player/share-a-story-as-one-file.md) |
 | Save what the player shows as an SVG, a PNG or a PDF | **Export frame** in the player | [Export a frame](docs/guide/player/export-a-frame.md) |
 | Move a story and its files to another machine, checked for anything missing or changed | `lonely-chart build --package`, then `unpack` | [Move a story to another machine](docs/guide/language/move-a-story-to-another-machine.md) |
+| Have an agent write a story about a subject, review one, or name the parts of one discovered from code | The kit for agents, `apps/agent-kit/`, and `lonely-chart mcp` | [Write a story with an agent](docs/guide/language/write-a-story-with-an-agent.md) |
 | Run the compiler inside a web page | `@lonely-chart/compiler`, through WebAssembly | [Compile in the browser](docs/guide/language/compile-in-the-browser.md) |
 | Animate shapes, plots, formulas and solids from a program, as in Manim | The animation engine and the page of timelines | [Animate with a timeline](docs/guide/engine/animate-with-a-timeline.md) |
 | See every example and capability at once, and play any of them | The showroom of the player | [Browse the showroom](docs/guide/player/browse-the-showroom.md) |

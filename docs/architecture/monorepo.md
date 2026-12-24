@@ -20,7 +20,7 @@ rules that keep the content honest: every file compiles, and every asset has a l
 > `tests/fixtures/`, the language fixtures, `examples/golden/osi-model/`, the first
 > golden presentation, the packages of the player and of the contracts under `packages/`,
 > the light and dark themes in `libraries/themes/`, the `networking` library in
-> `libraries/components/`, and the shell of the studio in `apps/studio/`, today. A folder is created when its first real content arrives,
+> `libraries/components/`, the shell of the studio in `apps/studio/`, and the kit for agents in `apps/agent-kit/`, today. A folder is created when its first real content arrives,
 > not before.
 
 ## The idea
@@ -38,7 +38,7 @@ lonely-chart/
   apps/
     cli/                  the `lonely-chart` binary; `serve` hosts the studio locally
     studio/               the studio, served by `serve`: its shell today; later its home
-    agent-kit/            the skills for agents and the manifests that start `lonely-chart mcp`
+    agent-kit/            the skills for agents and the manifests that start `lonely-chart mcp`, a plugin of Claude Code
     api/                  the hosted server
   crates/
     lcl/                  readers of XML and YAML, model, transactions, compiler, expressions, the XSD
@@ -94,7 +94,7 @@ lonely-chart/
 | `libraries/assets`, `libraries/components`, `libraries/themes`, `examples/golden`, `examples/samples` | Phase 1, milestone 1 | They grow with every milestone. `examples/golden`, `libraries/themes` and `libraries/components` exist since 2026-12-11 |
 | `apps/studio`, `packages/editor`, `packages/design-system`, `libraries/templates`, `libraries/motion` | Phase 1, milestone 2 | `packages/editor`, `packages/design-system`, `apps/studio` and `libraries/templates` exist since 2026-12-12 ([the editor's core](editor.md), [the design system](design-system.md), [the shell of the studio](studio.md), [the templates](../reference/studio.md#the-templates)) |
 | `crates/lcl-package`, `plugins/diagram-adapters/mermaid`, `libraries/diagrams`, `packages/plugin-sdk` | Phase 1, milestone 3 | The plugin contract is extracted from the first adapter, not written before it. `crates/lcl-package` exists since 2026-12-12 ([design 21](designs/21-bundles.md)). The Mermaid reader is the module `mermaid` of `crates/lcl` since 2026-12-12, because the compiler must read the file to check its bindings ([decision record 29](decisions/0029-a-mermaid-file-is-read-by-a-subset-reader-in-the-compiler.md)); `plugins/diagram-adapters/` is created with a notation whose adapter is a plugin |
-| `crates/knowledge`, `crates/lcl-discover`, `crates/agent`, `apps/agent-kit`, `plugins/analyzers`, `examples/repositories` | Phase 2 | `examples/repositories` exists since 2026-12-12 with the sample payment platform ([design 26](designs/26-from-a-repository-to-a-story.md)). `crates/lcl-discover`, the analyzers of source, interfaces and tests that the plan first called `crates/repository`, exists since 2026-12-12 and is named like the other crates; only `apps/cli` depends on it, since it compiles C, and `make boundaries` checks it [decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md) |
+| `crates/knowledge`, `crates/lcl-discover`, `crates/agent`, `apps/agent-kit`, `plugins/analyzers`, `examples/repositories` | Phase 2 | `apps/agent-kit` exists since 2026-12-24 with four skills and its manifests; it holds no code, and the test `apps/cli/tests/agent_kit.rs` checks it against the server ([the kit](../reference/agent-tools.md#the-kit-for-agents)). `examples/repositories` exists since 2026-12-12 with the sample payment platform ([design 26](designs/26-from-a-repository-to-a-story.md)). `crates/lcl-discover`, the analyzers of source, interfaces and tests that the plan first called `crates/repository`, exists since 2026-12-12 and is named like the other crates; only `apps/cli` depends on it, since it compiles C, and `make boundaries` checks it [decision record 33](decisions/0033-discovery-reads-typescript-with-tree-sitter-in-a-crate-of-its-own.md) |
 | `plugins/domains`, the other adapters, `workers/` | Phase 3 | |
 | `apps/api`, `deploy/` | Phase 4 | |
 
@@ -257,6 +257,8 @@ its traps planted on purpose, and `lending-library`, with 40 routes over three r
 | TypeScript code | One pnpm workspace at the root (`pnpm-workspace.yaml`, `package.json`, `tsconfig.json`), created on 2026-12-11. TypeScript checks the types, Vitest runs the tests, Vite serves and builds the player |
 | The player inside the command line | `pnpm offline` builds the player into `apps/cli/assets/offline-player.html`, the template of the offline file, and `pnpm offline:check`, run by `make check`, fails when the committed template differs from the player ([decision record 11](decisions/0011-the-command-line-carries-the-player-as-a-generated-page.md)) |
 | The studio inside the command line | `pnpm studio` builds the studio and the compiler's module into `apps/cli/assets/studio/`, which the binary embeds, and `pnpm studio:check`, run by `make check`, fails when the committed files differ ([the shell of the studio](studio.md)) |
+| The kit for agents against the server | `make agent-kit` runs `apps/cli/tests/agent_kit.rs`, which starts the server by the line of `apps/agent-kit/.mcp.json` and fails when a skill names a tool the server does not offer or lacks one of its four rules; `make check` runs it with the other tests ([the kit](../reference/agent-tools.md#the-kit-for-agents)) |
+| The templates inside the command line | `apps/cli` compiles in the documents of `libraries/templates/`, which the tools `guide` and `draft` of `lonely-chart mcp` give an agent; a test checks that each one compiles with its number of scenes |
 | Tasks that cross both | `Makefile` at the root. `make check` runs what continuous integration runs, and `make help` lists the rest |
 | Documents | `tools/check_docs.py` ([the documentation standard](../contributing/documentation-standard.md)) |
 | Releases | `tools/release.py`, `CHANGELOG.md` and `.github/workflows/release.yml` ([the release guide](../operations/release.md)) |
@@ -284,6 +286,7 @@ too long.
 
 | Date | What changed |
 |---|---|
+| 2026-12-24 | `apps/agent-kit/` is created, with four skills and the manifests of a plugin of Claude Code, and `make agent-kit` checks it against the server; the command line carries the templates ([the brief](../project/briefs/2026-12-23-the-owner-asks-for-mcp-for-lonely-chart-and-lonely-wiki.md)). |
 | 2026-12-13 | `examples/repositories/lending-library` joins the payment platform ([design 29](designs/29-presentations-of-the-flows.md), Build step 4). |
 | 2026-12-13 | The language fixtures are in XML, and `tools/check_fixtures.py` checks the location of the XSD in every file of XML under `tests/` and `examples/`. |
 | 2026-12-13 | `apps/mcp-server/` becomes `apps/agent-kit/`: the server is the command `lonely-chart mcp`, and the folder holds the skills and the manifests ([design 29](designs/29-presentations-of-the-flows.md), Decision 7). |
