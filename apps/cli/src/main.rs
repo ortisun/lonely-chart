@@ -196,13 +196,14 @@ enum Command {
     /// standard input and output.
     ///
     /// A client of the protocol, such as an agent's assistant, starts this command and sends
-    /// it one message of JSON-RPC a line. It offers seven tools: `sweep`, `discover`, `flows`,
-    /// `facts`, `validate`, `propose` and `build`. Every path a tool takes is resolved inside
+    /// it one message of JSON-RPC a line. It offers ten tools: `sweep`, `discover`, `flows`,
+    /// `facts`, `validate`, `propose` and `build`, and for a story written from a subject
+    /// `guide`, `storyboard` and `draft`. Every path a tool takes is resolved inside
     /// `--root`, links followed, and one that leaves it is refused. No tool runs the
     /// repository's code, every string of an answer is scanned for secrets, and no tool
-    /// changes an author's document: `propose` writes a proposal into `proposals/` of the
-    /// root, which a person accepts with `apply`. What the server logs goes to the standard
-    /// error.
+    /// changes a document that exists: `draft` starts a story as a new file, and `propose`
+    /// writes a proposal into `proposals/` of the root, which a person accepts with `apply`.
+    /// What the server logs goes to the standard error.
     Mcp {
         /// The folder of the project, which every path of a tool stays inside.
         #[arg(long)]

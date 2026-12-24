@@ -1,10 +1,12 @@
-//! The seven tools of `lonely-chart mcp` (design 29, Contract 5).
+//! The ten tools of `lonely-chart mcp` (design 29, Contract 5; decision record 50).
 //!
 //! `sweep`, `flows`, `facts` and `validate` read, and run in this process: discovery and the
 //! compiler write nothing and print nothing. `discover` and `build` write files, and without
 //! `dry_run` they run this program's own command in a child process, from the root, so that
 //! what they write and say is what the command writes and says. `propose` writes a proposal
-//! into `proposals/` of the root, and never the document.
+//! into `proposals/` of the root, and never the document. `guide`, `storyboard` and `draft`,
+//! the tools of a story written from a subject, are in [`super::story`]: the first two read,
+//! and `draft` adds a document that no file has the name of.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -13,7 +15,7 @@ use lcl_discover::regenerate::Previous;
 use lcl_discover::{Discovery, Limits, Options};
 use serde_json::{Map, Value, json};
 
-use super::{Answer, Root};
+use super::{Answer, Root, story};
 use crate::{offline, package, proposal};
 
 /// A tool as `tools/list` gives it.
@@ -27,6 +29,9 @@ struct Tool {
     required: &'static [&'static str],
     /// Whether it writes nothing.
     read_only: bool,
+    /// Whether it replaces a file it wrote before, as a regeneration and a build do. A
+    /// proposal and a draft are new files.
+    replaces: bool,
 }
 
 /// The arguments that name a repository and how to read it, which the tools of discovery share.
@@ -49,7 +54,7 @@ fn with(mut map: Map<String, Value>, more: Value) -> Value {
     Value::Object(map)
 }
 
-const TOOLS: [Tool; 7] = [
+const TOOLS: [Tool; 10] = [
     Tool {
         name: "sweep",
         title: "Sweep a repository",
@@ -62,6 +67,7 @@ const TOOLS: [Tool; 7] = [
         },
         required: &["folder"],
         read_only: true,
+        replaces: false,
     },
     Tool {
         name: "discover",
@@ -79,6 +85,7 @@ const TOOLS: [Tool; 7] = [
         },
         required: &["folder"],
         read_only: false,
+        replaces: true,
     },
     Tool {
         name: "flows",
@@ -92,6 +99,7 @@ const TOOLS: [Tool; 7] = [
         },
         required: &["folder"],
         read_only: true,
+        replaces: false,
     },
     Tool {
         name: "facts",
@@ -110,6 +118,7 @@ const TOOLS: [Tool; 7] = [
         },
         required: &["folder"],
         read_only: true,
+        replaces: false,
     },
     Tool {
         name: "validate",
@@ -118,6 +127,7 @@ const TOOLS: [Tool; 7] = [
         properties: || json!({"document": {"type": "string", "description": "The document, `.lcl.xml` or `.lcl`, from the root."}}),
         required: &["document"],
         read_only: true,
+        replaces: false,
     },
     Tool {
         name: "propose",
@@ -137,6 +147,7 @@ const TOOLS: [Tool; 7] = [
         },
         required: &["document", "operations", "summary"],
         read_only: false,
+        replaces: false,
     },
     Tool {
         name: "build",
@@ -151,6 +162,48 @@ const TOOLS: [Tool; 7] = [
         },
         required: &["document"],
         read_only: false,
+        replaces: true,
+    },
+    Tool {
+        name: "guide",
+        title: "Learn how to write a story",
+        description: "Teach the language of lonely-chart, from what the compiler and the libraries hold. With no argument, give the language in short and a whole small story that compiles, to write a document after. With `topic`, give every part and action of the language, the libraries of components, the asset sets, the themes and colors, the templates, or what a diagnostic code means. Reads nothing of the root and writes nothing. Call it before `draft`.",
+        properties: || {
+            json!({
+                "topic": {"type": "string", "description": "One of `language`, `components`, `assets`, `themes`, `templates` and `diagnostics`. Without it, the language in short."},
+                "name": {"type": "string", "description": "One item of the topic: a part or an action of the language, such as `scene` or `reveal`; a library, such as `lonely-chart/networking`; an asset set, such as `lonely-chart/shapes`; a template, such as `parts-of-a-whole`; a diagnostic code, such as `LCL-D004`."},
+                "find": {"type": "string", "description": "With the topic `assets`, a word: give the drawings whose identifier, title or tags hold it, at most 100."},
+            })
+        },
+        required: &[],
+        read_only: true,
+        replaces: false,
+    },
+    Tool {
+        name: "storyboard",
+        title: "Read a story scene by scene",
+        description: "Give the scenes of each story of a document in the order written, as its plan plays them: the title of each, the view it starts in, the objectives it covers, its steps with what each acts on and when, its length, its checkpoints, the scenes it leads to, and the codes of the problems found in it. It is the storyboard of the studio as text, for an agent that cannot see the canvas. Writes nothing.",
+        properties: || json!({"document": {"type": "string", "description": "The document, `.lcl.xml` or `.lcl`, from the root."}}),
+        required: &["document"],
+        read_only: true,
+        replaces: false,
+    },
+    Tool {
+        name: "draft",
+        title: "Start a new story",
+        description: "Write a new document under the root, from a `template` with a `title` or from a `text` you wrote, in the canonical form. It never writes over a file that exists: a document that exists changes through `propose`. It refuses a text with an error of the compiler and gives the diagnostics, a text of more than 262,144 bytes, a text that holds a secret, a name that is not `.lcl.xml` or `.lcl`, and a path in `generated/`, `proposals/` or a hidden folder. With `dry_run`, give the text that would be written and its diagnostics, and write nothing.",
+        properties: || {
+            json!({
+                "document": {"type": "string", "description": "The new document, from the root, such as `stories/how-dns-answers.lcl.xml`. Its name before `.lcl.xml`, or `.lcl` for YAML, has lowercase letters, digits and hyphens, starts with a letter and has at most 60 characters."},
+                "template": {"type": "string", "description": "A template to start from, as `guide` lists them with the topic `templates`, such as `an-order-on-the-web`. Give it or `text`, not both."},
+                "title": {"type": "string", "description": "With `template`, the title of the story, at most 120 characters: it becomes the title of the document and of its story, and the name of the file becomes the document's identifier."},
+                "text": {"type": "string", "description": "The whole text of a document you wrote, in the spelling the name asks for, at most 262,144 bytes. Give it or `template`, not both."},
+                "dry_run": {"type": "boolean", "description": "Write nothing; give the text that would be written and its diagnostics. Default false."},
+            })
+        },
+        required: &["document"],
+        read_only: false,
+        replaces: false,
     },
 ];
 
@@ -172,7 +225,7 @@ pub(super) fn list() -> Vec<Value> {
                 "annotations": {
                     "title": tool.title,
                     "readOnlyHint": tool.read_only,
-                    "destructiveHint": !tool.read_only && tool.name != "propose",
+                    "destructiveHint": tool.replaces,
                     "idempotentHint": true,
                     "openWorldHint": false,
                 },
@@ -210,15 +263,18 @@ pub(super) fn call(root: &Root, name: &str, arguments: &Map<String, Value>) -> O
         "facts" => facts(root, &arguments),
         "validate" => plain(validate(root, &arguments)),
         "propose" => plain(propose(root, &arguments)),
-        _ => plain(build(root, &arguments)),
+        "build" => plain(build(root, &arguments)),
+        "guide" => story::guide(&arguments),
+        "storyboard" => plain(story::storyboard(root, &arguments)),
+        _ => plain(story::draft(root, &arguments)),
     })
 }
 
 /// The arguments of a call.
-struct Arguments<'a>(&'a Map<String, Value>);
+pub(super) struct Arguments<'a>(pub(super) &'a Map<String, Value>);
 
 impl Arguments<'_> {
-    fn text(&self, key: &str) -> Result<Option<&str>, String> {
+    pub(super) fn text(&self, key: &str) -> Result<Option<&str>, String> {
         match self.0.get(key) {
             None | Some(Value::Null) => Ok(None),
             Some(Value::String(text)) => Ok(Some(text)),
@@ -226,12 +282,12 @@ impl Arguments<'_> {
         }
     }
 
-    fn required(&self, key: &str) -> Result<&str, String> {
+    pub(super) fn required(&self, key: &str) -> Result<&str, String> {
         self.text(key)?
             .ok_or_else(|| format!("The argument `{key}` is missing."))
     }
 
-    fn flag(&self, key: &str) -> Result<bool, String> {
+    pub(super) fn flag(&self, key: &str) -> Result<bool, String> {
         match self.0.get(key) {
             None | Some(Value::Null) => Ok(false),
             Some(Value::Bool(flag)) => Ok(*flag),
@@ -589,7 +645,7 @@ fn run(root: &Root, arguments: &[String]) -> Result<(bool, String), String> {
 }
 
 /// A document a call names: a file of LCL inside the root.
-fn document(root: &Root, arguments: &Arguments) -> Result<(PathBuf, String), String> {
+pub(super) fn document(root: &Root, arguments: &Arguments) -> Result<(PathBuf, String), String> {
     let file = root.existing(arguments.required("document")?)?;
     let shown = root.shown(&file);
     if !file.is_file() || lcl::Syntax::of_path(&file).is_none() {
@@ -601,7 +657,7 @@ fn document(root: &Root, arguments: &Arguments) -> Result<(PathBuf, String), Str
 }
 
 /// The diagnostics of a text as values, with their lines and columns from 1.
-fn diagnostics_of(source: &str, diagnostics: &[lcl::Diagnostic]) -> Vec<Value> {
+pub(super) fn diagnostics_of(source: &str, diagnostics: &[lcl::Diagnostic]) -> Vec<Value> {
     let index = lcl::LineIndex::new(source);
     diagnostics
         .iter()
@@ -679,6 +735,24 @@ fn propose(root: &Root, arguments: &Arguments) -> Result<Value, String> {
     }))
 }
 
+/// Why a document has no plan: it is a generated layer, or it has errors.
+pub(super) fn no_plan(file: &Path, shown: &str, diagnostics: &[lcl::Diagnostic]) -> String {
+    let errors = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.severity == lcl::Severity::Error)
+        .count();
+    if lcl::layers::is_layer(&file.to_string_lossy()) {
+        format!(
+            "`{shown}` is a generated layer, which plays through the author's document that reads it: name that document."
+        )
+    } else {
+        format!(
+            "`{shown}` has {} and no plan: `validate` gives them.",
+            crate::report::plural(errors, "error", "errors")
+        )
+    }
+}
+
 fn build(root: &Root, arguments: &Arguments) -> Result<Value, String> {
     let (file, shown) = document(root, arguments)?;
     let play_only = arguments.flag("play_only")?;
@@ -703,20 +777,7 @@ fn build(root: &Root, arguments: &Arguments) -> Result<Value, String> {
         std::fs::read(&file).map_err(|error| format!("`{shown}` cannot be read: {error}."))?;
     let (source, diagnostics, plan) = crate::compile_plan(&file, &bytes);
     let Some(plan) = plan else {
-        let errors = diagnostics
-            .iter()
-            .filter(|diagnostic| diagnostic.severity == lcl::Severity::Error)
-            .count();
-        return Err(if lcl::layers::is_layer(&file.to_string_lossy()) {
-            format!(
-                "`{shown}` is a generated layer, which plays through the author's document that reads it: build that document."
-            )
-        } else {
-            format!(
-                "`{shown}` has {} and no plan: `validate` gives them.",
-                crate::report::plural(errors, "error", "errors")
-            )
-        });
+        return Err(no_plan(&file, &shown, &diagnostics));
     };
     let json = plan.to_json();
     let mode_source = if play_only {
@@ -808,6 +869,12 @@ mod tests {
             .filter(|tool| tool["annotations"]["readOnlyHint"] == false)
             .filter_map(|tool| tool["name"].as_str())
             .collect();
-        assert_eq!(writers, ["discover", "propose", "build"]);
+        assert_eq!(writers, ["discover", "propose", "build", "draft"]);
+        let replacers: Vec<&str> = tools
+            .iter()
+            .filter(|tool| tool["annotations"]["destructiveHint"] == true)
+            .filter_map(|tool| tool["name"].as_str())
+            .collect();
+        assert_eq!(replacers, ["discover", "build"]);
     }
 }
