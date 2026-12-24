@@ -5,7 +5,7 @@
 RUAMEL := ruamel.yaml==0.19.1
 
 .DEFAULT_GOAL := help
-.PHONY: help check fmt fmt-check lint fuzz test test-rust test-tools test-typescript licenses licenses-npm actions docs rustdoc docs-follow fixtures content xml assets repositories boundaries hooks
+.PHONY: help check fmt fmt-check lint fuzz test test-rust test-tools test-typescript licenses licenses-npm actions docs rustdoc docs-follow fixtures content xml assets repositories boundaries agent-kit hooks
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -116,6 +116,13 @@ repositories: ## Run the tests of the sample repositories under examples/reposit
 # and every SVG holds only shapes that take their color from the theme.
 assets: ## Check the manifests and files of the asset sets under libraries/assets/
 	uv run --with $(RUAMEL) python tools/check_content.py --reference docs/reference/assets.md --reference docs/reference/icon-catalog.md --reference docs/reference/badge-catalog.md --reference docs/reference/logo-catalog.md --reference docs/reference/cloud-catalog.md
+
+# Design 29, Contract 6: every skill of apps/agent-kit/ has its front matter and sections,
+# carries the four rules in their words, and names only tools the server's `tools/list`
+# offers; the manifests parse and start the server. `make test` runs it with the other
+# tests, so `make check` does; this runs it alone.
+agent-kit: ## Check the kit for agents against its rules and the tools the server offers
+	cargo test -p lonely-chart --test agent_kit
 
 hooks: ## Install the hook that checks commit messages
 	git config core.hooksPath .githooks
