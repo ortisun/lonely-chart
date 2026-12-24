@@ -875,7 +875,11 @@ fn the_guide_says_what_a_code_means_and_what_it_does_not_know() {
         (json!({"topic": "poetry"}), "`language`, `components`"),
         (
             json!({"topic": "language", "name": "slide"}),
-            "no part and no action `slide`",
+            "no part and no action `slide`. Name a part by where it is written, `document`, `imports`, `generated`,",
+        ),
+        (
+            json!({"topic": "language", "name": "slide"}),
+            "`stories/scenes`, `stories/scenes/choices`, or by its name, such as `scene`; its actions are `reveal`,",
         ),
         (json!({"topic": "templates", "name": "x"}), "`blank`"),
         (

@@ -323,15 +323,17 @@ fn language(name: Option<&str>, spelling: Syntax) -> Result<Value, String> {
         && chosen_parts.is_empty()
         && chosen_actions.is_empty()
     {
-        let mut names: Vec<&str> = Vec::new();
+        // By where each is written: a place holds no mark of its own, and the name of a
+        // part may, as "evidence of the kind `source`" does.
+        let mut places: Vec<&str> = Vec::new();
         for part in &parts {
-            if !names.contains(&part.name) {
-                names.push(part.name);
+            if !part.at.is_empty() && !places.contains(&part.at.as_str()) {
+                places.push(&part.at);
             }
         }
         return Err(format!(
-            "The language has no part and no action `{name}`. Its parts are {}, each also named by where it is written, such as `stories/scenes`; its actions are {}.",
-            named(names),
+            "The language has no part and no action `{name}`. Name a part by where it is written, {}, or by its name, such as `scene`; its actions are {}.",
+            named(places),
             named(actions.iter().map(|action| action.name))
         ));
     }
