@@ -530,8 +530,7 @@ and an instruction to an agent planted on purpose, checked by `make repositories
     writes a new document, from a template or a text, and never writes over a file, so an
     agent goes from a subject to a story
     ([Write a story with an agent](../guide/language/write-a-story-with-an-agent.md),
-    [decision record 50](../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md),
-    proposed).
+    [decision record 50](../architecture/decisions/0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md)).
 *   Every command that reads a network, starts an application or sends data to a model asks
     for permission, and has a dry run. Built on 2026-12-14 for the one such command,
     `explore`: it says what it would run and asks, runs from a script only with `--yes`, and

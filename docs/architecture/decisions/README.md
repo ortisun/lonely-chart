@@ -8,12 +8,12 @@ summary: "The choices that are expensive to reverse, in the order they were take
 
 # Decision records
 
-A record with the status "proposed" waits for the owner: record 50 waits, proposed on
-2026-12-24. On
+A record with the status "proposed" waits for the owner: none waits now. On
 2026-12-11 the owner delegated the pending decisions: nine records were accepted with
 changes and record 9 was amended
 ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)).
-Record 6 was later superseded by record 34, and the owner accepted record 49 on 2026-12-14.
+Record 6 was later superseded by record 34, and the owner accepted record 49 on 2026-12-14
+and record 50 on 2026-12-24.
 Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 
 | Number | Decision | Status |
@@ -58,7 +58,7 @@ Records 2 and 3 were accepted on the evidence of the spikes of Phase 0.
 | 47 | [Drawings are read by readers in the compiler, and their tags open hooks](0047-drawings-are-read-by-readers-in-the-compiler-and-open-hooks.md) | Accepted |
 | 48 | [Explore captures the running application with a headless Chromium in the sandbox](0048-explore-captures-the-running-application-with-a-headless-chromium-in-the-sandbox.md) | Accepted |
 | 49 | [An agent proposes a change as a file that only a person applies](0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md) | Accepted |
-| 50 | [An agent starts a story as a new file and changes one only by a proposal](0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md) | Proposed |
+| 50 | [An agent starts a story as a new file and changes one only by a proposal](0050-an-agent-starts-a-story-as-a-new-file-and-changes-one-only-by-a-proposal.md) | Accepted |
 
 The numbers 17 to 25 are kept for the decisions of the studio and 26 and above for
 milestones 3 and 4, which are built at the same time; two branches agree on a number before

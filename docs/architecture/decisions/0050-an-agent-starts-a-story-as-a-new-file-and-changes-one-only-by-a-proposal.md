@@ -3,17 +3,19 @@ title: "0050: An agent starts a story as a new file and changes one only by a pr
 type: decision
 area: architecture
 number: 50
-status: proposed
+status: accepted
 date: 2026-12-24
 ---
 
 # 0050: An agent starts a story as a new file and changes one only by a proposal
 
-Status: proposed on 2026-12-24 by an agent building the tools the owner asked for on
-2026-12-23 ([the brief](../../project/briefs/2026-12-23-the-owner-asks-for-mcp-for-lonely-chart-and-lonely-wiki.md)),
+Status: accepted on 2026-12-24 by the owner, who accepted it as written when asked in
+the conversation of an agent. It was proposed on the same day by an agent building the
+tools the owner asked for on 2026-12-23
+([the brief](../../project/briefs/2026-12-23-the-owner-asks-for-mcp-for-lonely-chart-and-lonely-wiki.md)),
 under the owner's delegation of 2026-12-11
 ([the brief](../../project/briefs/2026-12-11-the-owner-delegates-the-pending-decisions.md)).
-The owner has not accepted it. It adds to
+It adds to
 [decision record 49](0049-an-agent-proposes-a-change-as-a-file-that-only-a-person-applies.md)
 and changes nothing of it.
 
