@@ -366,9 +366,15 @@ the scenes against the plan you agreed with: every objective covered, no scene e
 
 The agent then tells you where the story is. Open
 `stories/how-a-name-becomes-an-address.html` with a double click: it plays with no server
-and no network ([Share a story as one file](../player/share-a-story-as-one-file.md)). To
-edit the story on a canvas, run `lonely-chart serve stories` and open the document in the
-studio.
+and no network ([Share a story as one file](../player/share-a-story-as-one-file.md)).
+
+![The player at the end of the last scene, in the light theme: Browser on the left with a blue border, Resolver in the middle, and Root server, .org server and example.org server on the right, each joined to Resolver by an arrow with its question; between Browser and Resolver two labels are written one over the other; beside the canvas, the outline of the scene The answer comes back and the three scenes](../../assets/language/a-story-an-agent-wrote-light.jpg)
+
+The picture is the story of this session at the end of its last scene. It also shows what
+no tool told the agent: the question and the answer between Browser and Resolver are two
+connectors between the same boxes, and their labels are written one over the other. Look at
+a story before you show it. To move a label or to edit the story on a canvas, run
+`lonely-chart serve stories` and open the document in the studio.
 
 ## Start from a template
 
@@ -454,13 +460,15 @@ call `validate` for its diagnostics.
     ([the kit](../../reference/agent-tools.md#the-kit-for-agents)).
 *   `storyboard` gives the steps of each scene, not what is on screen at a moment: the
     player's outline says that, in a browser.
-*   An agent cannot see the drawing. Two boxes that overlap, or a label too long for its
-    box, are found by opening the offline file.
+*   An agent cannot see the drawing. Two boxes that overlap, two labels written one over
+    the other, as in the picture above, or a label too long for its box, are found by
+    opening the offline file. No diagnostic reports them.
 *   A draft is one file. A story whose view draws a Mermaid or a Draw.io file needs that
     file in the folder first, written by you.
 *   A release publishes no binary, so the command is built from a clone, and the kit is in
     no marketplace of plugins.
-*   The session of this page was driven by hand, call by call, and not by an agent.
+*   The session of this page was driven by hand, call by call, and not by an agent. Its
+    offline file was opened in a headless Chromium, and each scene played to its end.
 
 ## What was measured
 

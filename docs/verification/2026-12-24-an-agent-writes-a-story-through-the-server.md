@@ -14,7 +14,9 @@ built for debugging, driven by a client of 30 lines of Python that writes one me
 JSON-RPC a line on the server's standard input and reads one answer a line: the path of the
 skill `write-a-story`, from `guide` to `build`. Then `claude plugin validate --strict` and
 `claude --plugin-dir` on `apps/agent-kit/`, with Claude Code 2.1.358, and `cargo install`
-of the command line into a folder of its own.
+of the command line into a folder of its own. The offline file was then opened in the
+headless shell of Chromium that Playwright installs, build 1255, at 1280 by 800, and each of its three scenes was
+chosen and played to its end by a script of 40 lines over the debugging protocol.
 
 **On what:** an empty folder as the root, and a story of five entities and three scenes
 about how a name becomes an address, written for the session as a text of 4,385 bytes in
@@ -26,11 +28,14 @@ Max, macOS 26.7.3, Rust 1.98.0.
 bytes in nine calls, the draft with an error was refused with its diagnostic and its fix,
 the second draft of the same name was refused, and the kit passes the strict validation of
 Claude Code, which starts its server over the folder it was started in. Each call answered
-in under 70 milliseconds, except the first search of the drawings, 1.2 seconds.**
+in under 70 milliseconds, except the first search of the drawings, 1.2 seconds. The offline
+file played its three scenes; in it, the labels of two connectors between the same two boxes
+are written one over the other, which no tool reported.**
 
 **What it does not cover:** no agent and no model read a skill: the calls are the ones the
-skills name, written by hand. The offline file was written and not opened in a browser by
-this session. The times are of the debugging build on a story of three scenes. Claude Code
+skills name, written by hand. The offline file was looked at in one browser, in the light
+theme, at one size, by one reader. The times are of the debugging build on a story of
+three scenes. Claude Code
 did not start the server, since the folder was not trusted; it printed the line it would
 run. No other client of an agent was tried.
 
@@ -50,6 +55,19 @@ run. No other client of an agent was tried.
 
 The calls and the answers are in
 [Write a story with an agent](../guide/language/write-a-story-with-an-agent.md).
+
+## The story in the player
+
+At the end of the last scene the player shows the five boxes, the three questions from
+Resolver to the servers, each with its label, Browser with the border of the spotlight, and
+the outline "Shown: Browser, Resolver, Root server, .org server, example.org server"
+([the picture](../guide/language/write-a-story-with-an-agent.md#build-the-offline-file)).
+The relations `asks`, from Browser to Resolver, and `answers`, from Resolver to Browser, are
+drawn as two connectors on the same line, the second written `curved`, and their labels,
+"asks for example.org" and "93.184.215.14", stand on the same place. `validate` gave no
+diagnostic and `storyboard` no problem: nothing in the compiler looks at where two labels
+fall. An agent that cannot see the canvas cannot find it; the page says to look at a story
+before showing it.
 
 ## The figures
 
